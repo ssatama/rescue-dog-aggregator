@@ -437,9 +437,9 @@ has no LLM profiles), 17 first attempts too short and fixed on retry, no
   height), 369 of 376 with a story (#563; the other 7 do have one, which
   #618 found and fixed);
   0 active dogs with a story only under an old key (#568).
-- Pets in Turkey has no `description` on purpose: its "Ready to fly /
+- Pets in Turkey had no `description` then: its card's "Ready to fly /
   Currently in" line is where the dog is, not a story (#564). Since #800 the
-  scraper reads the story from each dog's page.
+  story comes from each dog's page and that line is `status_note`.
 - Found after the run: `/breeds/with-images` grouped 52 dogs with no breed
   under a NULL `primary_breed` (a missing breed is NULL since #568), and the
   /breeds page's schema rejected the response (JAVASCRIPT-NEXTJS-88). Fixed

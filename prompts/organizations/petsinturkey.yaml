@@ -56,6 +56,8 @@ extraction_prompt: |
 
   DOG INFORMATION:
   Name: {name}
+  Breed: {breed}
+  Age: {age_text}
   Properties: {properties}
 
   The properties contains:

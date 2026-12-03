@@ -308,6 +308,12 @@ class TestPetsInTurkeyDogPage:
         assert properties["neutered"] == "Yes"
 
     @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
+    def test_a_story_told_as_a_list_is_kept(self, mock_get, scraper):
+        mock_get.return_value = _response('<div class="animal-page"><div class="prose"><p>Rex is:</p><ul><li>house trained</li><li>good with cats</li></ul></div></div>')
+
+        assert scraper._add_page_details(self._card_dog())["properties"]["description"] == "Rex is:\n\nhouse trained\n\ngood with cats"
+
+    @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
     def test_a_page_without_a_dog_is_a_detail_failure(self, mock_get, scraper):
         mock_get.return_value = _response("<html><body><h1>Not found</h1></body></html>")
 

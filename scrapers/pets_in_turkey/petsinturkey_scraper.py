@@ -96,7 +96,8 @@ class PetsInTurkeyScraper(BaseScraper):
 
     def _add_page_details(self, dog_data: dict[str, Any]) -> dict[str, Any]:
         """The card's dog with its page's story and page-only facts."""
-        response = requests.get(dog_data["adoption_url"], headers=HEADERS, timeout=self.timeout)
+        # 30s, as for the listing: two attempts at ~30 pages stay inside the cron's per-org limit
+        response = requests.get(dog_data["adoption_url"], headers=HEADERS, timeout=30)
         response.raise_for_status()
         page = BeautifulSoup(response.text, "html.parser").select_one(".animal-page")
         if page is None:
@@ -111,7 +112,7 @@ class PetsInTurkeyScraper(BaseScraper):
                 properties[key] = value
 
         # Some dogs have no story yet: then there is no description (#564)
-        paragraphs = [" ".join(p.get_text().split()) for p in page.select(".prose p")]
+        paragraphs = [" ".join(p.get_text().split()) for p in page.select(".prose p, .prose li")]
         story = "\n\n".join(filter(None, paragraphs))
         if story:
             properties["description"] = story

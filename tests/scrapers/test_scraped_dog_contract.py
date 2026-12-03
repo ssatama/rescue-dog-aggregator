@@ -100,7 +100,11 @@ def pets_in_turkey():
     scraper = PetsInTurkeyScraper()
     scraper.session_manager = None
     listing = (FIXTURES / "pets_in_turkey" / "dogs.html").read_text()
-    with patch.object(scraper, "get_listing_page", return_value=Mock(text=listing)):
+    page = Mock(text=(FIXTURES / "pets_in_turkey" / "aliza.html").read_text())
+    with (
+        patch.object(scraper, "get_listing_page", return_value=Mock(text=listing)),
+        patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get", return_value=page),
+    ):
         return scraper.collect_data()[0]
 
 
