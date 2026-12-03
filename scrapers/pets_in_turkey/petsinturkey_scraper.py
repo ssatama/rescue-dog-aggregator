@@ -8,6 +8,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from scrapers.base_scraper import BaseScraper, DetailPageError
+from utils.shared_extraction_patterns import gallery_urls
 
 DOG_PAGE = re.compile(r"/dogs/([a-z0-9-]+)/?", re.IGNORECASE)
 WEIGHT = re.compile(r"(\d+(?:[.,]\d+)?)\s*kg", re.IGNORECASE)
@@ -118,9 +119,9 @@ class PetsInTurkeyScraper(BaseScraper):
             properties["description"] = story
 
         # The carousel, in the rescue's order; the gallery keeps 8 (#801)
-        photos = [urljoin(f"{self.base_url}/", img["src"]) for img in page.select(".carousel-slide img[src]")]
-        photos = list(dict.fromkeys(photos))
+        photos = gallery_urls(None, [urljoin(f"{self.base_url}/", img["src"]) for img in page.select(".carousel-slide img[src]")])
         if not photos:
+            self.logger.warning(f"No carousel photos on {dog_data['adoption_url']}: has the page layout changed?")
             return {**dog_data, "properties": properties}
         return {**dog_data, "properties": properties, "primary_image_url": photos[0], "image_urls": photos}
 

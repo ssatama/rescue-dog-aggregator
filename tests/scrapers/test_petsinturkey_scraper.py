@@ -341,10 +341,10 @@ class TestPetsInTurkeyDogPage:
 
     @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
     def test_every_carousel_photo_in_order(self, mock_get, scraper):
-        """Aliza's page has six photos; the first is the card's (#801)."""
+        """Aliza's page has six photos, in the rescue's order; the first is the hero (#801)."""
         mock_get.return_value = _response(ALIZA_PAGE)
 
-        dog = scraper._add_page_details({**self._card_dog(), "primary_image_url": "https://www.petsinturkey.org/photos/159/large.webp"})
+        dog = scraper._add_page_details({**self._card_dog(), "primary_image_url": "https://www.petsinturkey.org/photos/1/large.webp"})
 
         photos = [f"https://www.petsinturkey.org/photos/{n}/large.webp" for n in (159, 1, 69, 70, 157, 158)]
         assert dog["image_urls"] == photos
@@ -359,6 +359,7 @@ class TestPetsInTurkeyDogPage:
 
         assert dog["primary_image_url"] == card_photo
         assert "image_urls" not in dog
+        scraper.logger.warning.assert_called_once()
 
     @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
     def test_a_repeated_photo_is_listed_once(self, mock_get, scraper):
