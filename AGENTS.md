@@ -111,7 +111,7 @@ frontend/         # Next.js 16 App Router
 ├── src/app/      # Pages: dogs/, swipe/, favorites/, breeds/, guides/
 ├── src/components/  # UI components organized by feature
 tests/            # Backend tests with fixtures
-configs/          # Organization YAMLs (14: 12 enabled, 11 of them LLM-profiled)
+configs/          # Organization YAMLs (14: 12 enabled, all LLM-profiled)
 migrations/railway/  # Alembic migrations for production
 management/       # CLI tools
 docs/
