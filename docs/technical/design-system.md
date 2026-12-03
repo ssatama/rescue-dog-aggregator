@@ -84,7 +84,7 @@ aspect, framing, some tiny or blurry), so design for the worst case.
   moves the page.
 - **Galleries.** `animals.images` holds up to 8 photos per dog (see
   `docs/technical/scraper-architecture.md`). Rescues that list dogs only on a
-  list page (Many Tears, Pets in Turkey, REAN) give one photo; every layout
+  list page (Many Tears, REAN) give one photo; every layout
   has to work with one.
 
 ### Sizes and the width ladder

@@ -8,6 +8,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from scrapers.base_scraper import BaseScraper, DetailPageError
+from utils.shared_extraction_patterns import gallery_urls
 
 DOG_PAGE = re.compile(r"/dogs/([a-z0-9-]+)/?", re.IGNORECASE)
 WEIGHT = re.compile(r"(\d+(?:[.,]\d+)?)\s*kg", re.IGNORECASE)
@@ -32,8 +33,8 @@ class PetsInTurkeyScraper(BaseScraper):
 
     Since the site left Wix (2026-10, #747) each card links to the dog's own
     page, /dogs/<slug>. The slug is the id: the photo number can change, and a
-    second dog with a taken name gets "-2". The card gives the photo and the
-    facts line; the dog's page adds its story and a few more facts (#800).
+    second dog with a taken name gets "-2". The card gives the facts line; the
+    dog's page adds its story, a few more facts (#800) and every photo (#801).
     """
 
     def __init__(
@@ -117,7 +118,12 @@ class PetsInTurkeyScraper(BaseScraper):
         if story:
             properties["description"] = story
 
-        return {**dog_data, "properties": properties}
+        # The carousel, in the rescue's order; the gallery keeps 8 (#801)
+        photos = gallery_urls(None, [urljoin(f"{self.base_url}/", img["src"]) for img in page.select(".carousel-slide img[src]")])
+        if not photos:
+            self.logger.warning(f"No carousel photos on {dog_data['adoption_url']}: has the page layout changed?")
+            return {**dog_data, "properties": properties}
+        return {**dog_data, "properties": properties, "primary_image_url": photos[0], "image_urls": photos}
 
     def _extract_dog_data(self, card) -> dict[str, Any]:
         """Read one `a.animal-card`: page link, photo, name and the facts line."""
