@@ -9,7 +9,7 @@ scraper:
     rate_limit_delay: 3.0 # Increased for API calls
     max_retries: 3
     timeout: 60
-    # Every run reads every dog's page, so stories and photos stay current
+    # Every run reads every dog's page, so stored stories and photos stay current
     skip_existing_animals: false
     # Dog pages carry a story since the 2026-12 redesign (#800)
     enable_llm_profiling: true

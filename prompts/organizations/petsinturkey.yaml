@@ -47,7 +47,6 @@ system_prompt: |
   - If source says "good with kids" → OK to write "great with children"
   - If source says NOTHING about cats → NEVER mention cats at all
   - When uncertain, omit the field rather than guess
-  - The stories are short: a short story gives a short list of traits, never padded ones
 
 extraction_prompt: |
   STEP 1: Analyze the provided English text carefully.
@@ -97,7 +96,7 @@ extraction_prompt: |
 
   PERSONALITY (extract from description only):
   - personality_traits: List 3-5 traits ONLY from explicit descriptions in the text
-  - favorite_activities: List 2-4 activities explicitly mentioned. If only 1 activity mentioned, add "quiet time"
+  - favorite_activities: List 2-4 activities explicitly mentioned. If only 1 activity mentioned, add "quiet time". If none mentioned, use ["walks", "quiet time"]
   - unique_quirk: Any specific behavior or characteristic that makes this dog unique
 
   ADOPTION INFO:
