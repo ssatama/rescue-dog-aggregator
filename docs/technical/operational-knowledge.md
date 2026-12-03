@@ -608,6 +608,8 @@ each dog's page too (one fetch per dog, ~30, every run): the story
 `status_note` (e.g. "Ready to fly in January 2027"), `height`, `neutered`
 ("Yes"/"Soon") and `good_to_know`. Some dogs have no story yet; those under
 150 characters aren't profiled.
+Since #801 the page's carousel (`.carousel-slide img`, 1-9 photos a dog) is
+`image_urls`, its first photo the hero (the same one the card shows).
 
 **Santer Paws and Animal Rescue Bosnia ids are WordPress post ids** since
 #570: `spbr-{post id}` and `arb-{page id}`. Names and slugs change and repeat;

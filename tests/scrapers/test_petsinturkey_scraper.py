@@ -338,3 +338,36 @@ class TestPetsInTurkeyDogPage:
         assert scraper.detail_failures == ["https://www.petsinturkey.org/dogs/dotty"]
         found = [call.args[0] for call in scraper.session_manager.record_found_animal.call_args_list]
         assert found == ["pit-aliza", "pit-dotty"]
+
+    @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
+    def test_every_carousel_photo_in_order(self, mock_get, scraper):
+        """Aliza's page has six photos; the first is the card's (#801)."""
+        mock_get.return_value = _response(ALIZA_PAGE)
+
+        dog = scraper._add_page_details({**self._card_dog(), "primary_image_url": "https://www.petsinturkey.org/photos/159/large.webp"})
+
+        photos = [f"https://www.petsinturkey.org/photos/{n}/large.webp" for n in (159, 1, 69, 70, 157, 158)]
+        assert dog["image_urls"] == photos
+        assert dog["primary_image_url"] == photos[0]
+
+    @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
+    def test_a_page_without_a_carousel_keeps_the_card_photo(self, mock_get, scraper):
+        mock_get.return_value = _response('<div class="animal-page"><h1>Rex</h1></div>')
+        card_photo = "https://www.petsinturkey.org/photos/7/large.webp"
+
+        dog = scraper._add_page_details({**self._card_dog(), "primary_image_url": card_photo})
+
+        assert dog["primary_image_url"] == card_photo
+        assert "image_urls" not in dog
+
+    @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
+    def test_a_repeated_photo_is_listed_once(self, mock_get, scraper):
+        mock_get.return_value = _response(
+            '<div class="animal-page"><div class="carousel-slide"><img src="/photos/2/large.webp"></div>'
+            '<div class="carousel-slide"><img src="/photos/3/large.webp"></div>'
+            '<div class="carousel-slide"><img src="/photos/2/large.webp"></div></div>'
+        )
+
+        dog = scraper._add_page_details(self._card_dog())
+
+        assert dog["image_urls"] == ["https://www.petsinturkey.org/photos/2/large.webp", "https://www.petsinturkey.org/photos/3/large.webp"]
