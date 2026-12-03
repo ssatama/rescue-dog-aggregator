@@ -8,10 +8,14 @@ import pytest
 import requests
 from bs4 import BeautifulSoup
 
-from scrapers.base_scraper import ListingIncompleteError
+from scrapers.base_scraper import DetailPageError, ListingIncompleteError
 from scrapers.pets_in_turkey.petsinturkey_scraper import PetsInTurkeyScraper
 
-LISTING = Path(__file__).parent.parent / "fixtures" / "pets_in_turkey" / "dogs.html"
+FIXTURES = Path(__file__).parent.parent / "fixtures" / "pets_in_turkey"
+LISTING = FIXTURES / "dogs.html"
+# Dog pages as saved on 2026-12-03 (#800): Aliza has a story, Dotty none yet
+ALIZA_PAGE = FIXTURES / "aliza.html"
+DOTTY_PAGE = FIXTURES / "dotty.html"
 
 
 def _card(facts="Female · 1 year · 32 kg · Labrador", href="/dogs/aliza", name="Aliza", species="dog", photo="/photos/1/thumb.webp"):
@@ -41,6 +45,12 @@ class TestPetsInTurkeyScraper:
         scraper.session_manager = None
         scraper.logger = MagicMock()
         return scraper
+
+    @pytest.fixture
+    def no_pages(self, scraper):
+        """Dog pages add nothing: for tests of the listing alone."""
+        with patch.object(scraper, "_add_page_details", side_effect=lambda dog: dog):
+            yield
 
     def _extract(self, scraper, html):
         return scraper._extract_dog_data(BeautifulSoup(html, "html.parser").select_one("a.animal-card"))
@@ -128,7 +138,7 @@ class TestPetsInTurkeyScraper:
         assert dog["external_id"] == "pit-aliza"
         assert dog["adoption_url"] == "https://www.petsinturkey.org/dogs/aliza"
 
-    def test_one_card_that_fails_does_not_sink_the_rest(self, scraper):
+    def test_one_card_that_fails_does_not_sink_the_rest(self, scraper, no_pages):
         page = _page(_card(href="/dogs/odd", name="Odd"), _card())
         real = scraper._apply_standardization
 
@@ -162,7 +172,7 @@ class TestPetsInTurkeyScraper:
         assert standardized["status"] == "available"
         assert standardized["animal_type"] == "dog"
 
-    def test_cards_without_a_page_or_that_are_not_dogs_are_skipped(self, scraper):
+    def test_cards_without_a_page_or_that_are_not_dogs_are_skipped(self, scraper, no_pages):
         page = _page(_card(), _card(href=None, name="Ghost"), _card(href="/dogs/tom", name="Tom", species="cat"))
 
         with patch.object(scraper, "get_listing_page", return_value=MagicMock(text=page)):
@@ -171,11 +181,11 @@ class TestPetsInTurkeyScraper:
         assert [dog["name"] for dog in dogs] == ["Aliza"]
         scraper.logger.warning.assert_called_once()
 
-    def test_the_species_is_read_in_any_case(self, scraper):
+    def test_the_species_is_read_in_any_case(self, scraper, no_pages):
         with patch.object(scraper, "get_listing_page", return_value=MagicMock(text=_page(_card(species="Dog")))):
             assert [dog["name"] for dog in scraper.collect_data()] == ["Aliza"]
 
-    def test_found_dogs_are_recorded_for_stale_detection(self, scraper):
+    def test_found_dogs_are_recorded_for_stale_detection(self, scraper, no_pages):
         scraper.session_manager = MagicMock()
 
         with patch.object(scraper, "get_listing_page", return_value=MagicMock(text=_page(_card()))):
@@ -200,12 +210,14 @@ class TestPetsInTurkeySavedListing:
     """The /dogs page as saved on 2026-11-03: 33 dogs, each with its own page."""
 
     @pytest.fixture
-    def dogs(self, stub_clock):
+    def dogs(self):
         scraper = PetsInTurkeyScraper()
         scraper.session_manager = None
-        with patch.object(scraper, "get_listing_page", return_value=MagicMock(text=LISTING.read_text())):
+        with (
+            patch.object(scraper, "get_listing_page", return_value=MagicMock(text=LISTING.read_text())),
+            patch.object(scraper, "_add_page_details", side_effect=lambda dog: dog),
+        ):
             dogs = scraper.collect_data()
-        assert stub_clock.calls == []  # one page, no per-dog sleep (#564)
         return {dog["external_id"]: dog for dog in dogs}
 
     def test_every_dog_once_with_its_page_slug_as_id(self, dogs):
@@ -232,3 +244,91 @@ class TestPetsInTurkeySavedListing:
 
     def test_a_bare_age_is_years(self, dogs):
         assert dogs["pit-mona-2"]["age_text"] == "1.5 years"  # "Female · 1,5 · 17 kg · Beagle mix"
+
+
+def _response(path_or_html):
+    text = path_or_html.read_text() if isinstance(path_or_html, Path) else path_or_html
+    response = MagicMock(text=text)
+    response.raise_for_status.return_value = None
+    return response
+
+
+@pytest.mark.unit
+class TestPetsInTurkeyDogPage:
+    """Each dog's own page: its story and the facts the card leaves out (#800)."""
+
+    @pytest.fixture
+    def scraper(self):
+        scraper = PetsInTurkeyScraper()
+        scraper.session_manager = MagicMock()
+        scraper.logger = MagicMock()
+        return scraper
+
+    def _card_dog(self, slug="aliza"):
+        return {"name": slug.title(), "external_id": f"pit-{slug}", "adoption_url": f"https://www.petsinturkey.org/dogs/{slug}", "properties": {"weight": "32 kg"}}
+
+    @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
+    def test_the_story_and_page_facts(self, mock_get, scraper):
+        mock_get.return_value = _response(ALIZA_PAGE)
+
+        dog = scraper._add_page_details(self._card_dog())
+
+        properties = dog["properties"]
+        assert properties["description"].startswith("Aliza spent the summer in a foster home in Çeşme")
+        assert properties["description"].endswith("can be a great family dog.")
+        assert properties["status_note"] == "Ready to fly!"
+        assert properties["height"] == "60 cm"
+        assert properties["neutered"] == "Yes"
+        assert properties["weight"] == "32 kg"  # the card's facts are kept
+        assert "good_to_know" not in properties
+        mock_get.assert_called_once()
+        assert mock_get.call_args.args[0] == "https://www.petsinturkey.org/dogs/aliza"
+
+    @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
+    def test_a_dog_without_a_story_gets_no_description(self, mock_get, scraper):
+        mock_get.return_value = _response(DOTTY_PAGE)
+
+        properties = scraper._add_page_details(self._card_dog("dotty"))["properties"]
+
+        assert "description" not in properties
+        assert properties["neutered"] == "Soon"
+
+    @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
+    def test_paragraphs_are_kept_apart_and_good_to_know_is_read(self, mock_get, scraper):
+        mock_get.return_value = _response(
+            """<div class="animal-page"><dl class="facts"><dt>Good to know</dt><dd>One eye
+            blind</dd><dt>Neutered</dt><dd>Yes</dd></dl>
+            <div class="prose"><p>First   part.</p><p></p><p>Second part.</p></div></div>"""
+        )
+
+        properties = scraper._add_page_details(self._card_dog())["properties"]
+
+        assert properties["description"] == "First part.\n\nSecond part."
+        assert properties["good_to_know"] == "One eye blind"
+        assert properties["neutered"] == "Yes"
+
+    @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
+    def test_a_page_without_a_dog_is_a_detail_failure(self, mock_get, scraper):
+        mock_get.return_value = _response("<html><body><h1>Not found</h1></body></html>")
+
+        with pytest.raises(DetailPageError):
+            scraper._add_page_details(self._card_dog())
+
+    @patch("scrapers.pets_in_turkey.petsinturkey_scraper.requests.get")
+    def test_a_failed_page_skips_its_dog_but_it_still_counts_as_found(self, mock_get, scraper):
+        listing = _page(_card(), _card(href="/dogs/dotty", name="Dotty"))
+
+        def page(url, **kwargs):
+            if url.endswith("/dotty"):
+                raise requests.HTTPError("404", response=MagicMock(status_code=404))
+            return _response(ALIZA_PAGE)
+
+        mock_get.side_effect = page
+        with patch.object(scraper, "get_listing_page", return_value=MagicMock(text=listing)):
+            dogs = scraper.collect_data()
+
+        assert [dog["name"] for dog in dogs] == ["Aliza"]
+        assert dogs[0]["properties"]["description"].startswith("Aliza spent the summer")
+        assert scraper.detail_failures == ["https://www.petsinturkey.org/dogs/dotty"]
+        found = [call.args[0] for call in scraper.session_manager.record_found_animal.call_args_list]
+        assert found == ["pit-aliza", "pit-dotty"]

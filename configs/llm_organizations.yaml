@@ -2,6 +2,13 @@
 # Maps organization IDs to their LLM profiling settings
 
 organizations:
+  2:
+    name: "Pets in Turkey"
+    prompt_file: "petsinturkey.yaml"
+    source_language: "en"
+    target_language: "en"
+    enabled: true
+
   11:
     name: "Tierschutzverein Europa"
     prompt_file: "tierschutzverein_europa.yaml"

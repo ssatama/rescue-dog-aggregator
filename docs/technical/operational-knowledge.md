@@ -438,8 +438,8 @@ has no LLM profiles), 17 first attempts too short and fixed on retry, no
   #618 found and fixed);
   0 active dogs with a story only under an old key (#568).
 - Pets in Turkey has no `description` on purpose: its "Ready to fly /
-  Currently in" line is where the dog is, not a story (#564). Since #747 the
-  per-dog pages do have a story; reading it would mean one fetch per dog.
+  Currently in" line is where the dog is, not a story (#564). Since #800 the
+  scraper reads the story from each dog's page.
 - Found after the run: `/breeds/with-images` grouped 52 dogs with no breed
   under a NULL `primary_breed` (a missing breed is NULL since #568), and the
   /breeds page's schema rejected the response (JAVASCRIPT-NEXTJS-88). Fixed
@@ -602,8 +602,12 @@ second dog with a taken name gets `-2` (`/dogs/mona-2`). Rows from the Wix era
 `management/pets_in_turkey_rekey.py`, which also sets the per-dog link,
 because a save never rewrites `adoption_url`. The photo is
 `/photos/<n>/large.webp`; any unknown name under `/photos/` answers 200 with
-a fallback image, so a 200 there proves nothing. The dog's page has a story,
-height and spay status the listing lacks; the scraper doesn't read it yet.
+a fallback image, so a 200 there proves nothing. Since #800 the scraper reads
+each dog's page too (one fetch per dog, ~30, every run): the story
+(`.prose`) is `properties.description`, and the facts the card lacks go to
+`status_note` (e.g. "Ready to fly in January 2027"), `height`, `neutered`
+("Yes"/"Soon") and `good_to_know`. Some dogs have no story yet; those under
+150 characters aren't profiled.
 
 **Santer Paws and Animal Rescue Bosnia ids are WordPress post ids** since
 #570: `spbr-{post id}` and `arb-{page id}`. Names and slugs change and repeat;

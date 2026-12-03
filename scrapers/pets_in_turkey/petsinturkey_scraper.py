@@ -4,15 +4,23 @@ import re
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
+import requests
 from bs4 import BeautifulSoup
 
-from scrapers.base_scraper import BaseScraper
+from scrapers.base_scraper import BaseScraper, DetailPageError
 
 DOG_PAGE = re.compile(r"/dogs/([a-z0-9-]+)/?", re.IGNORECASE)
 WEIGHT = re.compile(r"(\d+(?:[.,]\d+)?)\s*kg", re.IGNORECASE)
 # "1 year", "1.5 years", "2 yo", "9 months", "10 weeks"; a bare "1,5" is years
 AGE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(years?|yrs?|yo|y|months?|weeks?)?", re.IGNORECASE)
 SEXES = {"male": "Male", "female": "Female"}
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; RescueDogAggregator/1.0)",
+    "Accept": "text/html,application/xhtml+xml",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+# Facts only the dog's page has, by their label there; the card has the rest
+PAGE_FACTS = {"status": "status_note", "height": "height", "spayed": "neutered", "neutered": "neutered", "good to know": "good_to_know"}
 
 
 def _host(netloc: str) -> str:
@@ -24,8 +32,8 @@ class PetsInTurkeyScraper(BaseScraper):
 
     Since the site left Wix (2026-10, #747) each card links to the dog's own
     page, /dogs/<slug>. The slug is the id: the photo number can change, and a
-    second dog with a taken name gets "-2". The cards carry no story, only
-    where the dog is now, so there is no description (#564).
+    second dog with a taken name gets "-2". The card gives the photo and the
+    facts line; the dog's page adds its story and a few more facts (#800).
     """
 
     def __init__(
@@ -47,20 +55,16 @@ class PetsInTurkeyScraper(BaseScraper):
         self.organization_name = "Pets in Turkey"
 
     def collect_data(self) -> list[dict[str, Any]]:
-        """Collect every dog card on /dogs.
+        """Collect every dog card on /dogs, then read each dog's page.
 
         A listing failure propagates, so the run ends as an error and stale
-        detection doesn't run.
+        detection doesn't run. A dog whose page fails is skipped and counted
+        (#567), but was recorded as found first, so it isn't retired.
         """
-        headers = {
-            "User-Agent": "Mozilla/5.0 (compatible; RescueDogAggregator/1.0)",
-            "Accept": "text/html,application/xhtml+xml",
-            "Accept-Language": "en-US,en;q=0.9",
-        }
         self.logger.info(f"Fetching dogs from {self.listing_url}")
-        response = self.get_listing_page(self.listing_url, headers=headers, timeout=30)
+        response = self.get_listing_page(self.listing_url, headers=HEADERS, timeout=30)
 
-        dogs_data = []
+        cards = []
         for card in BeautifulSoup(response.text, "html.parser").select("a.animal-card"):
             if card.get("data-species", "dog").lower() != "dog":
                 continue
@@ -68,20 +72,51 @@ class PetsInTurkeyScraper(BaseScraper):
             # freezes every dog, as from 2026-10-29 (#747)
             try:
                 dog_data = self._extract_dog_data(card)
-                if not dog_data.get("external_id") or not dog_data.get("name"):
-                    self.logger.warning(f"Skipping a card without a name or dog page link: {card.get('href')!r}")
-                    continue
-                dogs_data.append(self._apply_standardization(dog_data))
             except Exception as e:
                 self.logger.error(f"Skipping card {card.get('href')!r}: {e}")
+                continue
+            if not dog_data.get("external_id") or not dog_data.get("name"):
+                self.logger.warning(f"Skipping a card without a name or dog page link: {card.get('href')!r}")
+                continue
+            cards.append(dog_data)
 
-        self.logger.info(f"Extracted {len(dogs_data)} dogs")
-
-        for dog in dogs_data:
+        for dog in cards:
             if self.session_manager:
                 self.session_manager.record_found_animal(dog["external_id"])
 
+        dogs_data = []
+        for dog in self.fetch_details(cards, self._add_page_details, attempts=2):
+            try:
+                dogs_data.append(self._apply_standardization(dog))
+            except Exception as e:
+                self.logger.error(f"Skipping {dog['adoption_url']}: {e}")
+
+        self.logger.info(f"Extracted {len(dogs_data)} dogs")
         return dogs_data
+
+    def _add_page_details(self, dog_data: dict[str, Any]) -> dict[str, Any]:
+        """The card's dog with its page's story and page-only facts."""
+        response = requests.get(dog_data["adoption_url"], headers=HEADERS, timeout=self.timeout)
+        response.raise_for_status()
+        page = BeautifulSoup(response.text, "html.parser").select_one(".animal-page")
+        if page is None:
+            raise DetailPageError(f"No dog on {dog_data['adoption_url']}: has the page layout changed?")
+
+        properties = dict(dog_data["properties"])
+        for dt in page.select("dl.facts dt"):
+            key = PAGE_FACTS.get(dt.get_text(strip=True).lower())
+            dd = dt.find_next_sibling("dd")
+            value = " ".join(dd.get_text().split()) if dd else ""
+            if key and value:
+                properties[key] = value
+
+        # Some dogs have no story yet: then there is no description (#564)
+        paragraphs = [" ".join(p.get_text().split()) for p in page.select(".prose p")]
+        story = "\n\n".join(filter(None, paragraphs))
+        if story:
+            properties["description"] = story
+
+        return {**dog_data, "properties": properties}
 
     def _extract_dog_data(self, card) -> dict[str, Any]:
         """Read one `a.animal-card`: page link, photo, name and the facts line."""
