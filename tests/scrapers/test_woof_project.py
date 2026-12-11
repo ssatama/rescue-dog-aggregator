@@ -166,6 +166,14 @@ class TestWoofProjectDogPage:
         # Missing, not stored as null (#568)
         assert dog["properties"] == {}
 
+    def test_an_unknown_fact_is_left_out(self, scraper):
+        html = '<html><body><h1>Ghost</h1><dl class="facts"><div><dt>Location</dt><dd>Unknown</dd></div><div><dt>Sex</dt><dd>Female</dd></div></dl></body></html>'
+
+        dog = _scrape(scraper, html, "ghost")
+
+        assert "location" not in dog["properties"]
+        assert dog["sex"] == "Female"
+
     def test_an_unreadable_page_is_skipped(self, scraper):
         with patch("scrapers.woof_project.dogs_scraper.requests.get", side_effect=ConnectionError("reset")):
             assert scraper.scrape_animal_details(f"{ADOPTION}onyx/") is None

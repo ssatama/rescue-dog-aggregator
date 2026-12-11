@@ -160,7 +160,8 @@ class WoofProjectScraper(BaseScraper):
         for dt in soup.select("dl.facts dt"):
             dd = dt.find_next_sibling("dd")
             value = dd.get_text(" ", strip=True) if dd else ""
-            if value:
+            # Missing data is left out, never shown as "Unknown"
+            if value and value.lower() != "unknown":
                 facts[dt.get_text(" ", strip=True).lower()] = value
         return facts
 
