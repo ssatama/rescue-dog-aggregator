@@ -68,7 +68,7 @@ def underdog():
 
 
 def woof():
-    return _over_http(WoofProjectScraper(), "scrapers.woof_project.dogs_scraper", "woof_sora", "scrape_animal_details", "https://woofproject.eu/adoption/sora/")
+    return _over_http(WoofProjectScraper(), "scrapers.woof_project.dogs_scraper", "woof_onyx", "scrape_animal_details", "https://woofproject.eu/adoption/onyx/")
 
 
 def tierschutzverein():

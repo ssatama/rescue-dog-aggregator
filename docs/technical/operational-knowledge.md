@@ -575,15 +575,18 @@ reconcile` against production text before trusting a resolver change.
   (`companion_answer` in `api/services/animal_service.py`, #658), and the
   children filter takes the rescue's "Yes (N+)" as it takes `older_children`.
 
-**Woof Project lists available dogs first, then the adoption archive**
-(pages 2-5 on 2026-09-27). Since #565 the listing is plain HTML: an adopted or
-reserved dog has a status heading above its name, in any case and sometimes in
-Dutch ("GEADOPTEERD"), and the next page is read only while a page lists an
-available dog (so page 2, which has none, is the last read). The archive has
-badge-less old dogs (Billy on page 3), so reading every page would bring them
-back. Some dog pages have a bare post id as their slug (`/adoption/9270/` is
-Amlet), so `wp-9270` is a real id; if the rescue gives the post a name slug,
-the dog is re-created under it and the old row goes stale.
+**Woof Project rebuilt its site on Astro in early December 2026** (#807).
+The old WordPress parsers found 0 dogs from the 3 Dec run until the rewrite,
+and the zero-result guard kept the 14 listed dogs meanwhile. The listing is
+now one page of `article.acard` cards with no archive; a "Reserved" or
+"Adopted" badge marks an unavailable dog. Dog URLs kept their slugs, so the
+`wp-{slug}` ids carried over. Every dog page says it travels to Belgium, the
+Netherlands, Luxembourg, Germany or the UK, so `ships_to` is just those five.
+Dogs scraped before the rewrite keep their WordPress-era photos and story
+until a forced run (`railway_scraper_cron.py --org woof-project
+--force-rescrape`), because `skip_existing_animals` skips known ids. Photos on
+`media.woofproject.eu` put a 768px resize in `src`; the scraper takes the
+widest `srcset` entry.
 
 **Many Tears' `dogs_found` swings with churn, not lost pages.** On 2026-09-26
 the listing was 7 pages of 12 (79 dogs, that day's count), and pages 1 and 7
