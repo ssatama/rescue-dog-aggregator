@@ -18,7 +18,6 @@ from scrapers.misis_rescue.scraper import MisisRescueScraper
 from scrapers.santerpawsbulgarianrescue.santerpawsbulgarianrescue_scraper import SanterPawsBulgarianRescueScraper
 from scrapers.theunderdog.theunderdog_scraper import TheUnderdogScraper
 from scrapers.tierschutzverein_europa.dogs_scraper import TierschutzvereinEuropaScraper
-from scrapers.woof_project.dogs_scraper import WoofProjectScraper
 from utils.shared_extraction_patterns import gallery_urls, wordpress_original
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "galleries"
@@ -187,20 +186,6 @@ class TestTheUnderdogGallery:
         assert urls[0] == hero
         assert len(urls) == len(set(names(urls))) == 24
         assert not any("PRIMARY_UD_label" in url for url in urls)
-
-
-@pytest.mark.unit
-class TestWoofProjectGallery:
-    def test_linked_uploads_hero_first_without_icons(self):
-        scraper = bare(WoofProjectScraper, "https://woofproject.eu")
-        page = soup("woof_sora")
-        hero = scraper._extract_primary_image_from_detail(page)
-
-        urls = scraper._extract_image_urls_from_detail(page, hero)
-
-        assert urls[0] == hero
-        assert len(urls) == 5
-        assert not any(word in url for url in urls for word in ("icon", "logo", "login"))
 
 
 @pytest.mark.unit

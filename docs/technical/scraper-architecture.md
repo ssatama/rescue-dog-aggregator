@@ -549,7 +549,7 @@ def update_stale_data_detection(self) -> None:
 | `dogstrust`                 | UK/Ireland | Playwright | JavaScript-rendered, pagination |
 | `manytearsrescue`           | UK         | Playwright | High volume, batch processing   |
 | `rean`                      | Romania/UK | Playwright | Multi-page, lazy-loaded images  |
-| `woof_project`              | UK         | HTTP       | Available dogs listed first     |
+| `woof_project`              | Cyprus     | HTTP       | One static listing page         |
 | `misis_rescue`              | Montenegro | Playwright | Pagination, scrolling           |
 | `daisy_family_rescue`       | Greece     | Playwright | Two-phase scraping              |
 | `tierschutzverein_europa`   | Germany    | HTTP       | Translation layer               |
@@ -702,22 +702,20 @@ another non-200, or HTML without the post body, falls back to the browser.
 
 **Organization:** EU rescue aggregator (Cyprus, etc.)
 
-**Scraping Strategy:** plain HTTP for listing and detail pages (#565; the
-Playwright listing is gone).
+**Scraping Strategy:** plain HTTP for listing and detail pages. The site is
+static Astro HTML (rebuilt December 2026, #807).
 
-- `get_animal_list` reads one `<article class="type-adoption">` card per dog;
-  its name is the last `<h2>`. A status `<h2>` above the name (any case,
-  "GEADOPTEERD" in Dutch) marks it adopted or reserved; any other heading
-  there is logged and the dog kept (`_available_dog`).
-- Available dogs come first, then the adoption archive, so the next page is
-  read only while a page lists an available dog (`_next_page_url`). The
-  archive holds badge-less old dogs, so reading every page would bring them
-  back.
-- `_extract_filtered_description()` strips navigation and metadata from the
-  detail page's text.
+- `get_animal_list` reads the single `/adoption/` page, one
+  `<article class="acard">` per dog, name in the `<h3>`. A "Reserved" or
+  "Adopted" badge skips the dog; "Spotlight" and "Waiting longest" are
+  promotions; any other badge is logged and the dog kept (`_available_dog`).
+- A dog page has its name in the `<h1>`, facts in `<dl class="facts">`
+  (Estimated age, Sex, Size, Looks like, Location, Measurements, In our care
+  since), photos in `.gal .slide img`, and the story in the `.prose` next to
+  the "My story" heading (`div.duo__story` with a video, `section.story`
+  without).
 
-**External ID Pattern:** `wp-{slug}` (`wp-lisbon`); a numeric slug is a real
-post id (`wp-9270`).
+**External ID Pattern:** `wp-{slug}` (`wp-onyx`), kept from the WordPress site.
 
 ---
 
