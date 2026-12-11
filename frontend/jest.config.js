@@ -32,4 +32,16 @@ const customJestConfig = {
   ]
 }
 
-module.exports = createJestConfig(customJestConfig)
+// ESM-only packages in node_modules that tests load. next/jest always ignores
+// node_modules for transforms and only lets custom config add patterns, so
+// exempt these from every ignore pattern once it has resolved. magic-string
+// 1.x comes in via @sentry/nextjs, which next.config.js requires.
+const ESM_ONLY = /[\\/]node_modules[\\/]\.pnpm[\\/]magic-string@/.source
+
+module.exports = async () => {
+  const config = await createJestConfig(customJestConfig)()
+  config.transformIgnorePatterns = config.transformIgnorePatterns.map(
+    (pattern) => `^(?!.*${ESM_ONLY}).*(?:${pattern})`
+  )
+  return config
+}
