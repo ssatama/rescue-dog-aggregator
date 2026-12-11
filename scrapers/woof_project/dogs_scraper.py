@@ -12,8 +12,8 @@ from utils.shared_extraction_patterns import gallery_urls
 
 USER_AGENT = "Mozilla/5.0 (compatible; RescueDogAggregator/1.0)"
 
-# A dog's own page: /adoption/<slug>/
-DOG_PAGE = re.compile(r"^(?:https://woofproject\.eu)?/adoption/[^/]+/?$")
+# A dog's own page: /adoption/<slug>/, relative or on any host
+DOG_PAGE = re.compile(r"^(?:https?://[^/]+)?/adoption/[^/]+/?$")
 
 # Card badges that mean the dog can't be adopted, and those that only promote an available dog
 UNAVAILABLE_BADGES = {"adopted", "reserved"}
@@ -85,7 +85,9 @@ class WoofProjectScraper(BaseScraper):
         dog_name = name.get_text(" ", strip=True)
         # Badge text starts with an icon ("♛ Spotlight"), so match on the words
         badges = {re.sub(r"[^a-z ]", "", badge.get_text(" ", strip=True).lower()).strip() for badge in card.select(".badge")}
-        if badges & UNAVAILABLE_BADGES:
+        # The site also marks status with a class (badge--reserved), whatever the wording
+        status_classes = {cls.removeprefix("badge--") for badge in card.select(".badge") for cls in badge.get("class", [])}
+        if (badges | status_classes) & UNAVAILABLE_BADGES:
             return None
         if badges - PROMOTION_BADGES:
             # A badge the site hasn't used before: keep the dog rather than hide it
@@ -106,7 +108,7 @@ class WoofProjectScraper(BaseScraper):
             age = self._normalize_age(facts.get("estimated age"))
             size = self._normalize_size(facts.get("size"))
             sex = self._normalize_sex(facts.get("sex"))
-            photos = [urljoin(self.base_url, img["src"]) for img in soup.select(".gal .slide img[src]")]
+            photos = [urljoin(self.base_url, self._largest(img)) for img in soup.select(".gal .slide img[src]")]
             primary_image_url = photos[0] if photos else None
 
             # Missing values stay None: never store a breed, size, age or sex the rescue didn't state
@@ -141,6 +143,16 @@ class WoofProjectScraper(BaseScraper):
         except Exception as e:
             self.logger.error(f"Error scraping detail page {url}: {e}")
             return None
+
+    @staticmethod
+    def _largest(img: Tag) -> str:
+        """The widest srcset candidate; photos on media.woofproject.eu put a 768px resize in src."""
+        candidates = []
+        for candidate in str(img.get("srcset") or "").split(","):
+            url, _, width = candidate.strip().partition(" ")
+            if url and width.endswith("w") and width[:-1].isdigit():
+                candidates.append((int(width[:-1]), url))
+        return max(candidates)[1] if candidates else str(img["src"])
 
     def _extract_facts(self, soup: BeautifulSoup) -> dict[str, str]:
         """The <dl class="facts"> list as lower-cased label -> value."""

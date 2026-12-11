@@ -582,6 +582,11 @@ now one page of `article.acard` cards with no archive; a "Reserved" or
 "Adopted" badge marks an unavailable dog. Dog URLs kept their slugs, so the
 `wp-{slug}` ids carried over. Every dog page says it travels to Belgium, the
 Netherlands, Luxembourg, Germany or the UK, so `ships_to` is just those five.
+Dogs scraped before the rewrite keep their WordPress-era photos and story
+until a forced run (`railway_scraper_cron.py --org woof-project
+--force-rescrape`), because `skip_existing_animals` skips known ids. Photos on
+`media.woofproject.eu` put a 768px resize in `src`; the scraper takes the
+widest `srcset` entry.
 
 **Many Tears' `dogs_found` swings with churn, not lost pages.** On 2026-09-26
 the listing was 7 pages of 12 (79 dogs, that day's count), and pages 1 and 7

@@ -1,5 +1,6 @@
 """Woof Project scraper against the Astro site (rebuilt December 2026, #807)."""
 
+import re
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -80,6 +81,16 @@ class TestWoofProjectListing:
 
         logger.warning.assert_not_called()
 
+    def test_a_status_class_marks_the_dog_whatever_the_wording(self, scraper):
+        card = BeautifulSoup(_card("nala", "Nala", "Gereserveerd").replace('class="badge ', 'class="badge badge--reserved '), "html.parser").article
+
+        assert scraper._available_dog(card) is None
+
+    def test_an_absolute_dog_link_on_another_host(self, scraper):
+        card = BeautifulSoup(_card("nala", "Nala").replace('href="/adoption/', 'href="https://www.woofproject.eu/adoption/'), "html.parser").article
+
+        assert scraper._available_dog(card) == {"name": "Nala", "url": "https://www.woofproject.eu/adoption/nala/"}
+
     def test_an_unknown_badge_is_logged_and_the_dog_kept(self, scraper):
         card = BeautifulSoup(_card("nala", "Nala", "Urgent"), "html.parser").article
 
@@ -135,6 +146,13 @@ class TestWoofProjectDogPage:
         assert dog["properties"]["description"].count("\n\n") == 2
         assert "good_with" not in dog["properties"]
         assert dog["properties"]["ideal_home"] == "A calm home with a gentle touch (good with some dogs)"
+
+    def test_photos_are_the_full_size_upload_not_the_src_resize(self, scraper):
+        # On media.woofproject.eu src is a 768px resize; the original is the widest srcset entry
+        dog = _scrape(scraper, _saved("takies"), "takies")
+
+        assert dog["primary_image_url"] == "https://media.woofproject.eu/2026/10/3d9d844c05b2933c32902f2fdc066cdc.jpeg"
+        assert not any(re.search(r"-\d+x\d+\.jpe?g$", url) for url in dog["image_urls"])
 
     def test_missing_values_stay_none(self, scraper):
         html = '<html><body><h1>Ghost</h1><div class="gal"><div class="slide"><img src="/uploads/ghost.webp"/></div></div></body></html>'
