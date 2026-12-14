@@ -79,7 +79,7 @@
     "lighthouse": "^13.6.0",
     "postcss": "^8.5.34",
     "prettier": "^3.10.1",
-    "puppeteer": "^25.19.0",
+    "puppeteer": "^26.0.0",
     "tailwindcss": "^4.3.5",
     "ts-unused-exports": "^11.0.1",
     "typescript": "^6.0.3"
