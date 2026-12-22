@@ -48,7 +48,6 @@ from services.playwright_browser_service import PlaywrightBrowserService  # noqa
 from utils.birth_dates import REFRESH_AGES_SQL  # noqa: E402
 from utils.db_connection import (  # noqa: E402
     execute_command,
-    get_database_pool,
     get_db_cursor,
 )
 from utils.secure_config_scraper_runner import (  # noqa: E402
@@ -326,9 +325,6 @@ def main():
     if not validate_environment():
         logger.error("Environment validation failed")
         sys.exit(1)
-
-    # Fail here, not in every rescue, when the database can't be reached
-    get_database_pool()
 
     enable_world_class_scraper_logging()
 
