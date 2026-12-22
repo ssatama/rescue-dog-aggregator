@@ -8,6 +8,7 @@ from typing import Any
 import sentry_sdk
 
 from scrapers.constants import MAX_PROFILE_FAILED_RUNS
+from scrapers.sentry_integration import capture_scraper_error
 
 
 class LLMEnrichmentHandler:
@@ -92,14 +93,8 @@ class LLMEnrichmentHandler:
                 sentry_sdk.capture_exception(e, scope=scope)
             return False
         except Exception as e:
-            self.logger.error(f"Error during LLM enrichment post-processing: {e}")
-            # Capture exception to Sentry before alerting
-            sentry_sdk.capture_exception(e)
-            self._alert_failure(
-                batch_size=len(animals_for_enrichment),
-                failed_count=len(animals_for_enrichment),
-                error_message=str(e),
-            )
+            # With its stack: a crash here is a bug, not a dog whose profile failed
+            capture_scraper_error(e, org_name=self.organization_name, org_id=self.organization_id, phase="llm_enrichment")
             return False
 
     def _process_enrichment_batch(self, animals_for_enrichment: list[dict[str, Any]], llm_org_id: int) -> bool:
@@ -145,7 +140,7 @@ class LLMEnrichmentHandler:
         for dog_id, runs in pipeline.record_failed_runs().items():
             if runs == MAX_PROFILE_FAILED_RUNS:
                 message = f"Dog {dog_id} ({self.organization_name}) failed profiling in {runs} runs; later runs stop retrying it"
-                self.logger.error(message)
+                self.logger.warning(message)
                 # One issue per rescue, however many of its dogs reach the cap
                 sentry_sdk.capture_message(
                     message,
@@ -181,14 +176,14 @@ class LLMEnrichmentHandler:
         if not stats:
             return
 
-        self.logger.info(f"LLM enrichment stats - Success rate: {stats.get('success_rate', 0):.1f}%, Processed: {stats.get('total_processed', 0)}, Failed: {stats.get('total_failed', 0)}")
+        processed, failed, rate = stats["processed"], stats["failed"], stats["success_rate"]
+        self.logger.info(f"LLM enrichment stats - Success rate: {rate:.0%}, Processed: {processed}, Failed: {failed}")
 
-        failed_count = stats.get("total_failed", 0)
-        if failed_count > 0:
+        if failed > 0:
             self._alert_failure(
-                batch_size=stats.get("total_processed", 0) + failed_count,
-                failed_count=failed_count,
-                error_message=f"Partial LLM enrichment failure - {stats.get('success_rate', 0):.1f}% success rate",
+                batch_size=processed,
+                failed_count=failed,
+                error_message=f"Partial LLM enrichment failure - {rate:.0%} success rate",
             )
 
     def _alert_failure(self, batch_size: int, failed_count: int, error_message: str):

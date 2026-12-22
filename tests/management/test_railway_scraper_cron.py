@@ -47,6 +47,19 @@ class TestFormatBatchSummary:
 
         assert cron.format_batch_summary(result, FIXED_START)["total_dogs_found"] == 100
 
+    def test_runs_that_ended_with_a_warning_are_listed(self, no_breed_report):
+        result = batch(
+            [
+                ScraperRunResult(config_id="rean", success=True, status="success"),
+                ScraperRunResult(config_id="woof", success=True, status="warning"),
+                ScraperRunResult(config_id="misisrescue", success=False, status="error"),
+            ]
+        )
+
+        summary = cron.format_batch_summary(result, FIXED_START)
+        assert summary["warning_orgs"] == ["woof"]
+        assert summary["failed_orgs"] == ["misisrescue"]
+
     def test_a_successful_scraper_reporting_no_count_does_not_crash(self, no_breed_report):
         result = batch([ScraperRunResult(config_id="a", success=True, animals_found=None)])
 
@@ -140,6 +153,7 @@ class TestSingleScraperResultMapping:
             "organization": "REAN",
             "animals_found": 42,
             "error": None,
+            "status": None,
         }
 
     def test_syncs_the_config_before_scraping(self):
@@ -198,22 +212,23 @@ class TestRunOrgIsolated:
     def test_a_hung_scraper_is_killed_and_its_log_closed(self):
         with (
             patch.object(cron, "_child_command", _child_that("import time; time.sleep(30)")),
-            patch.object(cron, "close_timed_out_scrape_log") as close_log,
+            patch.object(cron, "execute_command") as execute,
             patch.object(cron.sentry_sdk, "capture_message") as sentry,
         ):
             result = cron.run_org_isolated("misisrescue", timeout=1)
 
-        assert result == ScraperRunResult(config_id="misisrescue", success=False, error="Timed out after 1s")
-        assert close_log.call_args.args[0] == "misisrescue"
-        assert "misisrescue timed out" in sentry.call_args.args[0]
+        reason = "Timed out after 1s and was killed by the cron"
+        assert result == ScraperRunResult(config_id="misisrescue", success=False, error=reason)
+        assert execute.call_args.args[1][0] == reason
+        assert sentry.call_args.args[0] == f"Scraper misisrescue: {reason}"
 
     def test_a_scrape_that_finished_but_hangs_on_exit_still_counts(self):
         code = 'import json, time; json.dump({"config_id": "{org}", "success": True, "animals_found": 5}, open("{result}", "w")); time.sleep(30)'
-        with patch.object(cron, "_child_command", _child_that(code)), patch.object(cron, "close_timed_out_scrape_log") as close_log:
+        with patch.object(cron, "_child_command", _child_that(code)), patch.object(cron, "report_dead_scraper") as report:
             result = cron.run_org_isolated("rean", timeout=2)
 
         assert result == ScraperRunResult(config_id="rean", success=True, animals_found=5)
-        close_log.assert_not_called()
+        report.assert_not_called()
 
     def test_the_result_the_child_writes_is_returned(self):
         code = 'import json; json.dump({"config_id": "{org}", "success": True, "organization": "REAN", "animals_found": 11, "error": None}, open("{result}", "w"))'
@@ -222,12 +237,28 @@ class TestRunOrgIsolated:
 
         assert result == ScraperRunResult(config_id="rean", success=True, organization="REAN", animals_found=11)
 
-    def test_a_child_that_dies_without_a_result_is_a_failure(self):
-        with patch.object(cron, "_child_command", _child_that("import sys; sys.exit(3)")):
+    def test_a_killed_child_is_reported_and_its_log_closed(self, caplog):
+        """Out of memory used to reach nobody and leave the log row "running" (#855)."""
+        with (
+            patch.object(cron, "_child_command", _child_that("import os, signal; os.kill(os.getpid(), signal.SIGKILL)")),
+            patch.object(cron, "execute_command") as execute,
+            patch.object(cron.sentry_sdk, "capture_message") as sentry,
+        ):
             result = cron.run_org_isolated("rean", timeout=30)
 
         assert not result.success
-        assert "exited with code 3" in result.error
+        assert "exited with code -9" in result.error
+        reason, _, _, config_id = execute.call_args.args[1]
+        assert (reason, config_id) == (result.error, "rean")
+        sentry.assert_called_once_with(f"Scraper rean: {result.error}", level="error", fingerprint=["scraper-process-died", "rean"])
+        # An ERROR line would be a second Sentry event
+        assert [r for r in caplog.records if r.levelname == "ERROR"] == []
+
+    def test_a_child_that_reports_its_own_failure_is_not_reported_again(self):
+        code = 'import json, sys; json.dump({"config_id": "{org}", "success": False, "error": "x"}, open("{result}", "w")); sys.exit(1)'
+        with patch.object(cron, "_child_command", _child_that(code)), patch.object(cron, "report_dead_scraper") as report:
+            assert cron.run_org_isolated("rean", timeout=30).error == "x"
+        report.assert_not_called()
 
     def test_the_next_organization_still_runs_after_a_timeout(self):
         runner = Mock()

@@ -143,7 +143,7 @@ class RetryHandler:
                     await asyncio.sleep(delay)
 
         self.retry_stats["failed_retries"] += 1
-        logger.error(f"All retry attempts failed after {total_attempts} tries")
+        logger.warning(f"All retry attempts failed after {total_attempts} tries")
         raise last_error or Exception("All retry attempts failed")
 
     def reset_stats(self):

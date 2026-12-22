@@ -759,7 +759,7 @@ class SessionManager:
                 return False
 
             # Zero animals with no skip filtering or zero before filtering = catastrophic
-            self.logger.error(f"Catastrophic failure detected: Zero animals found for organization_id {self.organization_id}. This indicates complete scraper failure or website unavailability.")
+            self.logger.warning(f"Catastrophic failure detected: Zero animals found for organization_id {self.organization_id}. This indicates complete scraper failure or website unavailability.")
             return True
 
         # Check against absolute minimum threshold
@@ -771,7 +771,7 @@ class SessionManager:
                 )
                 return False
 
-            self.logger.error(
+            self.logger.warning(
                 f"Catastrophic failure detected: Only {animals_found} animals found for organization_id {self.organization_id} "
                 f"(below absolute minimum of {absolute_minimum}). This likely indicates scraper malfunction."
             )

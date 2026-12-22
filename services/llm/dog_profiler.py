@@ -308,7 +308,7 @@ class DogProfilerPipeline:
             error_info = {"dog_id": dog_id, "dog_name": dog_name, "error": str(e), "dog_specific": isinstance(e, ValueError)}
             self.statistics.record_error(error_info)
             error_msg = f"Failed to process dog {dog_id} ({dog_name}): {str(e)}"
-            logger.error(error_msg)
+            logger.warning(error_msg)
             self._alert_dog_dropped(dog_id, dog_name, reason="llm_failure", error=e)
             return None
 

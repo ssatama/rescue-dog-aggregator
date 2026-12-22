@@ -193,7 +193,8 @@ class RequestPacing:
 
     def _detail_failed(self, item_url: str, error: BaseException) -> None:
         self.detail_failures = [*self.detail_failures, item_url]
-        self.logger.error(f"Detail page {item_url} failed, skipping this dog: {error!r}")
+        # _alert_detail_failures tells Sentry once, when too many failed
+        self.logger.warning(f"Detail page {item_url} failed, skipping this dog: {error!r}")
 
     def fetch_details(
         self,

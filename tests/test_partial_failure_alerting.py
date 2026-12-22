@@ -54,13 +54,14 @@ class TestPartialFailureAlertWiring:
         mock_alert.assert_not_called()
 
     def test_skips_alert_when_no_historical_baseline(self, scraper):
-        """Without a baseline we cannot call it a drop — skip the alert."""
+        """Without a baseline we cannot call it a drop, but a tiny run of a new rescue must still reach Sentry (#855)."""
         scraper.session_manager.get_historical_average_dogs_found.return_value = None
 
         with patch("scrapers.run_reporting.alert_partial_failure") as mock_alert:
             scraper._emit_partial_failure_alert(animals_found=5)
 
         mock_alert.assert_not_called()
+        scraper.logger.error.assert_called_once()
 
     def test_skips_alert_when_historical_baseline_is_zero(self, scraper):
         """Defensive: an average of 0 means no real history — skip."""

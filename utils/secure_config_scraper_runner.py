@@ -38,6 +38,8 @@ class ScraperRunResult:
     organization: str | None = None
     animals_found: int | None = None
     error: str | None = None
+    # The status in scrape_logs: a "warning" run succeeded, but not all of it
+    status: str | None = None
 
 
 @dataclass(frozen=True)
@@ -180,6 +182,7 @@ class SecureConfigScraperRunner:
                 try:
                     self.ensure_organization_synced(config_id)
                 except Exception as e:
+                    logger.error(f"Organization sync failed for {config_id}: {e}")
                     return ScraperRunResult(
                         config_id=config_id,
                         success=False,
@@ -198,6 +201,7 @@ class SecureConfigScraperRunner:
                     success=True,
                     organization=config.get_display_name(),
                     animals_found=getattr(scraper, "animals_found", 0),
+                    status=getattr(scraper, "final_status", None),
                 )
             else:
                 return ScraperRunResult(
