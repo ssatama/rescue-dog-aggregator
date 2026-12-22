@@ -65,7 +65,7 @@ properties              -- Raw scraped data
 dog_profiler_data      -- LLM personality profile
 translations           -- Multi-language content
 llm_processing_flags   -- LLM processing state
-adoption_check_data    -- Adoption detection results
+adoption_check_data    -- Results of a past manual check; nothing writes it now
 
 -- Timestamps
 created_at, updated_at, last_scraped_at, adoption_checked_at
@@ -97,7 +97,6 @@ created_at, updated_at
 
 - `breed_standards`: Breed classification rules
 - `size_standards`: Size normalization rules
-- `dog_photo_analysis`: AI photo analysis results
 - `llm_processing_logs`: LLM operation tracking
 - `scrape_logs`: Scraper execution history
 - `scrape_sessions`: Scraping session metadata
@@ -112,14 +111,14 @@ created_at, updated_at
 /api/enhanced_animals  # AI-enriched data, semantic search
 /api/organizations     # Org management, metrics
 /api/swipe            # Tinder-like discovery interface
-/api/llm              # Enrichment, translation, batch processing
+/api/llm              # Profile coverage stats (admin key)
 /api/monitoring       # Health, metrics, scraper status
 /api/sentry-test      # Monitoring debug endpoints
 ```
 
 ## Service Layer Pattern
 
-### Core Services (15 root files)
+### Core Services
 
 ```python
 database_service.py          # Connection pool, transactions, retries
@@ -127,15 +126,13 @@ connection_pool.py           # Enhanced pooling (10-30 connections)
 playwright_browser_service.py # Centralized Playwright browser automation
 metrics_collector.py         # Performance + business metrics
 session_manager.py           # User sessions, preferences
-adoption_detection.py        # Detect adopted dogs via patterns
 animal_data_preparation.py   # Animal data prep for API responses
 image_processing_service.py  # Image validation, optimization
 image_processing.py          # Core image utilities
 progress_tracker.py          # Long-running operation tracking
-llm_data_service.py          # LLM data access layer
 config.py                    # Service configuration
 models.py                    # Pydantic validation models
-null_objects.py              # Null Object pattern implementations
+null_objects.py              # No-op metrics collector
 ```
 
 ### LLM Pipeline (services/llm/, 20 files)
@@ -148,8 +145,8 @@ null_objects.py              # Null Object pattern implementations
 **Normalization**: `field_normalizers.py`, `normalizers/`, `extracted_profile_normalizer.py`
 **Storage**: `database_updater.py`
 **Quality**: `quality_rubric.py`, `statistics_tracker.py`
-**Integration**: `scrapers/enrichment/llm_handler.py`, `photo_analysis_models.py`
-**Utilities**: `models.py`, `config.py`
+**Integration**: `scrapers/enrichment/llm_handler.py`
+**Utilities**: `config.py`
 
 ## Scraper Architecture
 

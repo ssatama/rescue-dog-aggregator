@@ -186,7 +186,7 @@ concern into mixins, so each file reads on its own:
 | `scrapers/base_scraper.py`   | `BaseScraper`    | Construction, `attach()`, `run()` and its phases, filtering stats              |
 | `scrapers/request_pacing.py` | `RequestPacing`  | robots.txt, one request clock, back-off, `fetch_details`, `get_listing_page`  |
 | `scrapers/dog_saving.py`     | `DogSaving`      | Validate, upload images, standardise (`process_animal`), save, mark seen      |
-| `scrapers/stale_detection.py`| `StaleDetection` | Mark listed dogs seen, stale detection (skipped on a partial failure), adoptions |
+| `scrapers/stale_detection.py`| `StaleDetection` | Mark listed dogs seen, stale detection (skipped on a partial failure) |
 | `scrapers/run_reporting.py`  | `RunReporting`   | The `scrape_logs` row, cache invalidation, loss and partial-failure alerts     |
 | `scrapers/scrape_stats.py`   | `ScrapeStats`    | One run's save counts                                                         |
 | `scrapers/contract.py`       | `ScrapedDog`     | What `collect_data()` returns (#568)                                          |
@@ -214,7 +214,7 @@ which also binds the filtering service and LLM handler. Tests pass
 
 The scraper's logger is `scraper.<org>.<type>` with no level or handler of its
 own: the runner's apply. The scraper holds no database connection of its own: its own queries (image
-dedup, adoption checks) borrow one through `DatabaseService.connection()`.
+dedup) borrow one through `DatabaseService.connection()`.
 Some `DatabaseService` methods still use its direct connection beside the pool.
 
 ### Core Configuration (Loaded from YAML)
@@ -241,7 +241,7 @@ Returns `True` when the run succeeded. Its phases:
    no R2 upload; batch-upload images for the valid ones; then save each and mark
    it seen. Counts go into a `ScrapeStats`.
 4. Stale detection, unless the run looks like a partial failure (a count drop,
-   or too many save errors), then adoption checks.
+   or too many save errors).
 5. LLM enrichment of new dogs, plus up to 10 stored dogs still without a
    profile (#622), for organizations that have it.
 6. Completion: metrics, the `scrape_logs` row, frontend cache invalidation for

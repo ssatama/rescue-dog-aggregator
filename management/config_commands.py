@@ -124,7 +124,7 @@ class ConfigManager:
 
         print(f"🤖 Starting LLM profiling for {org_config.organization_name} (ID: {org_id})")
         print(f"   Source Language: {org_config.source_language}")
-        print(f"   Model: {get_llm_config().models.default_model}")
+        print(f"   Model: {get_llm_config().default_model}")
 
         # Connect to database
         conn = psycopg2.connect(**DB_CONFIG)

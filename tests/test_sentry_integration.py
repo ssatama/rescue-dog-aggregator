@@ -314,34 +314,3 @@ class TestLLMSentrySpans:
                 set_data_calls = {call[0][0]: call[0][1] for call in mock_span.set_data.call_args_list}
                 assert "ai.model_id" in set_data_calls
                 assert set_data_calls["ai.model_id"] == "test-model"
-
-    @pytest.mark.asyncio
-    async def test_call_vision_api_creates_span(self) -> None:
-        """call_vision_api should create span with op=ai.vision."""
-        from services.llm.llm_client import LLMClient
-
-        with patch("sentry_sdk.start_span") as mock_start_span:
-            mock_span = MagicMock()
-            mock_span.__enter__ = MagicMock(return_value=mock_span)
-            mock_span.__exit__ = MagicMock(return_value=None)
-            mock_start_span.return_value = mock_span
-
-            with patch("httpx.AsyncClient") as mock_client:
-                mock_response = MagicMock()
-                mock_response.status_code = 200
-                mock_response.json.return_value = {
-                    "choices": [{"message": {"content": '{"description": "a dog"}'}}],
-                    "usage": {"prompt_tokens": 50, "completion_tokens": 25, "total_tokens": 75},
-                }
-                mock_client.return_value.__aenter__.return_value.post.return_value = mock_response
-
-                client = LLMClient(api_key="test-key")
-                await client.call_vision_api(
-                    prompt="Describe this image",
-                    image_url="https://example.com/image.jpg",
-                    model="test-model",
-                )
-
-                # First span should be ai.vision
-                first_call = mock_start_span.call_args_list[0]
-                assert first_call.kwargs["op"] == "ai.vision"

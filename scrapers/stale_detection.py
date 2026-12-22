@@ -1,9 +1,7 @@
-"""The end of a run: stale detection, unless the run looks partial, and
-adoption checks (#558). A mixin of BaseScraper (#569)."""
+"""The end of a run: stale detection, unless the run looks partial (#558).
+A mixin of BaseScraper (#569)."""
 
 from datetime import datetime
-
-from scrapers.sentry_integration import capture_scraper_error
 
 
 class StaleDetection:
@@ -55,9 +53,6 @@ class StaleDetection:
             else:
                 self._log_service_unavailable("SessionManager", "stale data detection disabled")
 
-            # Phase 2.3: Check for adoptions after stale data detection
-            self._check_adoptions_if_enabled()
-
             # Note: Scrape log completion with detailed metrics happens in _log_completion_metrics phase
 
         phase_duration = (datetime.now() - phase_start).total_seconds()
@@ -97,69 +92,3 @@ class StaleDetection:
 
         if recorded_count > 0:
             self.logger.debug(f"Recorded {recorded_count} external IDs as found for stale detection")
-
-    def _check_adoptions_if_enabled(self):
-        """Check for dog adoptions if enabled in organization config.
-
-        This integrates with the AdoptionDetectionService to check dogs
-        that have been missing for multiple scrapes.
-        """
-        # Check if adoption checking is enabled in config
-        if not hasattr(self, "org_config") or not self.org_config:
-            return
-
-        # Get adoption checking configuration
-        adoption_config = self.org_config.get_adoption_check_config()
-        if not adoption_config or not adoption_config.get("enabled", False):
-            return
-
-        try:
-            # Import here to avoid circular dependency
-            from services.adoption_detection import AdoptionDetectionService
-
-            # Get threshold and limits from config
-            threshold = adoption_config.get("threshold", 3)
-            max_checks = adoption_config.get("max_checks_per_run", 50)
-
-            self.logger.info(f"🔍 Checking for adoptions (threshold: {threshold} missed scrapes)")
-
-            # Initialize service
-            service = AdoptionDetectionService()
-
-            # Check adoptions for this organization
-            with self.database_service.connection() as conn:
-                results = service.batch_check_adoptions(
-                    conn,
-                    self.organization_id,
-                    threshold=threshold,
-                    limit=max_checks,
-                    dry_run=False,
-                )
-
-            if results:
-                # Log results
-                adopted_count = sum(1 for r in results if r.detected_status == "adopted")
-                reserved_count = sum(1 for r in results if r.detected_status == "reserved")
-
-                self.logger.info(f"✅ Adoption check complete: {len(results)} dogs checked, {adopted_count} adopted, {reserved_count} reserved")
-
-                # Track metrics
-                self.metrics_collector.track_custom_metric("adoptions_checked", len(results))
-                self.metrics_collector.track_custom_metric("adoptions_detected", adopted_count)
-                self.metrics_collector.track_custom_metric("reservations_detected", reserved_count)
-            else:
-                self.logger.info("No dogs eligible for adoption checking")
-
-        except ImportError as e:
-            self.logger.warning(f"AdoptionDetectionService not available: {e}")
-        except Exception as e:
-            # Catch all exceptions but not BaseException (SystemExit, KeyboardInterrupt)
-            # Adoption checking is non-critical - log and continue
-            self.logger.error(f"Error during adoption checking: {e}")
-            capture_scraper_error(
-                error=e,
-                org_name=self.get_organization_name(),
-                org_id=self.organization_id,
-                scrape_log_id=getattr(self, "scrape_log_id", None),
-                phase="adoption_detection",
-            )

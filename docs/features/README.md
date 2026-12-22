@@ -7,7 +7,6 @@ Documentation for the platform's user-facing capabilities. See
 | --- | --- |
 | [llm-data-enrichment.md](llm-data-enrichment.md) | LLM profiling: prompts, normalization, quality scoring, cost |
 | [swipe.md](swipe.md) | Swipe discovery interface and its quality gate |
-| [adoption-detection.md](adoption-detection.md) | Detecting adopted dogs and preserving their SEO value |
 | [country-hub-pages.md](country-hub-pages.md) | Country landing pages |
 | [product-analytics.md](product-analytics.md) | PostHog events, the adoption-click conversion, session replay, privacy model |
 | [analytics-self-exclusion.md](analytics-self-exclusion.md) | Excluding own traffic from analytics |

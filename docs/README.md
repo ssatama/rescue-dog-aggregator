@@ -29,7 +29,6 @@ These documents describe how the system works.
 | --- | --- |
 | [features/llm-data-enrichment.md](features/llm-data-enrichment.md) | LLM profiling pipeline, prompts, quality scoring |
 | [features/swipe.md](features/swipe.md) | Swipe discovery interface |
-| [features/adoption-detection.md](features/adoption-detection.md) | Detecting and presenting adopted dogs |
 | [features/country-hub-pages.md](features/country-hub-pages.md) | Country landing pages |
 | [features/analytics-self-exclusion.md](features/analytics-self-exclusion.md) | Excluding own traffic from analytics |
 

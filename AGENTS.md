@@ -122,9 +122,7 @@ docs/
 ## Key Services
 
 - `services/database_service.py`: Async connection pooling
-- `services/llm_data_service.py`: OpenRouter client for enrichment and translation
 - `services/llm/dog_profiler.py`: AI personality profiling pipeline
-- `services/adoption_detection.py`: Track adopted dogs
 - `services/metrics_collector.py`: Performance monitoring
 - `services/session_manager.py`: Scrape sessions and stale-data detection
 
@@ -343,9 +341,8 @@ pnpm jest --testNamePattern="PersonalityTraits" --watchAll=false
   like-for-like test). The code default is still `openrouter/auto`, so a
   missing env var silently falls back to the router
 - Tuning: `LLM_DEFAULT_MODEL` (and `LLM_COST_TIER`, which only applies to
-  `openrouter/auto`). Profiling takes its model from these alone; the
-  Instagram photo analyzer (`google/gemini-2.5-flash-image`) and the unused
-  defaults of `call_vision_api` and `RetryConfig` still hardcode one
+  `openrouter/auto`). Profiling takes its model from these alone; only the
+  unused default of `RetryConfig` still hardcodes one
 - Why pinned: the auto-router caused two silent failure classes - 400s from
   reasoning-only endpoints (123 dogs unprofiled) and reasoning models spending
   the budget so the JSON answer was truncated (#409). Re-check for a newer
