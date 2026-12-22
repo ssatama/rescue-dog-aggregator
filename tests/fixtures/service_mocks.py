@@ -103,30 +103,18 @@ def create_mock_session_manager(success_mode: bool = True) -> Mock:
         mock_service.connect.return_value = True
         mock_service.close.return_value = None
         mock_service.start_scrape_session.return_value = True
-        mock_service.get_current_session.return_value = datetime.now()
         mock_service.mark_animal_as_seen.return_value = True
         mock_service.update_stale_data_detection.return_value = True
-        mock_service.mark_animals_unavailable.return_value = 2
-        mock_service.restore_available_animal.return_value = True
         mock_service.mark_found_animals_as_seen.return_value = 5
-        mock_service.get_stale_animals_summary.return_value = {
-            ("high", "available"): 25,
-            ("medium", "available"): 10,
-            ("low", "unavailable"): 5,
-        }
         mock_service.detect_partial_failure.return_value = False
     else:
         # Configure error scenarios
         mock_service.connect.return_value = False
         mock_service.close.return_value = None
         mock_service.start_scrape_session.return_value = False
-        mock_service.get_current_session.return_value = None
         mock_service.mark_animal_as_seen.return_value = False
         mock_service.update_stale_data_detection.return_value = False
-        mock_service.mark_animals_unavailable.return_value = 0
-        mock_service.restore_available_animal.return_value = False
         mock_service.mark_found_animals_as_seen.return_value = 0
-        mock_service.get_stale_animals_summary.return_value = {}
         mock_service.detect_partial_failure.return_value = True
 
     return mock_service

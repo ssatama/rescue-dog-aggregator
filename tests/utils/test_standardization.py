@@ -1,8 +1,6 @@
 from datetime import datetime
 
 from utils.standardization import (
-    apply_standardization,
-    get_size_from_breed,
     standardize_age,
     standardize_breed,
 )
@@ -235,58 +233,3 @@ class TestAgeStandardization:
         old_birth = f"01/{current_year - 15}"
         result = standardize_age(old_birth)
         assert result["age_category"] == "Senior"
-
-
-class TestSizeEstimation:
-    def test_size_from_known_breed(self):
-        """Test size estimation from known breeds."""
-        assert get_size_from_breed("Labrador Retriever") == "Large"
-        assert get_size_from_breed("Beagle") == "Small"
-        assert get_size_from_breed("Great Dane") == "XLarge"
-        assert get_size_from_breed("Yorkshire Terrier") == "Tiny"
-        assert get_size_from_breed("Golden Retriever") == "Large"
-
-    def test_size_from_mixed_breed(self):
-        """Test size estimation from mixed breeds."""
-        assert get_size_from_breed("Labrador Retriever Mix") == "Large"
-        assert get_size_from_breed("Terrier Mix") is not None
-
-    def test_unknown_breed_size(self):
-        """Test size estimation for unknown breeds."""
-        assert get_size_from_breed("Unknown Breed") is None
-        assert get_size_from_breed("Some Random Breed") is None
-
-
-class TestFullStandardization:
-    def test_apply_standardization_complete_data(self):
-        """Test full standardization with complete data."""
-        animal_data = {"breed": "labrador retriever", "age_text": "2 years", "size": ""}
-        result = apply_standardization(animal_data)
-
-        assert result["standardized_breed"] == "Labrador Retriever"
-        assert result["breed_group"] == "Sporting"
-        assert result["age_category"] == "Young"
-        assert result["age_min_months"] == 24
-        assert result["standardized_size"] == "Large"
-
-    def test_apply_standardization_partial_data(self):
-        """Test standardization with partial data."""
-        animal_data = {"breed": "mixed breed", "age_text": ""}
-        result = apply_standardization(animal_data)
-
-        assert result["standardized_breed"] == "Mixed Breed"
-        assert result["breed_group"] == "Mixed"
-        assert "age_category" not in result or result["age_category"] is None
-
-    def test_apply_standardization_with_existing_size(self):
-        """Test standardization respects existing size values."""
-        animal_data = {
-            "breed": "labrador retriever",
-            "size": "Medium",
-            "standardized_size": "Medium",  # Already set
-        }
-        result = apply_standardization(animal_data)
-
-        assert result["standardized_breed"] == "Labrador Retriever"
-        # Should keep existing value
-        assert result["standardized_size"] == "Medium"

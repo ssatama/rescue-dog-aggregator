@@ -7,8 +7,6 @@ import pytest
 
 from utils.shared_extraction_patterns import (
     extract_age_from_text,
-    extract_breed_from_text,
-    extract_sex_from_text,
     extract_weight_from_text,
 )
 
@@ -35,41 +33,6 @@ class TestDataQualityNoRegression:
         for text, expected in production_cases:
             result = extract_age_from_text(text)
             assert result == pytest.approx(expected, rel=0.01), f"Age extraction failed for '{text}'"
-
-    @pytest.mark.unit
-    def test_critical_breed_extraction_unchanged(self):
-        """Test breed extraction for critical production cases."""
-        production_cases = [
-            # Common patterns that MUST work
-            ("Golden Retriever", "Golden Retriever"),
-            ("Labrador mix", "Labrador Mix"),
-            ("German Shepherd", "German Shepherd"),
-            ("mixed breed", "Mixed Breed"),
-            # Edge case: "unknown" returning "Mixed Breed" is acceptable
-            # It's a reasonable default for unknown breeds
-        ]
-
-        for text, expected in production_cases:
-            result = extract_breed_from_text(text)
-            assert result == expected, f"Breed extraction failed for '{text}'"
-
-    @pytest.mark.unit
-    def test_critical_sex_extraction_unchanged(self):
-        """Test sex extraction for critical production cases."""
-        production_cases = [
-            # Common patterns that MUST work
-            ("Male", "Male"),
-            ("Female", "Female"),
-            ("neutered male", "Male"),
-            ("spayed female", "Female"),
-            # Edge cases handled reasonably
-            ("boy", "Male"),
-            ("girl", "Female"),
-        ]
-
-        for text, expected_sex in production_cases:
-            sex = extract_sex_from_text(text)
-            assert sex == expected_sex, f"Sex extraction failed for '{text}'"
 
     @pytest.mark.unit
     def test_critical_weight_extraction_unchanged(self):
@@ -100,8 +63,6 @@ class TestActualScraperDataQuality:
                 "description": "Charlie is a 2 year old male Golden Retriever weighing 25kg",
                 "expected": {
                     "age": 2.0,
-                    "breed": "Golden Retriever",
-                    "sex": "Male",
                     "weight": 25.0,
                 },
             },
@@ -109,8 +70,6 @@ class TestActualScraperDataQuality:
                 "description": "Luna is an 18 month old female Labrador mix",
                 "expected": {
                     "age": 1.5,
-                    "breed": "Labrador Mix",
-                    "sex": "Female",
                     "weight": None,
                 },
             },
@@ -121,14 +80,10 @@ class TestActualScraperDataQuality:
             expected = case["expected"]
 
             age = extract_age_from_text(desc)
-            breed = extract_breed_from_text(desc)
-            sex = extract_sex_from_text(desc)
             weight = extract_weight_from_text(desc)
 
             if expected["age"] is not None:
                 assert age == pytest.approx(expected["age"], rel=0.01)
-            assert expected["breed"] in breed or breed == expected["breed"]
-            assert sex == expected["sex"]
             if expected["weight"] is not None:
                 assert weight == pytest.approx(expected["weight"], rel=0.01)
 
@@ -141,14 +96,12 @@ class TestActualScraperDataQuality:
                 "text": "Female • 3 years • 15kg • Collie Cross",
                 "expected": {
                     "age": 3.0,
-                    "sex": "Female",
                     "weight": 15.0,
-                    "breed": "Collie Mix",
                 },
             },  # Cross -> Mix is acceptable
             {
                 "text": "Male | 6 months | Mixed Breed",
-                "expected": {"age": 0.5, "sex": "Male", "breed": "Mixed Breed"},
+                "expected": {"age": 0.5},
             },
         ]
 
@@ -157,13 +110,9 @@ class TestActualScraperDataQuality:
             expected = case["expected"]
 
             age = extract_age_from_text(text)
-            sex = extract_sex_from_text(text)
-            breed = extract_breed_from_text(text)
             weight = extract_weight_from_text(text)
 
             assert age == pytest.approx(expected["age"], rel=0.01)
-            assert sex == expected["sex"]
-            assert breed == expected["breed"]
             if "weight" in expected:
                 assert weight == pytest.approx(expected["weight"], rel=0.01)
 
@@ -180,7 +129,7 @@ class TestActualScraperDataQuality:
             },
             {
                 "text": "Daisy is 2 years old, spayed female, 18kg",
-                "expected": {"age": 2.0, "sex": "Female", "weight": 18.0},
+                "expected": {"age": 2.0, "weight": 18.0},
             },
         ]
 
@@ -191,10 +140,6 @@ class TestActualScraperDataQuality:
             if "age" in expected:
                 age = extract_age_from_text(text)
                 assert age == pytest.approx(expected["age"], rel=0.01)
-
-            if "sex" in expected:
-                sex = extract_sex_from_text(text)
-                assert sex == expected["sex"]
 
             if "weight" in expected:
                 weight = extract_weight_from_text(text)

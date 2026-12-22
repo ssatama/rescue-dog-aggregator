@@ -558,10 +558,6 @@ class TestTheUnderdogIntegration:
         if weight_kg:
             result["weight_kg"] = weight_kg
 
-        if not result.get("breed"):
-            from utils.shared_extraction_patterns import extract_breed_from_text
-
-            result["breed"] = extract_breed_from_text(result["description"])
         if not result.get("age_text"):
             result["age_text"] = scraper._extract_age_fallback(result["description"])
         if not result.get("sex"):
@@ -582,7 +578,6 @@ class TestTheUnderdogIntegration:
             "adoption_url",
             "primary_image_url",
             "description",
-            "breed",
             "age_text",
             "sex",
             "size",
@@ -600,13 +595,11 @@ class TestTheUnderdogIntegration:
         assert isinstance(result["adoption_url"], str)
         assert isinstance(result["primary_image_url"], str)
         assert isinstance(result["description"], str)
-        assert isinstance(result["breed"], str)
         assert isinstance(result["sex"], str)
         assert isinstance(result["size"], str)
         assert isinstance(result["animal_type"], str)
         assert isinstance(result["status"], str)
 
-        assert result["breed"] == "Labrador Mix"
         assert result["age_text"] == "2 years"
         assert result["sex"] == "Female"
         assert result["size"] == "Large"

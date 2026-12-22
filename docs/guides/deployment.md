@@ -148,10 +148,10 @@ migrating a local database.
 ```bash
 # Test integrations
 uv run python -c "
+import os
 from utils.r2_service import R2Service
-from services.llm.config import get_llm_config
 print('R2 configured:', R2Service()._s3_client is not None)
-print('LLM configured:', get_llm_config().openrouter_api_key is not None)
+print('LLM configured:', bool(os.getenv('OPENROUTER_API_KEY')))
 "
 ```
 

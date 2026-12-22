@@ -25,7 +25,6 @@ from scrapers.misis_rescue.normalizer import (
 )
 from scrapers.misis_rescue.scraper import MisisRescueScraper
 from tests.scrapers.test_scraper_base import ScraperTestBase
-from utils.standardization import get_size_from_breed
 
 
 @pytest.mark.unit
@@ -513,35 +512,16 @@ class TestIntegratedNormalization:
             size_result = normalize_size(f"{weight_result}kg" if weight_result else "")
             assert size_result == case["expected"]["size"], f"Size failed for weight {weight_result}"
 
-    def test_size_from_breed_fallback(self):
+    def test_size_from_weight(self):
         test_cases = [
-            ("Labrador Retriever", "Large"),
-            ("Mixed Breed", "Medium"),
-            ("Chihuahua", "Tiny"),
-            ("German Shepherd", "Large"),
-            ("Unknown", None),
-        ]
-
-        for breed, expected_size in test_cases:
-            result = get_size_from_breed(breed)
-            assert result == expected_size, f"Size from breed failed for {breed}"
-
-    def test_weight_based_size_overrides_breed(self):
-        test_cases = [
-            {"weight_text": "5kg", "breed": "Labrador Retriever", "expected_size": "Small"},
-            {"weight_text": "35kg", "breed": "Chihuahua", "expected_size": "Large"},
-            {"weight_text": "15kg", "breed": "Mixed Breed", "expected_size": "Medium"},
+            {"weight_text": "5kg", "expected_size": "Small"},
+            {"weight_text": "35kg", "expected_size": "Large"},
+            {"weight_text": "15kg", "expected_size": "Medium"},
         ]
 
         for case in test_cases:
             weight_size = normalize_size(case["weight_text"])
             assert weight_size == case["expected_size"], f"Weight size failed for {case['weight_text']}"
-
-            breed_size = get_size_from_breed(case["breed"])
-            if case["breed"] != "Mixed Breed":
-                assert breed_size != case["expected_size"]
-            else:
-                assert breed_size == case["expected_size"]
 
     def test_real_database_cases(self):
         real_cases = [

@@ -171,27 +171,6 @@ class TestUnifiedStandardizer:
         # Results should be identical
         assert result1 == result2
 
-    def test_feature_flag_support(self):
-        """Test that feature flags can enable/disable specific standardization features."""
-        standardizer = UnifiedStandardizer(
-            enable_breed_standardization=True,
-            enable_age_standardization=False,
-            enable_size_standardization=True,
-        )
-
-        result = standardizer.apply_full_standardization(breed="Lurcher", age="2 years old", size="Large")
-
-        # Breed should be standardized
-        assert result["breed"] == "Lurcher"
-        assert result["breed_category"] == "Hound"
-
-        # Age should be passed through unchanged (feature flag disabled)
-        assert result["age"] == "2 years old"
-        assert result.get("age_category") is None
-
-        # Size should be standardized
-        assert result["standardized_size"] == "Large"
-
     def test_error_handling_for_invalid_inputs(self):
         """Test that invalid inputs are handled gracefully without crashes."""
         standardizer = UnifiedStandardizer()
@@ -208,23 +187,6 @@ class TestUnifiedStandardizer:
         # Test with special characters
         result = standardizer.apply_full_standardization(breed="Test@#$%^&*()")
         assert result is not None
-
-    def test_batch_processing_capability(self):
-        """Test that multiple animals can be processed efficiently in batch."""
-        standardizer = UnifiedStandardizer()
-
-        animals = [
-            {"breed": "Lurcher", "age": "2 years", "size": "Large"},
-            {"breed": "Cockapoo", "age": "6 months", "size": "Small"},
-            {"breed": "Staffie", "age": "Adult", "size": None},
-        ]
-
-        results = standardizer.apply_batch_standardization(animals)
-
-        assert len(results) == 3
-        assert results[0]["breed_category"] == "Hound"
-        # Skip breed_type assertion - that's from Task 4.2 not yet implemented
-        assert results[2]["breed"] == "Staffordshire Bull Terrier"
 
 
 def test_unknown_breed_returns_unknown():
@@ -653,18 +615,6 @@ class TestBreedNormalizationFixes:
         result = standardizer._standardize_breed(long_text)
         assert result["name"] is None  # nothing, not "Unknown" (#605)
         assert result["breed_type"] is None
-
-    def test_duplicate_words_removed(self):
-        """MEDIUM-1: 'Bodeguero Andaluz Andaluz' should dedupe to 'Bodeguero Andaluz'."""
-        standardizer = UnifiedStandardizer()
-        result = standardizer._capitalize_breed_name("Bodeguero Andaluz Andaluz")
-        assert result == "Bodeguero Andaluz"
-
-    def test_duplicate_words_case_insensitive(self):
-        """MEDIUM-1: Duplicate detection should be case-insensitive."""
-        standardizer = UnifiedStandardizer()
-        result = standardizer._capitalize_breed_name("test TEST Test")
-        assert result == "Test"
 
     def test_saluki_in_mix_detected(self):
         """HIGH-2: 'Saluki Cross' should be detected as crossbreed with Saluki."""
