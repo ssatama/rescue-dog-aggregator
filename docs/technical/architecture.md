@@ -108,7 +108,6 @@ created_at, updated_at
 
 ```
 /api/animals           # CRUD, search, filtering, stats (main data access)
-/api/enhanced_animals  # AI-enriched data, semantic search
 /api/organizations     # Org management, metrics
 /api/swipe            # Tinder-like discovery interface
 /api/llm              # Profile coverage stats (admin key)

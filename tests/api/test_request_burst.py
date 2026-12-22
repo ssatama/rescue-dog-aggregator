@@ -11,11 +11,11 @@ from api.database import initialize_pool
 from api.database.connection_pool import POOL_SIZE, ConnectionPool
 from api.dependencies import POOLED_CURSOR, get_pooled_db_cursor
 from api.main import app
-from api.routes import animals, enhanced_animals, monitoring, organizations, search, swipe
+from api.routes import animals, monitoring, organizations, search, swipe
 
 
 def _pooled_routes() -> list[APIRoute]:
-    routes = [r for module in (app, animals.router, enhanced_animals.router, monitoring.router, organizations.router, search.router, swipe.router) for r in module.routes if isinstance(r, APIRoute)]
+    routes = [r for module in (app, animals.router, monitoring.router, organizations.router, search.router, swipe.router) for r in module.routes if isinstance(r, APIRoute)]
     return [r for r in routes if any(d.call is get_pooled_db_cursor for d in r.dependant.dependencies)]
 
 
