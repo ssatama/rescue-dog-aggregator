@@ -22,9 +22,9 @@ FROM_SCHEMA_SQL, FROM_MIGRATIONS = "test_from_schema_sql", "test_from_migrations
 
 # Every column, index, constraint and extension, by what it is and not by its order in the table
 CATALOG = """
-    SELECT 'column ' || table_name || '.' || column_name,
-           concat_ws(' ', data_type, character_maximum_length, numeric_precision, numeric_scale, 'nullable=' || is_nullable, column_default)
-      FROM information_schema.columns WHERE table_schema = 'public'
+    SELECT 'column ' || attrelid::regclass || '.' || attname, concat_ws(' ', format_type(atttypid, atttypmod), 'not null=' || attnotnull, pg_get_expr(adbin, adrelid))
+      FROM pg_attribute JOIN pg_class ON pg_class.oid = attrelid LEFT JOIN pg_attrdef ON adrelid = attrelid AND adnum = attnum
+     WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND attnum > 0 AND NOT attisdropped
     UNION ALL SELECT 'index ' || indexname, indexdef FROM pg_indexes WHERE schemaname = 'public'
     UNION ALL SELECT 'constraint ' || conrelid::regclass || '.' || conname, pg_get_constraintdef(oid)
       FROM pg_constraint WHERE connamespace = 'public'::regnamespace
