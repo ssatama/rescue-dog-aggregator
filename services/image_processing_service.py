@@ -16,6 +16,7 @@ Following CLAUDE.md principles:
 import logging
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -52,6 +53,9 @@ GALLERY_UPLOAD_WORKERS = 5
 # its first run fetched ~1,000 photos five at a time (2026-10-01).
 PACED_PHOTOS_PER_RUN = 150
 PACED_FAILURES_IN_A_ROW = 3
+
+# Opens a database connection for one query: none may be held while photos upload (#859)
+type Connect = Callable[[], AbstractContextManager[Any]]
 
 
 def build_gallery(sources: list[str], photos: dict[str, dict[str, Any] | None]) -> list[dict[str, Any]] | None:
@@ -210,7 +214,7 @@ class ImageProcessingService:
         self,
         animal_data: dict[str, Any],
         existing_animal: tuple | None = None,
-        database_connection=None,
+        connect: Connect | None = None,
         organization_name: str = "unknown",
     ) -> dict[str, Any]:
         """Process primary image for an animal, handling uploads and URL management.
@@ -218,7 +222,7 @@ class ImageProcessingService:
         Args:
             animal_data: Animal data dictionary (will not be mutated)
             existing_animal: Existing animal data tuple if updating
-            database_connection: Database connection for checking existing images
+            connect: Opens a database connection, held only to look up the stored image
             organization_name: Organization name for R2 folder organization
 
         Returns:
@@ -234,8 +238,9 @@ class ImageProcessingService:
         should_upload_image = True
 
         # Check existing animal for image URL changes
-        if existing_animal and database_connection:
-            should_upload_image = self._should_upload_primary_image(existing_animal, original_url, database_connection, processed_data)
+        if existing_animal and connect:
+            with connect() as conn:
+                should_upload_image = self._should_upload_primary_image(existing_animal, original_url, conn, processed_data)
 
         # Upload image if needed
         if should_upload_image:
@@ -247,7 +252,7 @@ class ImageProcessingService:
         self,
         existing_animal: tuple,
         original_url: str,
-        database_connection,
+        conn,
         processed_data: dict[str, Any],
     ) -> bool:
         """Determine if primary image should be uploaded (pure function).
@@ -255,19 +260,18 @@ class ImageProcessingService:
         Args:
             existing_animal: Existing animal data tuple
             original_url: Original image URL
-            database_connection: Database connection
+            conn: Database connection
             processed_data: Processed animal data (will be modified)
 
         Returns:
             True if image should be uploaded, False otherwise
         """
-        cursor = database_connection.cursor()
-        cursor.execute(
-            "SELECT primary_image_url, original_image_url FROM animals WHERE id = %s",
-            (existing_animal[0],),
-        )
-        current_image_data = cursor.fetchone()
-        cursor.close()
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT primary_image_url, original_image_url FROM animals WHERE id = %s",
+                (existing_animal[0],),
+            )
+            current_image_data = cursor.fetchone()
 
         if not current_image_data:
             return True
@@ -355,12 +359,12 @@ class ImageProcessingService:
 
         return has_valid_extension or has_valid_service
 
-    def _get_existing_image_mappings(self, original_urls: list[str], database_connection) -> dict[str, str]:
+    def _get_existing_image_mappings(self, original_urls: list[str], connect: Connect) -> dict[str, str]:
         """Query database for existing original_url to primary_image_url mappings.
 
         Args:
             original_urls: List of original image URLs to check
-            database_connection: Database connection
+            connect: Opens a database connection
 
         Returns:
             Dictionary mapping original_url to primary_image_url for existing images
@@ -368,22 +372,7 @@ class ImageProcessingService:
         if not original_urls:
             return {}
 
-        # Validate database connection
-        if not database_connection or not hasattr(database_connection, "cursor"):
-            self.logger.warning("Invalid database connection provided for deduplication")
-            return {}
-
-        cursor = None
         try:
-            # Ensure connection is in a good state
-            if hasattr(database_connection, "rollback"):
-                try:
-                    database_connection.rollback()
-                except Exception:
-                    pass  # Ignore if no transaction
-
-            cursor = database_connection.cursor()
-
             # Use IN clause instead of ANY() to avoid psycopg2 issues
             # Build placeholders for parameterized query
             placeholders = ",".join(["%s"] * len(original_urls))
@@ -399,31 +388,12 @@ class ImageProcessingService:
                 AND primary_image_url LIKE '%%images.rescuedogs.me%%'
             """
 
-            # Debug: Log what we're about to query
-            self.logger.debug(f"Querying for {len(original_urls)} URLs using IN clause")
-
-            cursor.execute(query, tuple(original_urls))
-            results = cursor.fetchall()
-
-            # Debug: Log results
-            self.logger.debug(f"Query returned {len(results)} results")
-
-            # Build mapping dictionary
-            mappings = {}
-            for row in results:
-                # Handle potential tuple unpacking issues
-                if row and len(row) >= 2:
-                    original_url, r2_url = row[0], row[1]
-                    if original_url and r2_url:
-                        mappings[original_url] = r2_url
-
-            return mappings
+            with connect() as conn, conn.cursor() as cursor:
+                cursor.execute(query, tuple(original_urls))
+                return dict(cursor.fetchall())
         except Exception as e:
             self.logger.error(f"Error querying existing image mappings: {e}")
             return {}
-        finally:
-            if cursor:
-                cursor.close()
 
     def batch_process_images(
         self,
@@ -431,7 +401,7 @@ class ImageProcessingService:
         organization_name: str,
         batch_size: int = 5,
         use_concurrent: bool = True,
-        database_connection=None,
+        connect: Connect | None = None,
         counts: "ScrapeStats | None" = None,
     ) -> list[dict[str, Any]]:
         """Process multiple animal images in batches with deduplication for better performance.
@@ -441,7 +411,7 @@ class ImageProcessingService:
             organization_name: Organization name for R2 path
             batch_size: Number of images to upload per batch
             use_concurrent: Whether to use concurrent uploads
-            database_connection: Optional database connection for deduplication
+            connect: Opens a database connection, held only to look up photos already stored
             counts: Optional run stats whose images_uploaded, images_reused and
                 images_failed counts (per animal) are added to
 
@@ -467,8 +437,8 @@ class ImageProcessingService:
 
         # Query database for existing image mappings (deduplication)
         existing_mappings = {}
-        if database_connection:
-            existing_mappings = self._get_existing_image_mappings(all_original_urls, database_connection)
+        if connect:
+            existing_mappings = self._get_existing_image_mappings(all_original_urls, connect)
             if existing_mappings:
                 self.logger.info(f"♻️ Found {len(existing_mappings)} existing R2 images to reuse")
 

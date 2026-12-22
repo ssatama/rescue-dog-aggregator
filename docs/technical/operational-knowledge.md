@@ -123,11 +123,11 @@ restart (PYTHON-FASTAPI-2N/3K/3M, 2026-09). `api/database/connection_pool.py`
 tries three times, connects with
 `connect_timeout` 5s (`DB_POOL_CONNECT_TIMEOUT`, because `getconn` holds the
 pool lock while connecting), and answers 503 `CONNECTION_REFUSED` if it never
-connects (`POOL_EXHAUSTED` means only a full pool). The cron's two
-pools, `services/connection_pool.py` (#632, which also discards stale
-connections) and `utils/db_connection.py` (#637), retry a dropped connect
-through `retry_connect`, including the connections a pool opens when it is
-built. No pool retries a permanent failure: a bad password, a missing
+connects (`POOL_EXHAUSTED` means only a full pool). The scrapers'
+pool, `services/connection_pool.py` (#632, one per process, from
+`get_database_pool()` in `utils/db_connection.py`), discards stale connections
+and retries a dropped connect through `retry_connect`, including the
+connections it opens when it is built. No pool retries a permanent failure: a bad password, a missing
 database or "too many clients".
 
 **Scraper problems in Sentry** (#855): one issue per kind of problem and
@@ -441,7 +441,7 @@ needs an explicit backfill. Query the full population, not just
 **Backfills go through `management/backfill_commands.py`** (#556).
 - `plan --org X` re-scrapes the rescue's live site with skipping off, saves
   nothing, and diffs what `update_animal` would write
-  (`services.database_service.update_columns`) against production, read-only:
+  (`services.database_service.scraped_columns`) against production, read-only:
   per-field counts with examples, dogs new on the site, dogs available in
   production but gone from the site, and dogs whose profile text would change.
   Images are compared by source URL, since a dry run uploads nothing. Reads use

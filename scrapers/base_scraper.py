@@ -220,27 +220,10 @@ class BaseScraper(DogSaving, StaleDetection, RunReporting, RequestPacing, ABC):
         """Log service unavailable warning with consistent format."""
         self.logger.warning(f"No {service_name} available - {operation}")
 
-    def __enter__(self):
-        return self
-
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        """Close the services the loader attached."""
-        # Clean up injected services if they exist
-        if hasattr(self, "_injected_services"):
-            for service in self._injected_services:
-                if hasattr(service, "close"):
-                    service.close()
-            self.logger.info("Injected services closed")
-
-        # Don't suppress exceptions
-        return False
-
     def run(self):
         """Run the scraper to collect and save animal data."""
         try:
-            # The context closes the attached services
-            with self:
-                return self._run_with_connection()
+            return self._run_with_connection()
         except Exception as e:
             self.logger.error(f"Unexpected error during scrape setup: {e}")
             return False

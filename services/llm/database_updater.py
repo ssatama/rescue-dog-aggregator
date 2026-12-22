@@ -8,16 +8,12 @@ Following CLAUDE.md principles:
 """
 
 import logging
-from typing import TYPE_CHECKING, Any, Optional
+from typing import Any
 
-import psycopg2
-
-from config import get_database_config
 from services.animal_data_preparation import sanitize_properties
+from services.connection_pool import ConnectionPoolService
+from utils.db_connection import get_database_pool
 from utils.slug_generator import fetch_slugs_by_ids
-
-if TYPE_CHECKING:
-    from services.connection_pool import ConnectionPoolService
 
 logger = logging.getLogger(__name__)
 
@@ -27,18 +23,22 @@ class DatabaseUpdater:
 
     def __init__(
         self,
-        connection_pool: Optional["ConnectionPoolService"] = None,
+        connection_pool: ConnectionPoolService | None = None,
         dry_run: bool = False,
     ):
         """
         Initialize database updater.
 
         Args:
-            connection_pool: Optional connection pool service
+            connection_pool: The run's pool; the process's own if left out
             dry_run: If True, don't actually save to database
         """
         self.connection_pool = connection_pool
         self.dry_run = dry_run
+
+    def _connection(self):
+        # Opened only when needed: a dry run must not need a database
+        return (self.connection_pool or get_database_pool()).get_connection_context()
 
     async def save_results(self, results: list[dict[str, Any]]) -> bool:
         """
@@ -55,19 +55,8 @@ class DatabaseUpdater:
             return True
 
         try:
-            # Use connection pool if available, otherwise create direct connection
-            if self.connection_pool:
-                with self.connection_pool.get_connection_context() as conn:
-                    self._save_with_connection(conn, results)
-            else:
-                # Fallback to direct connection using config
-                db_config = get_database_config()
-                conn = psycopg2.connect(**db_config)
-                try:
-                    self._save_with_connection(conn, results)
-                    conn.commit()
-                finally:
-                    conn.close()
+            with self._connection() as conn:
+                self._save_with_connection(conn, results)
 
             logger.info(f"Successfully saved {len(results)} profiles to database")
             return True
@@ -88,15 +77,8 @@ class DatabaseUpdater:
         if not animal_ids:
             return []
 
-        if self.connection_pool:
-            with self.connection_pool.get_connection_context() as conn:
-                return fetch_slugs_by_ids(conn, animal_ids)
-
-        conn = psycopg2.connect(**get_database_config())
-        try:
+        with self._connection() as conn:
             return fetch_slugs_by_ids(conn, animal_ids)
-        finally:
-            conn.close()
 
     def record_failed_runs(self, animal_ids: list[int]) -> dict[int, int]:
         """Count one more failed profiling run for each dog (#633).
@@ -108,15 +90,8 @@ class DatabaseUpdater:
             return {}
 
         try:
-            if self.connection_pool:
-                with self.connection_pool.get_connection_context() as conn:
-                    return _increment_failed_runs(conn, animal_ids)
-
-            conn = psycopg2.connect(**get_database_config())
-            try:
+            with self._connection() as conn:
                 return _increment_failed_runs(conn, animal_ids)
-            finally:
-                conn.close()
         except Exception as e:
             logger.error(f"Failed to record failed profiling runs: {e}")
             return {}

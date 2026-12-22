@@ -102,7 +102,7 @@ class TestSessionManagerHistoricalAverage:
         mock_conn = MagicMock()
         mock_cursor = MagicMock()
         mock_cursor.fetchone.return_value = result
-        mock_conn.cursor.return_value = mock_cursor
+        mock_conn.cursor.return_value.__enter__.return_value = mock_cursor
 
         pool = MagicMock()
         ctx = MagicMock()
@@ -110,7 +110,7 @@ class TestSessionManagerHistoricalAverage:
         ctx.__exit__ = MagicMock(return_value=None)
         pool.get_connection_context.return_value = ctx
 
-        return SessionManager(db_config={}, organization_id=42, connection_pool=pool)
+        return SessionManager(pool, organization_id=42)
 
     def test_returns_average_when_enough_history(self):
         sm = self._session_manager_with_pool_result((30.0, 9))
@@ -128,28 +128,6 @@ class TestSessionManagerHistoricalAverage:
 
         assert sm.get_historical_average_dogs_found(minimum_historical_scrapes=3) is None
 
-    def test_returns_average_via_direct_connection_when_no_pool(self):
-        """Covers the `elif self.conn` branch — still supported for legacy call sites."""
-        from services.session_manager import SessionManager
-
-        mock_conn = MagicMock()
-        mock_cursor = MagicMock()
-        mock_cursor.fetchone.return_value = (18.5, 9)
-        mock_conn.cursor.return_value = mock_cursor
-
-        sm = SessionManager(db_config={}, organization_id=42, connection_pool=None)
-        sm.conn = mock_conn
-
-        assert sm.get_historical_average_dogs_found() == 18.5
-
-    def test_returns_none_when_no_connection_configured(self):
-        """Defensive path — caller should treat None as 'skip the alert'."""
-        from services.session_manager import SessionManager
-
-        sm = SessionManager(db_config={}, organization_id=42, connection_pool=None)
-
-        assert sm.get_historical_average_dogs_found() is None
-
     def test_swallows_db_exception_and_returns_none(self):
         """DB errors here must not propagate — the caller is observability plumbing."""
         from services.session_manager import SessionManager
@@ -160,7 +138,7 @@ class TestSessionManagerHistoricalAverage:
         ctx.__exit__ = MagicMock(return_value=None)
         pool.get_connection_context.return_value = ctx
 
-        sm = SessionManager(db_config={}, organization_id=42, connection_pool=pool)
+        sm = SessionManager(pool, organization_id=42)
 
         assert sm.get_historical_average_dogs_found() is None
 

@@ -134,12 +134,7 @@ class DogSaving:
             # Skip if already processed (has original_image_url set from batch processing)
             if animal_data.get("primary_image_url") and not animal_data.get("original_image_url"):
                 if self.image_processing_service:
-                    if existing_animal:
-                        # Only a stored dog's image is compared, so only it needs a connection
-                        with self.database_service.connection() as conn:
-                            animal_data = self.image_processing_service.process_primary_image(animal_data, existing_animal, conn, self.organization_name)
-                    else:
-                        animal_data = self.image_processing_service.process_primary_image(animal_data, None, None, self.organization_name)
+                    animal_data = self.image_processing_service.process_primary_image(animal_data, existing_animal, self.database_service.connection, self.organization_name)
                 else:
                     self._log_service_unavailable("ImageProcessingService", "using original image URL")
                     animal_data["original_image_url"] = animal_data["primary_image_url"]
@@ -191,15 +186,14 @@ class DogSaving:
                 try:
                     # Use smaller batch size for small datasets, adaptive for larger ones
                     batch_size = min(SMALL_BATCH_THRESHOLD, len(valid)) if len(valid) <= SMALL_BATCH_THRESHOLD else self.r2_service.get_adaptive_batch_size()
-                    with self.database_service.connection() as conn:
-                        valid = self.image_processing_service.batch_process_images(
-                            valid,
-                            self.organization_name,
-                            batch_size=batch_size,
-                            use_concurrent=len(valid) > CONCURRENT_UPLOAD_THRESHOLD,
-                            database_connection=conn,
-                            counts=stats,
-                        )
+                    valid = self.image_processing_service.batch_process_images(
+                        valid,
+                        self.organization_name,
+                        batch_size=batch_size,
+                        use_concurrent=len(valid) > CONCURRENT_UPLOAD_THRESHOLD,
+                        connect=self.database_service.connection,
+                        counts=stats,
+                    )
                 except Exception as e:
                     self.logger.warning(f"Batch image processing failed; per-animal processing will handle images: {e}")
 

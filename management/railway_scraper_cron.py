@@ -47,10 +47,9 @@ from scrapers.sentry_integration import add_scrape_breadcrumb, init_scraper_sent
 from services.playwright_browser_service import PlaywrightBrowserService  # noqa: E402
 from utils.birth_dates import REFRESH_AGES_SQL  # noqa: E402
 from utils.db_connection import (  # noqa: E402
-    create_database_config_from_env,
     execute_command,
+    get_database_pool,
     get_db_cursor,
-    initialize_database_pool,
 )
 from utils.secure_config_scraper_runner import (  # noqa: E402
     BatchRunResult,
@@ -328,10 +327,8 @@ def main():
         logger.error("Environment validation failed")
         sys.exit(1)
 
-    # Initialize database connection pool
-    db_config = create_database_config_from_env()
-    initialize_database_pool(db_config)
-    logger.info("Database connection pool initialized")
+    # Fail here, not in every rescue, when the database can't be reached
+    get_database_pool()
 
     enable_world_class_scraper_logging()
 

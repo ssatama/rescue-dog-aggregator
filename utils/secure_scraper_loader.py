@@ -176,82 +176,22 @@ class SecureScraperLoader:
     def _inject_services(self, scraper_instance):
         """Inject services into scraper instance after organization_id is established."""
         try:
-            from config import DB_CONFIG
-
-            # CRITICAL FIX: Initialize global database pool FIRST with validation
-            try:
-                from utils.db_connection import (
-                    create_database_config_from_env,
-                    initialize_database_pool,
-                )
-
-                db_config = create_database_config_from_env()
-                global_pool = initialize_database_pool(db_config)
-                if global_pool is None:
-                    raise RuntimeError("Global database pool validation failed")
-                logger.info("Global database pool initialized and validated successfully")
-            except Exception as e:
-                logger.error(f"CRITICAL: Global database pool initialization failed: {e}")
-                raise RuntimeError(f"Global database pool validation failed: {e}") from e
-
-            organization_id = self._sync_organization(scraper_instance.org_config)
-
-            from services.connection_pool import ConnectionPoolService
             from services.database_service import DatabaseService
             from services.image_processing_service import ImageProcessingService
             from services.metrics_collector import MetricsCollector
             from services.session_manager import SessionManager
+            from utils.db_connection import get_database_pool
 
-            # Create connection pool for shared database access
-            connection_pool = None
-            try:
-                connection_pool = ConnectionPoolService(DB_CONFIG, min_connections=2, max_connections=25)
-                logger.info("Service connection pool created successfully")
-            except Exception as e:
-                logger.error(f"CRITICAL: Connection pool creation failed: {e}")
-                raise RuntimeError(f"Connection pool creation failed: {e}") from e
-
-            # Create DatabaseService with connection pool
-            database_service = DatabaseService(DB_CONFIG, connection_pool=connection_pool)
-            if not connection_pool and not database_service.connect():
-                logger.error("CRITICAL: DatabaseService connection failed")
-                raise RuntimeError("DatabaseService connection failed - scraper cannot operate without database access")
-
-            # Create ImageProcessingService (doesn't need DB_CONFIG - uses R2Service)
-            image_processing_service = ImageProcessingService()
-
-            # Create MetricsCollector (no dependencies)
-            metrics_collector = MetricsCollector()
-
-            # Create SessionManager with connection pool
-            session_manager = SessionManager(
-                DB_CONFIG,
-                organization_id,
-                scraper_instance.skip_existing_animals,
-                connection_pool=connection_pool,
-            )
-
-            # Establish connection for SessionManager only if no connection pool
-            if not connection_pool and not session_manager.connect():
-                logger.error("CRITICAL: SessionManager connection failed")
-                database_service.close()  # Clean up successful connection
-                raise RuntimeError("SessionManager connection failed - scraper cannot track stale data without session management")
-
-            # Store services for cleanup
-            services_to_store = [database_service, session_manager]
-            if connection_pool:
-                services_to_store.append(connection_pool)
-            scraper_instance._injected_services = services_to_store
+            connection_pool = get_database_pool()
+            organization_id = self._sync_organization(scraper_instance.org_config)
 
             scraper_instance.attach(
                 organization_id,
-                database_service=database_service,
-                session_manager=session_manager,
-                image_processing_service=image_processing_service,
-                metrics_collector=metrics_collector,
+                database_service=DatabaseService(connection_pool),
+                session_manager=SessionManager(connection_pool, organization_id, scraper_instance.skip_existing_animals),
+                image_processing_service=ImageProcessingService(),
+                metrics_collector=MetricsCollector(),
             )
-
-            logger.info(f"Services successfully injected and connected for scraper instance (pool: {'enabled' if connection_pool else 'disabled'})")
 
         except Exception as e:
             logger.error(f"CRITICAL: Service injection failed: {e}")

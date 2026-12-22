@@ -111,10 +111,10 @@ def scrape_without_saving(org: str) -> tuple[list[dict[str, Any]], list[dict[str
 
 def would_write(dogs: list[dict[str, Any]], stored: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """What update_animal would write for each scraped dog, given its stored row (for the age anchor, #561)."""
-    from services.database_service import update_columns
+    from services.database_service import scraped_columns
 
     by_id = {row["external_id"]: row for row in stored}
-    return [{**update_columns(dog, stored=by_id.get(dog["external_id"])), "external_id": dog["external_id"], "image_source": dog.get("primary_image_url")} for dog in dogs]
+    return [{**scraped_columns(dog, stored=by_id.get(dog["external_id"])), "external_id": dog["external_id"], "image_source": dog.get("primary_image_url")} for dog in dogs]
 
 
 def step_sql(step: Step, organizations: set[str] | None) -> str:

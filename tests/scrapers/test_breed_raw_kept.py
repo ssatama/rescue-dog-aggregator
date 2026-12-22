@@ -10,8 +10,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from scrapers.base_scraper import BaseScraper
-from services.animal_data_preparation import prepare_animal_data
-from services.database_service import update_columns
+from services.database_service import scraped_columns
 
 
 class _Scraper(BaseScraper):
@@ -49,7 +48,7 @@ class TestBreedRawKept:
         (saved,), _ = scraper.database_service.create_animal.call_args
         assert saved["breed_raw"] == "Poodle (Toy)"
         assert saved["standardized_breed"] == "Toy Poodle"
-        assert prepare_animal_data(saved).breed_raw == "Poodle (Toy)"
+        assert scraped_columns(saved)["breed_raw"] == "Poodle (Toy)"
 
     def test_an_update_writes_the_rescues_text(self, scraper):
         scraper.database_service.get_existing_animal.return_value = (7,)
@@ -58,7 +57,7 @@ class TestBreedRawKept:
         scraper.save_animal(scraper.process_animal(_dog()))
 
         (_, saved), _ = scraper.database_service.update_animal.call_args
-        assert update_columns(saved)["breed_raw"] == "Poodle (Toy)"
+        assert scraped_columns(saved)["breed_raw"] == "Poodle (Toy)"
 
     def test_a_breed_changed_after_processing_is_standardized_again(self, scraper):
         """Santer and Pets in Turkey fill in a breed after process_animal; save re-derives from it."""

@@ -73,8 +73,8 @@ class TestAgainstTheDatabase:
         yield cursor
         conn.close()
 
-    def test_an_existing_dog_whose_update_fails_keeps_consecutive_scrapes_missing_at_zero(self, db):
-        session_manager = SessionManager(DB_CONFIG, organization_id=ORG_ID)
+    def test_an_existing_dog_whose_update_fails_keeps_consecutive_scrapes_missing_at_zero(self, db, pool):
+        session_manager = SessionManager(pool, organization_id=ORG_ID)
         scraper = _scraper(session_manager)
         listed = [9001, 9002, 9003, 9004, 9005, 9006]  # 9002's save fails: 1 of 6, under the partial-failure rate
         scraper.dogs = [_dog(f"ext-{i}") for i in listed]
@@ -95,48 +95,45 @@ class TestAgainstTheDatabase:
         assert all(counts[i] == 0 for i in listed)
         assert counts[9007] == 2, "not listed: goes on towards stale"
 
-    def test_found_dogs_are_seen_without_skip_existing_animals_but_unlisted_ones_are_not(self, db):
-        session_manager = SessionManager(DB_CONFIG, organization_id=ORG_ID, skip_existing_animals=False)
+    def test_found_dogs_are_seen_without_skip_existing_animals_but_unlisted_ones_are_not(self, db, pool):
+        session_manager = SessionManager(pool, organization_id=ORG_ID, skip_existing_animals=False)
         session_manager.start_scrape_session()
         session_manager.record_found_animal("ext-9001")
 
         assert session_manager.mark_found_animals_as_seen() == 1
         session_manager.update_stale_data_detection()
-        session_manager.close()
 
         counts = _missing_counts(db)
         assert counts[9001] == 0
         assert counts[9003] == 2
 
-    def test_dogs_the_save_loop_already_marked_are_not_written_again(self, db):
-        session_manager = SessionManager(DB_CONFIG, organization_id=ORG_ID)
+    def test_dogs_the_save_loop_already_marked_are_not_written_again(self, db, pool):
+        session_manager = SessionManager(pool, organization_id=ORG_ID)
         session_manager.start_scrape_session()
         session_manager.mark_animal_as_seen(9001)
         session_manager.record_found_animal("ext-9001")
         session_manager.record_found_animal("ext-9002")
 
         assert session_manager.mark_found_animals_as_seen() == 1, "only 9002"
-        session_manager.close()
 
-    def test_a_found_dog_that_is_already_inactive_stays_inactive(self, db):
+    def test_a_found_dog_that_is_already_inactive_stays_inactive(self, db, pool):
         db.execute("UPDATE animals SET status = 'unknown', active = false WHERE id = 9001")
         db.connection.commit()
-        session_manager = SessionManager(DB_CONFIG, organization_id=ORG_ID)
+        session_manager = SessionManager(pool, organization_id=ORG_ID)
         session_manager.start_scrape_session()
         session_manager.record_found_animal("ext-9001")
 
         assert session_manager.mark_found_animals_as_seen() == 0
-        session_manager.close()
 
         db.execute("SELECT active FROM animals WHERE id = 9001")
         assert db.fetchone()[0] is False, "only a successful save brings a dog back"
 
-    def test_a_dog_retired_by_stale_detection_has_its_page_purged(self, db):
+    def test_a_dog_retired_by_stale_detection_has_its_page_purged(self, db, pool):
         """Its cached page still says "for adoption" without noindex until purged (#735)."""
         db.execute("UPDATE animals SET consecutive_scrapes_missing = 2 WHERE id IN (9003, 9004)")
         db.execute("UPDATE animals SET status = 'unknown', active = false WHERE id = 9004")
         db.connection.commit()
-        session_manager = SessionManager(DB_CONFIG, organization_id=ORG_ID)
+        session_manager = SessionManager(pool, organization_id=ORG_ID)
         scraper = _scraper(session_manager)
         scraper.dogs = [_dog("ext-9001")]
 

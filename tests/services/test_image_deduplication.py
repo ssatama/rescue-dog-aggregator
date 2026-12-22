@@ -1,7 +1,7 @@
 """Test image deduplication functionality in ImageProcessingService."""
 
 import logging
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 
@@ -31,10 +31,10 @@ class TestImageDeduplication:
     @pytest.fixture
     def mock_database_connection(self):
         """Create mock database connection with cursor."""
-        mock_conn = Mock()
         mock_cursor = Mock()
-        mock_conn.cursor.return_value = mock_cursor
-        return mock_conn, mock_cursor
+        connect = MagicMock()
+        connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value = mock_cursor
+        return connect, mock_cursor
 
     @pytest.fixture
     def image_service(self, mock_r2_service):
@@ -44,7 +44,7 @@ class TestImageDeduplication:
 
     def test_deduplication_reuses_existing_r2_images(self, image_service, mock_database_connection):
         """Test that existing R2 images are reused instead of re-uploaded."""
-        mock_conn, mock_cursor = mock_database_connection
+        connect, mock_cursor = mock_database_connection
 
         # Mock database query to return existing mapping
         mock_cursor.fetchall.return_value = [
@@ -67,7 +67,7 @@ class TestImageDeduplication:
             },  # New image
         ]
 
-        result = image_service.batch_process_images(animals_data, "test_org", database_connection=mock_conn)
+        result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
 
         # Verify database was queried for existing mappings
         mock_cursor.execute.assert_called_once()
@@ -89,7 +89,7 @@ class TestImageDeduplication:
 
     def test_deduplication_handles_duplicate_urls_in_batch(self, image_service, mock_database_connection):
         """Test that duplicate URLs within the same batch are handled correctly."""
-        mock_conn, mock_cursor = mock_database_connection
+        connect, mock_cursor = mock_database_connection
 
         # No existing mappings
         mock_cursor.fetchall.return_value = []
@@ -107,7 +107,7 @@ class TestImageDeduplication:
             {"successful": 1, "total": 1, "success_rate": 100.0, "total_time": 1.0},
         )
 
-        result = image_service.batch_process_images(animals_data, "test_org", database_connection=mock_conn)
+        result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
 
         # Verify only one upload for the duplicate URL
         image_service.r2_service.batch_upload_images_with_stats.assert_called_once()
@@ -134,7 +134,7 @@ class TestImageDeduplication:
             {"successful": 2, "total": 2, "success_rate": 100.0, "total_time": 1.0},
         )
 
-        _result = image_service.batch_process_images(animals_data, "test_org", database_connection=None)
+        _result = image_service.batch_process_images(animals_data, "test_org", connect=None)
 
         # All images should be uploaded (no deduplication without database)
         image_service.r2_service.batch_upload_images_with_stats.assert_called_once()
@@ -143,7 +143,7 @@ class TestImageDeduplication:
 
     def test_deduplication_skips_invalid_urls(self, image_service, mock_database_connection):
         """Test that invalid URLs are skipped during deduplication."""
-        mock_conn, mock_cursor = mock_database_connection
+        connect, mock_cursor = mock_database_connection
         mock_cursor.fetchall.return_value = []
 
         animals_data = [
@@ -161,7 +161,7 @@ class TestImageDeduplication:
             },  # Valid
         ]
 
-        _result = image_service.batch_process_images(animals_data, "test_org", database_connection=mock_conn)
+        _result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
 
         # Only valid non-R2 URL should be uploaded
         image_service.r2_service.batch_upload_images_with_stats.assert_called_once()
@@ -171,7 +171,7 @@ class TestImageDeduplication:
 
     def test_deduplication_logs_statistics(self, image_service, mock_database_connection, caplog):
         """Test that deduplication logs helpful statistics."""
-        mock_conn, mock_cursor = mock_database_connection
+        connect, mock_cursor = mock_database_connection
 
         # Mock existing mapping for one image
         mock_cursor.fetchall.return_value = [
@@ -197,7 +197,7 @@ class TestImageDeduplication:
         ]
 
         with caplog.at_level(logging.INFO, logger="services.image_processing_service"):
-            _result = image_service.batch_process_images(animals_data, "test_org", database_connection=mock_conn)
+            _result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
 
         # Check for deduplication statistics in logs
         assert "Found 1 existing R2 images to reuse" in caplog.text
@@ -205,11 +205,11 @@ class TestImageDeduplication:
 
     def test_deduplication_handles_empty_batch(self, image_service, mock_database_connection):
         """Test that empty batch is handled gracefully."""
-        mock_conn, mock_cursor = mock_database_connection
+        connect, mock_cursor = mock_database_connection
 
         animals_data = []
 
-        result = image_service.batch_process_images(animals_data, "test_org", database_connection=mock_conn)
+        result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
 
         # Should return empty list without errors
         assert result == []
@@ -218,7 +218,7 @@ class TestImageDeduplication:
 
     def test_deduplication_all_images_exist(self, image_service, mock_database_connection, caplog):
         """Test when all images already exist in R2."""
-        mock_conn, mock_cursor = mock_database_connection
+        connect, mock_cursor = mock_database_connection
 
         # All images have existing mappings
         mock_cursor.fetchall.return_value = [
@@ -238,7 +238,7 @@ class TestImageDeduplication:
         ]
 
         with caplog.at_level(logging.INFO, logger="services.image_processing_service"):
-            result = image_service.batch_process_images(animals_data, "test_org", database_connection=mock_conn)
+            result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
 
         # No uploads should occur
         image_service.r2_service.batch_upload_images_with_stats.assert_not_called()

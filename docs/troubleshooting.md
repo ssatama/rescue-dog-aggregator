@@ -183,11 +183,8 @@ pnpm analyze
 ```bash
 # Interactive shell
 uv run python -i
->>> from utils.db_connection import get_db_connection
->>> conn = get_db_connection()
->>> cursor = conn.cursor()
->>> cursor.execute("SELECT COUNT(*) FROM animals")
->>> cursor.fetchone()
+>>> from utils.db_connection import execute_query
+>>> execute_query("SELECT COUNT(*) FROM animals")
 
 # Test specific endpoint
 curl -X GET "http://localhost:8000/api/animals?limit=10"

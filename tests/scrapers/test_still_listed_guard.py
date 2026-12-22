@@ -8,9 +8,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from config import DB_CONFIG
 from scrapers.base_scraper import BaseScraper
-from services.connection_pool import ConnectionPoolService
 from services.session_manager import SessionManager
 from utils.config_models import OrganizationMetadata
 from utils.secure_scraper_loader import SecureScraperLoader
@@ -20,13 +18,6 @@ ORG_ID = 901  # seeded by conftest.manage_test_data, with animals 9001-9014
 REAL_INJECT_SERVICES = SecureScraperLoader._inject_services
 
 pytestmark = [pytest.mark.database, pytest.mark.integration]
-
-
-@pytest.fixture
-def pool():
-    pool = ConnectionPoolService(DB_CONFIG, min_connections=1, max_connections=3)
-    yield pool
-    pool.close_all()
 
 
 def _sql(pool, sql, params=()):
@@ -78,7 +69,7 @@ def _scraper():
 def _finish_run(pool, found):
     """The end of a run that listed `found`: the scraper, with what it alerted."""
     scraper = _scraper()
-    scraper.attach(ORG_ID, database_service=Mock(), session_manager=SessionManager(DB_CONFIG, ORG_ID, connection_pool=pool))
+    scraper.attach(ORG_ID, database_service=Mock(), session_manager=SessionManager(pool, ORG_ID))
     scraper.session_manager.start_scrape_session()
     scraper.animals_found = len(found)
     for external_id in found:
@@ -122,7 +113,7 @@ LOW = (25, "warning")
 )
 def test_which_runs_count_as_partial(pool, listed_dogs, history, found, partial):
     _history(pool, history)
-    assert SessionManager(DB_CONFIG, ORG_ID, connection_pool=pool).detect_partial_failure(found) is partial
+    assert SessionManager(pool, ORG_ID).detect_partial_failure(found) is partial
 
 
 def test_a_partial_run_ages_no_dog(pool, listed_dogs):
@@ -192,18 +183,14 @@ def test_the_services_a_real_run_gets_can_tell_which_dogs_are_listed(pool, liste
     with patch("utils.organization_sync_service.create_default_sync_service") as sync:
         sync.return_value.sync_single_organization.return_value = synced
         REAL_INJECT_SERVICES(SecureScraperLoader(), scraper)
-    try:
-        assert scraper.organization_id == ORG_ID
-        assert scraper.session_manager.connection_pool is scraper.database_service.connection_pool is not None
-        assert scraper.session_manager.detect_partial_failure(3) is True
+    assert scraper.organization_id == ORG_ID
+    assert scraper.session_manager.connection_pool is scraper.database_service.connection_pool is pool
+    assert scraper.session_manager.detect_partial_failure(3) is True
 
-        scraper.session_manager.start_scrape_session()
-        for external_id in listed_dogs[1:]:
-            scraper.session_manager.record_found_animal(external_id)
-        assert scraper.session_manager.mark_found_animals_as_seen() == len(listed_dogs) - 1
-        assert scraper.session_manager.update_stale_data_detection() is True
-    finally:
-        for service in scraper._injected_services:
-            getattr(service, "close_all", None) and service.close_all()
+    scraper.session_manager.start_scrape_session()
+    for external_id in listed_dogs[1:]:
+        scraper.session_manager.record_found_animal(external_id)
+    assert scraper.session_manager.mark_found_animals_as_seen() == len(listed_dogs) - 1
+    assert scraper.session_manager.update_stale_data_detection() is True
 
     assert {dog for dog, missed in _missing(pool).items() if missed} == {listed_dogs[0]}

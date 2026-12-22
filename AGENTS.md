@@ -121,7 +121,8 @@ docs/
 
 ## Key Services
 
-- `services/database_service.py`: Async connection pooling
+- `services/database_service.py`: What a scrape reads and writes, through the
+  process's one pool (`utils/db_connection.get_database_pool`)
 - `services/llm/dog_profiler.py`: AI personality profiling pipeline
 - `services/metrics_collector.py`: Performance monitoring
 - `services/session_manager.py`: Scrape sessions and stale-data detection
