@@ -220,6 +220,20 @@ export const CountryStatsResponseSchema = z
   })
   .passthrough();
 
+export const SitemapDogSchema = z.object({
+  id: z.number(),
+  slug: z.string(),
+  name: z.string(),
+  breed: z.string().optional(),
+  primary_image_url: z.string().optional(),
+  created_at: z.string().optional(),
+  updated_at: z.string().optional(),
+  /** The AI-written story */
+  profile_description: z.string().optional(),
+  /** The rescue's own text, only when there is no AI-written story */
+  description: z.string().optional(),
+});
+
 export const BreedWithImagesSchema = z
   .object({
     primary_breed: z.string(),
@@ -288,6 +302,7 @@ export const SwipeResponseSchema = z
   })
   .passthrough();
 
+export type SitemapDog = z.infer<typeof SitemapDogSchema>;
 export type BreedStats = z.infer<typeof BreedStatsSchema>;
 export type Statistics = z.infer<typeof StatisticsSchema>;
 export type StatisticsOrganization = z.infer<

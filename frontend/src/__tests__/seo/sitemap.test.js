@@ -5,7 +5,6 @@
 
 // Mock the services
 jest.mock("../../services/animalsService", () => ({
-  getAllAnimals: jest.fn(),
   getAllAnimalsForSitemap: jest.fn(),
 }));
 

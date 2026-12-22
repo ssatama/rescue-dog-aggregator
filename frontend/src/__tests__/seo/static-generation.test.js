@@ -5,14 +5,14 @@
 
 // Mock services for both dogs and organizations
 jest.mock("../../services/animalsService", () => ({
-  getAllAnimals: jest.fn(),
+  getAllAnimalsForSitemap: jest.fn(),
 }));
 
 jest.mock("../../services/organizationsService", () => ({
   getAllOrganizations: jest.fn(),
 }));
 
-import { getAllAnimals } from "../../services/animalsService";
+import { getAllAnimalsForSitemap } from "../../services/animalsService";
 import { getAllOrganizations } from "../../services/organizationsService";
 
 describe("SEO Static Generation Validation", () => {
@@ -33,7 +33,7 @@ describe("SEO Static Generation Validation", () => {
         { id: 2, slug: "city-shelter-2", name: "City Shelter" },
       ];
 
-      getAllAnimals.mockResolvedValue(mockDogs);
+      getAllAnimalsForSitemap.mockResolvedValue(mockDogs);
       getAllOrganizations.mockResolvedValue(mockOrganizations);
 
       // Import both functions
@@ -65,7 +65,6 @@ describe("SEO Static Generation Validation", () => {
       // Mixed quality data with some invalid entries
       const problematicDogs = [
         { id: 1, slug: "valid-dog-1", name: "Valid Dog" },
-        { id: 2, slug: null, name: "No Slug Dog" },
         { id: 3, slug: "", name: "Empty Slug Dog" },
         { id: 4, slug: "valid-dog-4", name: "Another Valid Dog" },
       ];
@@ -76,7 +75,7 @@ describe("SEO Static Generation Validation", () => {
         { id: 3, slug: "valid-org-3", name: "Another Valid Org" },
       ];
 
-      getAllAnimals.mockResolvedValue(problematicDogs);
+      getAllAnimalsForSitemap.mockResolvedValue(problematicDogs);
       getAllOrganizations.mockResolvedValue(problematicOrgs);
 
       const { generateStaticParams: generateDogParams } = await import(
@@ -119,7 +118,7 @@ describe("SEO Static Generation Validation", () => {
         name: `Organization ${i + 1}`,
       }));
 
-      getAllAnimals.mockResolvedValue(largeDogDataset);
+      getAllAnimalsForSitemap.mockResolvedValue(largeDogDataset);
       getAllOrganizations.mockResolvedValue(largeOrgDataset);
 
       const { generateStaticParams: generateDogParams } = await import(
@@ -137,7 +136,7 @@ describe("SEO Static Generation Validation", () => {
       ]);
       const endTime = performance.now();
 
-      expect(dogParams).toHaveLength(1000);
+      expect(dogParams).toHaveLength(10); // 500 in a production build
       expect(orgParams).toHaveLength(100);
 
       // Should complete within reasonable time (2 seconds)
@@ -148,7 +147,7 @@ describe("SEO Static Generation Validation", () => {
   describe("Error Resilience", () => {
     test("continues to work if one service fails", async () => {
       // One service succeeds, one fails
-      getAllAnimals.mockResolvedValue([
+      getAllAnimalsForSitemap.mockResolvedValue([
         { id: 1, slug: "successful-dog-1", name: "Successful Dog" },
       ]);
       getAllOrganizations.mockRejectedValue(
@@ -172,7 +171,7 @@ describe("SEO Static Generation Validation", () => {
 
     test("handles malformed data without breaking build", async () => {
       // Malformed data that could cause issues
-      // Note: null/undefined entries are excluded because getAllAnimals()
+      // Note: null/undefined entries are excluded because the service
       // applies Zod validation + transformer which rejects non-object entries
       const malformedData = [
         { id: 1, slug: "normal-slug", name: "Normal" },
@@ -181,7 +180,7 @@ describe("SEO Static Generation Validation", () => {
         { id: 2, slug: "special-chars-!@#$%", name: "Special" },
       ];
 
-      getAllAnimals.mockResolvedValue(malformedData);
+      getAllAnimalsForSitemap.mockResolvedValue(malformedData);
       getAllOrganizations.mockResolvedValue(malformedData);
 
       const { generateStaticParams: generateDogParams } = await import(
@@ -231,7 +230,7 @@ describe("SEO Static Generation Validation", () => {
         { id: 2, slug: "test-org-2", name: "Test Org 2" },
       ];
 
-      getAllAnimals.mockResolvedValue(mockDogs);
+      getAllAnimalsForSitemap.mockResolvedValue(mockDogs);
       getAllOrganizations.mockResolvedValue(mockOrganizations);
 
       const { generateStaticParams: generateDogParams } = await import(

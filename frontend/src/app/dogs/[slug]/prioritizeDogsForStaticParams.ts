@@ -1,4 +1,4 @@
-import type { Dog } from "../../../types/dog";
+import type { SitemapDog } from "../../../schemas/animals";
 
 const RECENT_WINDOW_DAYS = 30;
 const SCORE_HAS_LLM_CONTENT = 10;
@@ -14,8 +14,8 @@ const isRecent = (dateStr: string | null | undefined, now: Date = new Date()): b
   return date > cutoff;
 };
 
-const scoreDog = (dog: Dog, now: Date): number => {
-  const hasLLMContent = !!(dog.llm_description || dog.dog_profiler_data?.description);
+const scoreDog = (dog: SitemapDog, now: Date): number => {
+  const hasLLMContent = !!dog.profile_description;
   const hasImage = !!dog.primary_image_url;
   return (
     (hasLLMContent ? SCORE_HAS_LLM_CONTENT : 0) +
@@ -25,12 +25,12 @@ const scoreDog = (dog: Dog, now: Date): number => {
 };
 
 export function prioritizeDogsForStaticParams(
-  dogs: Dog[],
+  dogs: SitemapDog[],
   limit: number,
   now: Date = new Date(),
 ): Array<{ slug: string }> {
   return dogs
-    .filter((dog): dog is Dog & { slug: string } => typeof dog.slug === "string" && dog.slug !== "")
+    .filter((dog) => dog.slug !== "")
     .map((dog) => ({ slug: dog.slug, priority: scoreDog(dog, now) }))
     .sort((a, b) => b.priority - a.priority)
     .slice(0, limit)

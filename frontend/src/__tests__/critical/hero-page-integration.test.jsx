@@ -16,8 +16,6 @@ import DogDetailClient from "../../app/dogs/[slug]/DogDetailClient";
 
 // Mock the entire animalsService module with jest functions we can control
 jest.mock("../../services/animalsService", () => ({
-  getAllAnimals: jest.fn(),
-  getAllAnimalsForSitemap: jest.fn(),
   getAnimalBySlug: jest.fn(),
   getAnimals: jest.fn(),
   getDogNeighbors: jest.fn(() => Promise.resolve({ prev: null, next: null })), // For useSwipeNavigation
@@ -42,16 +40,12 @@ jest.mock("../../utils/logger", () => ({
 
 // Import the mocked functions after mocking
 import {
-  getAllAnimals,
-  getAllAnimalsForSitemap,
   getAnimals,
 } from "../../services/animalsService";
 
 const { get } = require("../../utils/api");
 
 // Get references to the mocked functions
-const mockGetAllAnimals = getAllAnimals;
-const mockGetAllAnimalsForSitemap = getAllAnimalsForSitemap;
 const mockGetAnimals = getAnimals;
 const mockGetAnimalBySlug =
   require("../../services/animalsService").getAnimalBySlug;
@@ -129,91 +123,18 @@ describe("Hero Page Integration - Critical Tests", () => {
     jest.clearAllMocks();
 
     // Set up default mock behavior
-    mockGetAllAnimals.mockResolvedValue(mockAnimals);
-    mockGetAllAnimalsForSitemap.mockResolvedValue(
-      mockAnimals.filter((animal) => {
-        const desc = animal?.properties?.description || "";
-        return desc.length >= 200;
-      }),
-    );
     mockGetAnimalBySlug.mockImplementation((slug) => {
       return Promise.resolve(
         mockAnimals.find((animal) => animal.slug === slug) || null,
       );
     });
     mockGetAnimals.mockResolvedValue(mockAnimals);
-
-    // Default mock - getAllAnimals returns all animals
-    get.mockImplementation((endpoint, params) => {
-      if (params?.sitemap_quality_filter) {
-        // Simulate sitemap filtering - only return animals with descriptions >200 chars
-        return Promise.resolve(
-          mockAnimals.filter((animal) => {
-            const desc = animal?.properties?.description || "";
-            return desc.length >= 200;
-          }),
-        );
-      }
-      // Return all animals for regular getAllAnimals calls
-      return Promise.resolve(mockAnimals);
-    });
-  });
-
-  describe("Service Layer Integration", () => {
-    test("CRITICAL: getAllAnimals() should return all animals (not filtered for sitemap)", async () => {
-      // This test would have caught the bug where getAllAnimals() incorrectly applied sitemap_quality_filter
-      const allAnimals = await getAllAnimals({});
-      const sitemapAnimals = await getAllAnimalsForSitemap();
-
-      // Critical assertion: getAllAnimals should return MORE animals than sitemap version
-      expect(allAnimals.length).toBeGreaterThanOrEqual(sitemapAnimals.length);
-
-      // Specific check: sitemap filters out animals with short descriptions
-      const shortDescriptionAnimals = allAnimals.filter((animal) => {
-        const description = animal?.properties?.description || "";
-        return description.length < 200;
-      });
-
-      if (shortDescriptionAnimals.length > 0) {
-        // getAllAnimals should include animals with short descriptions
-        expect(allAnimals).toEqual(
-          expect.arrayContaining(shortDescriptionAnimals),
-        );
-
-        // But getAllAnimalsForSitemap should exclude them
-        shortDescriptionAnimals.forEach((animal) => {
-          expect(sitemapAnimals).not.toContain(animal);
-        });
-      }
-    });
-
-    test("CRITICAL: Service functions are properly separated", async () => {
-      // Verify the functions exist and are different
-      expect(getAllAnimals).toBeDefined();
-      expect(getAllAnimalsForSitemap).toBeDefined();
-      expect(getAllAnimals).not.toBe(getAllAnimalsForSitemap);
-
-      // Test they return different data sets
-      const regularAnimals = await getAllAnimals({});
-      const sitemapAnimals = await getAllAnimalsForSitemap();
-
-      // Should be arrays
-      expect(Array.isArray(regularAnimals)).toBe(true);
-      expect(Array.isArray(sitemapAnimals)).toBe(true);
-
-      // Should have valid animal data
-      if (regularAnimals.length > 0) {
-        expect(regularAnimals[0]).toHaveProperty("id");
-        expect(regularAnimals[0]).toHaveProperty("slug");
-        expect(regularAnimals[0]).toHaveProperty("name");
-      }
-    });
   });
 
   describe("Page Loading Integration", () => {
-    test("CRITICAL: Page loads when animal exists in getAllAnimals result", async () => {
+    test("CRITICAL: Page loads for an existing dog", async () => {
       // Get a real animal from the service
-      const allAnimals = await getAllAnimals({});
+      const allAnimals = mockAnimals;
 
       if (allAnimals.length === 0) {
         console.warn("No animals found in service - skipping page load test");
@@ -253,8 +174,7 @@ describe("Hero Page Integration - Critical Tests", () => {
     });
 
     test("CRITICAL: Page loads even for animals with short descriptions", async () => {
-      // This specifically tests animals that would be filtered out by sitemap_quality_filter
-      const allAnimals = await getAllAnimals({});
+      const allAnimals = mockAnimals;
       const shortDescriptionAnimal = allAnimals.find((animal) => {
         const description = animal?.properties?.description || "";
         return description.length < 200;
@@ -301,7 +221,7 @@ describe("Hero Page Integration - Critical Tests", () => {
   describe("Hero Image Integration", () => {
     test("CRITICAL: Hero image loads when page data loads successfully", async () => {
       // Get a real animal with an image
-      const allAnimals = await getAllAnimals({});
+      const allAnimals = mockAnimals;
       const animalWithImage = allAnimals.find(
         (animal) => animal.primary_image_url,
       );
@@ -345,7 +265,7 @@ describe("Hero Page Integration - Critical Tests", () => {
 
     test("CRITICAL: Hero image container renders even without image URL", async () => {
       // Test with animal that has no primary_image_url
-      const allAnimals = await getAllAnimals({});
+      const allAnimals = mockAnimals;
       const animalWithoutImage = allAnimals.find(
         (animal) => !animal.primary_image_url,
       );
@@ -387,25 +307,6 @@ describe("Hero Page Integration - Critical Tests", () => {
             mockAnimals.find((animal) => animal.slug === slug) || null,
           );
         });
-      }
-    });
-  });
-
-  describe("Static Generation Integration", () => {
-    test("CRITICAL: generateStaticParams gets data from getAllAnimals (not sitemap)", async () => {
-      // This test ensures static generation uses the right service function
-      const { generateStaticParams } = require("../../app/dogs/[slug]/page");
-
-      if (generateStaticParams) {
-        try {
-          await generateStaticParams();
-
-          // Should call getAllAnimals, not getAllAnimalsForSitemap
-          expect(mockGetAllAnimals).toHaveBeenCalled();
-        } finally {
-          // Clean up
-          jest.clearAllMocks();
-        }
       }
     });
   });

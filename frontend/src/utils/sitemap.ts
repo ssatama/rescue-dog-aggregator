@@ -1,5 +1,6 @@
 import { getAllAnimalsForSitemap } from "../services/animalsService";
 import { getAllOrganizations } from "../services/organizationsService";
+import type { SitemapDog } from "../schemas/animals";
 import { fetchWithRetry } from "./serverFetch";
 import { getCountryStats } from "../services/serverAnimalsService";
 import { getAllCountryCodes, getCountriesWithDogs } from "./countryData";
@@ -18,8 +19,7 @@ const MAX_CAPTION_LENGTH = 200;
  */
 export function buildImageCaption(dog: SitemapDog): string {
   const source =
-    dog.dog_profiler_data?.description?.trim() ||
-    dog.properties?.description?.trim();
+    dog.profile_description?.trim() || dog.description?.trim();
 
   if (!source) {
     return `Meet ${dog.name}, available for adoption`;
@@ -36,20 +36,6 @@ export function buildImageCaption(dog: SitemapDog): string {
   return `${clipped.slice(0, lastSpace > 0 ? lastSpace : MAX_CAPTION_LENGTH).trimEnd()}…`;
 }
 
-
-interface SitemapDog {
-  id: number | string;
-  slug?: string;
-  name?: string;
-  breed?: string;
-  primary_image_url?: string;
-  created_at?: string;
-  updated_at?: string;
-  /** Curated profile text, preferred for captions when present. */
-  dog_profiler_data?: { description?: string };
-  /** Raw text as scraped from the organisation. */
-  properties?: { description?: string };
-}
 
 interface SitemapOrganization {
   id?: number | string;
@@ -120,7 +106,7 @@ const generateDogPages = (dogs: SitemapDog[]): SitemapEntry[] => {
   const baseUrl = getBaseUrl();
   return dogs.map((dog) => {
     const entry: SitemapEntry = {
-      url: `${baseUrl}/dogs/${dog.slug || `unknown-dog-${dog.id}`}`,
+      url: `${baseUrl}/dogs/${dog.slug}`,
     };
 
     if (dog.created_at) {
@@ -266,18 +252,10 @@ export const generateSitemap = async (): Promise<string> => {
   return entriesToXml(staticEntries);
 };
 
-export const generateDogSitemap = async (): Promise<string> => {
-  try {
-    const dogs = await getAllAnimalsForSitemap();
-    const dogEntries = generateDogPages(dogs);
-    return entriesToXml(dogEntries);
-  } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Error generating dog sitemap:", error);
-    }
-    return entriesToXml([]);
-  }
-};
+// The dog sitemaps let a failure through: the route then answers with an empty
+// sitemap for five minutes, not with a wrong one for a day (#852).
+export const generateDogSitemap = async (): Promise<string> =>
+  entriesToXml(generateDogPages(await getAllAnimalsForSitemap()));
 
 export const generateOrganizationSitemap = async (): Promise<string> => {
   try {
@@ -330,17 +308,16 @@ export const generateImageSitemap = async (): Promise<string> => {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
   const urlsetClose = "</urlset>";
 
-  try {
-    const dogs = await getAllAnimalsForSitemap();
+  const dogs = await getAllAnimalsForSitemap();
 
-    const imageEntries = dogs
-      .filter((dog) => dog.primary_image_url)
-      .map((dog) => {
-        const dogUrl = `${baseUrl}/dogs/${dog.slug || `unknown-dog-${dog.id}`}`;
-        const imageTitle = `${dog.name} - ${dog.breed || "Mixed Breed"} for Adoption`;
-        const imageCaption = buildImageCaption(dog);
+  const imageEntries = dogs
+    .filter((dog) => dog.primary_image_url)
+    .map((dog) => {
+      const dogUrl = `${baseUrl}/dogs/${dog.slug}`;
+      const imageTitle = `${dog.name} - ${dog.breed || "Mixed Breed"} for Adoption`;
+      const imageCaption = buildImageCaption(dog);
 
-        return `  <url>
+      return `  <url>
     <loc>${escapeXml(dogUrl)}</loc>
     <image:image>
       <image:loc>${escapeXml(dog.primary_image_url!)}</image:loc>
@@ -348,15 +325,9 @@ export const generateImageSitemap = async (): Promise<string> => {
       <image:caption>${escapeXml(imageCaption)}</image:caption>
     </image:image>
   </url>`;
-      });
+    });
 
-    return [xmlHeader, urlsetOpen, ...imageEntries, urlsetClose].join("\n");
-  } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Error generating image sitemap:", error);
-    }
-    return [xmlHeader, urlsetOpen, urlsetClose].join("\n");
-  }
+  return [xmlHeader, urlsetOpen, ...imageEntries, urlsetClose].join("\n");
 };
 
 interface BreedStatsBreed {
@@ -430,50 +401,4 @@ export const generateBreedPages = async (): Promise<SitemapEntry[]> => {
   }
 
   return breedPages;
-};
-
-interface SitemapStats {
-  totalUrls: number;
-  staticPages: number;
-  dogPages: number;
-  organizationPages: number;
-  breedPages: number;
-  lastGenerated: string;
-  error?: string;
-}
-
-export const getSitemapStats = async (): Promise<SitemapStats> => {
-  try {
-    const [dogs, organizations, breedPagesResult] = await Promise.allSettled([
-      getAllAnimalsForSitemap(),
-      getAllOrganizations(),
-      generateBreedPages(),
-    ]);
-
-    const dogCount = dogs.status === "fulfilled" ? dogs.value.length : 0;
-    const orgCount =
-      organizations.status === "fulfilled" ? organizations.value.length : 0;
-    const breedCount =
-      breedPagesResult.status === "fulfilled" ? breedPagesResult.value.length : 0;
-    const staticCount = generateStaticPages().length;
-
-    return {
-      totalUrls: staticCount + dogCount + orgCount + breedCount,
-      staticPages: staticCount,
-      dogPages: dogCount,
-      organizationPages: orgCount,
-      breedPages: breedCount,
-      lastGenerated: new Date().toISOString(),
-    };
-  } catch (error) {
-    return {
-      totalUrls: generateStaticPages().length,
-      staticPages: generateStaticPages().length,
-      dogPages: 0,
-      organizationPages: 0,
-      breedPages: 0,
-      lastGenerated: new Date().toISOString(),
-      error: error instanceof Error ? error.message : String(error),
-    };
-  }
 };

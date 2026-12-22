@@ -11,7 +11,6 @@ import { getAnimalBySlug } from "../../../../services/animalsService";
 
 jest.mock("../../../../services/animalsService", () => ({
   getAnimalBySlug: jest.fn(),
-  getAllAnimals: jest.fn(),
   getAllAnimalsForSitemap: jest.fn(),
 }));
 

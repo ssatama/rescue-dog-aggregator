@@ -524,44 +524,6 @@ export async function getAllMetadata(cacheOptions?: FetchCacheOptions): Promise<
   };
 }
 
-export const getAllAnimals = cache(
-  async (
-    params: { limit?: string | number; offset?: string | number } = {},
-
-
-  ): Promise<Dog[]> => {
-    const queryParams = new URLSearchParams();
-
-    if (params.limit) queryParams.append("limit", String(params.limit));
-    else queryParams.append("limit", "1000");
-
-    if (params.offset) queryParams.append("offset", String(params.offset));
-
-    const url = `${API_URL}/api/animals/?${queryParams.toString()}`;
-
-    const response = await fetchWithRetry(url, {
-      next: {
-        revalidate: 3600,
-        tags: ["all-animals"],
-      },
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to fetch all animals: ${response.statusText}`,
-      );
-    }
-
-    const raw: unknown = await response.json();
-    const parsed = z.array(ApiDogSchema).parse(stripNulls(raw));
-    return transformApiDogsToDogs(parsed);
-  },
-  [],
-);
-
  
 // The newest six with a photo and a page, for the breed page's gallery
 function pickGalleryDogs(candidateDogs: Dog[], label: string): GalleryDog[] {
