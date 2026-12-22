@@ -7,6 +7,10 @@ export const partial = "rescue-dog-aggregator";
 
 // Both services build the same repo; start.sh picks the API or the cron by
 // the SERVICE_TYPE variable (set to "cron" on thriving-appreciation).
+//
+// checkSuites stays off: Railway would skip a deploy when any workflow on the
+// commit fails, and Dependabot's update jobs on main count. Their failures
+// would have skipped six backend deploys in Oct-Dec 2026 (#848).
 const source = github("ssatama/rescue-dog-aggregator", { branch: "main", checkSuites: false });
 
 const sharedWatch = [
@@ -14,12 +18,10 @@ const sharedWatch = [
   "configs/**",
   "database/**",
   "migrations/**",
-  "monitoring/**",
   "services/**",
   "utils/**",
   "config.py",
   "nixpacks.toml",
-  "Procfile",
   "pyproject.toml",
   ".railway/**",
   "start.sh",

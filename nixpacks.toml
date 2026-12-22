@@ -11,4 +11,4 @@ cmds = [
 ]
 
 [start]
-cmd = "uv run bash start.sh"
+cmd = "bash start.sh"

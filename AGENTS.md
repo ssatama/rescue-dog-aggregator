@@ -156,19 +156,22 @@ pnpm jest --passWithNoTests --watchAll=false
 
 ### CI Requirements Table
 
-| Gate                      | Push (`ci-push`) | PR (`ci-pr`) |
-| ------------------------- | ---------------- | ------------ |
-| Backend lint (ruff)       | ✅               | ✅           |
-| Backend unit tests        | ✅               | ✅           |
-| Backend full suite        | -                | ✅           |
-| Frontend type check (tsc) | ✅               | ✅           |
-| Frontend lint (eslint)    | ✅               | ✅           |
-| Frontend unit tests       | ✅               | ✅           |
-| Frontend build            | -                | ✅           |
-| Dependency audit          | -                | ⚠️ warn      |
+| Gate                      | Push (`ci-push`) | PR (`ci-pr`) | main (`ci-pr`) |
+| ------------------------- | ---------------- | ------------ | -------------- |
+| Backend lint (ruff)       | ✅               | ✅           | ✅             |
+| Backend unit tests        | ✅               | ✅           | ✅             |
+| Backend full suite        | -                | ✅           | ✅             |
+| Frontend type check (tsc) | ✅               | ✅           | -              |
+| Frontend lint (eslint)    | ✅               | ✅           | -              |
+| Frontend unit tests       | ✅               | ✅           | -              |
+| Frontend build            | -                | ✅           | -              |
+| Dependency audit          | -                | ⚠️ warn      | -              |
 
 There is no pre-merge tier. `ci-pr` runs the whole backend suite
-(`-m "not browser"`) on every PR, which takes well under a minute.
+(`-m "not browser"`) on every PR, which takes well under a minute, and again
+on main after each merge: two PRs that pass separately can break main
+together. Railway doesn't wait for that run, so if it fails, fix or revert
+before the next cron run.
 `compatibility.yml` runs weekly against the next Python version and is not a
 merge gate.
 

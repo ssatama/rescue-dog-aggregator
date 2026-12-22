@@ -446,13 +446,14 @@ psql -d rescue_dogs
 ```
 Git Push → GitHub Actions
   ├─ ci-push:  lint + unit tests, both stacks (~2 min)
-  └─ ci-pr:    whole backend suite + frontend + build (~4 min)
+  └─ ci-pr:    whole backend suite + frontend + build (~4 min);
+               backend suite again on main after a merge
 
 Weekly → compatibility.yml: the suite on the next Python (not a merge gate)
 
 Main Branch Merge:
   ├─ Vercel: Automatic frontend deployment
-  └─ Railway: Automatic backend + migrations
+  └─ Railway: Automatic backend deployment (migrations are manual)
 
 Railway Multi-Service Architecture:
   ├─ API Service: SERVICE_TYPE unset → uvicorn
