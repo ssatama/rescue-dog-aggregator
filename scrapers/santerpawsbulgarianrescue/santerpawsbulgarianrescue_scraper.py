@@ -207,6 +207,9 @@ class SanterPawsBulgarianRescueScraper(BaseScraper):
             if page_num > max_pages:
                 raise ListingIncompleteError(f"Santer Paws listing still lists dogs after {max_pages} pages")
 
+            if not any(card.find("a", href=lambda x: x and "/dog/" in x) for card in dog_cards):
+                raise ListingIncompleteError(f"Santer Paws listing page {page_num} has {len(dog_cards)} cards but no dog links")
+
             # Process dogs from this page
             page_animals = []
             for card in dog_cards:

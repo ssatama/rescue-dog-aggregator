@@ -7,13 +7,15 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from scrapers.base_scraper import BaseScraper
+from scrapers.base_scraper import BaseScraper, DetailPageError
 from utils.shared_extraction_patterns import gallery_urls
 
 from .normalizer import extract_qa_data, extract_size_and_weight_from_qa
 
 GOOD_WITH_QUESTIONS = {"Living with dogs?": "good_with_dogs", "Living with cats?": "good_with_cats", "Living with kids?": "good_with_children"}
 
+# Zero-width space, non-joiner, joiner, word joiner and byte order mark
+_INVISIBLE = re.compile("[\u200b-\u200d\u2060\ufeff]")
 
 # Each pattern is checked against every distinct production answer in the tests
 _UNTESTED = re.compile(r"\b(not|haven't|never)( been)?( properly)? tested\b|\buntested\b|\bunknown\b|not sure|don't know|not interested")
@@ -149,27 +151,7 @@ class TheUnderdogScraper(BaseScraper):
         else:
             dogs_to_process = available_dogs
 
-        # Collect detailed data for each dog
-        all_dogs_data = []
-
-        for dog_info in dogs_to_process:
-            try:
-                # Respect rate limiting
-                self.respect_rate_limit()
-
-                # Scrape detail page
-                dog_data = self.scrape_animal_details(dog_info["url"])
-
-                if dog_data:
-                    all_dogs_data.append(dog_data)
-                    self.logger.debug(f"Collected data for {dog_data['name']}")
-
-            except Exception as e:
-                self.logger.error(f"Error collecting data for {dog_info.get('url', 'unknown')}: {e}")
-                continue
-
-        # World-class logging: Collection results handled by centralized system
-        return all_dogs_data
+        return self.fetch_details(dogs_to_process, lambda dog: self.scrape_animal_details(dog["url"]), attempts=self.max_retries + 1)
 
     def get_animal_list(self) -> list[dict[str, str]]:
         """Get list of available dogs from listing page.
@@ -287,146 +269,122 @@ class TheUnderdogScraper(BaseScraper):
             url: Full URL to dog detail page
 
         Returns:
-            Dictionary with dog data or None if dog should be skipped
+            Dictionary with dog data, or None if the dog is adopted or reserved.
+            A page that can't be read raises, so fetch_details retries or counts it.
         """
-        try:
-            self.logger.debug(f"Scraping detail page: {url}")
+        self.logger.debug(f"Scraping detail page: {url}")
 
-            # Fetch detail page
-            soup = self._fetch_detail_page(url)
-            if not soup:
-                return None
+        # Fetch detail page
+        soup = self._fetch_detail_page(url)
 
-            # Extract basic info - get raw name first for country extraction
-            raw_name = self._extract_raw_name(soup)
-            if not raw_name:
-                self.logger.warning(f"Could not extract name from {url}")
-                return None
+        # Extract basic info - get raw name first for country extraction
+        raw_name = self._extract_raw_name(soup)
+        if not raw_name:
+            raise DetailPageError(f"No name on {url}")
 
-            # Check if dog is adopted/reserved on detail page (use raw name before cleaning)
-            if not self._is_available_dog(raw_name):
-                # World-class logging: Status filtering handled by centralized system
-                return None
-
-            # Extract country from raw name (with flag emoji)
-            country = self._extract_country_from_name(raw_name)
-
-            # Clean the name for final result
-            name = self._clean_name(raw_name)
-
-            # Extract all data
-            external_id = self._generate_external_id(url)
-            hero_image_url = self._extract_hero_image(soup)
-            properties, description = self._extract_properties_and_description_from_soup(soup)
-
-            # Ensure properties is never None or completely empty
-            if not properties:
-                properties = {}
-
-            # Build result dictionary with enhanced properties
-            result = {
-                "name": name,
-                "external_id": external_id,
-                "adoption_url": url,
-                "primary_image_url": hero_image_url,
-                "image_urls": self._extract_image_urls(soup, hero_image_url),
-                "properties": {
-                    "raw_qa_data": properties,  # Store Q&A pairs
-                    "raw_name": name,
-                    "page_url": url,
-                    # No story on the page: no description key (#568)
-                    **({"description": description} if description else {}),
-                },
-                "animal_type": "dog",
-                "status": "available",  # All scraped dogs are available
-            }
-
-            # Extract Q&A data for size/weight information
-            qa_data = extract_qa_data(result.get("properties", {}))
-
-            # Extract age from Q&A data if available
-            if qa_data.get("How old?"):
-                # Keep the original text for age_text field
-                result["age"] = qa_data["How old?"]
-
-            # Extract sex from Q&A data if available
-            if qa_data.get("Male or female?"):
-                sex_value = qa_data["Male or female?"].strip().lower()
-                if sex_value in ["male", "m"]:
-                    result["sex"] = "Male"
-                elif sex_value in ["female", "f"]:
-                    result["sex"] = "Female"
-
-            # Compatibility and origin from the Q&A (#571). The raw answers stay
-            # in raw_qa_data; an answer these words don't settle is left out.
-            for question, key in GOOD_WITH_QUESTIONS.items():
-                answer = good_with(qa_data.get(question), ages=key == "good_with_children")
-                if answer is not None:
-                    result["properties"][key] = answer
-            # Where the dog comes from, not where it is: never display_location (#574)
-            if qa_data.get("Where am I from?"):
-                result["properties"]["origin"] = qa_data["Where am I from?"].strip()
-
-            # Ensure ALL critical fields are present for BaseScraper
-            # BaseScraper will handle standardization automatically
-
-            # Required fields - these MUST have values
-            if not result.get("age"):
-                # Try to extract from description as fallback
-                result["age"] = self._extract_age_fallback(description)
-
-            if not result.get("sex"):
-                # Try to extract from description as fallback
-                result["sex"] = self._extract_sex_fallback(description)
-
-            if not result.get("size"):
-                # Extract size and weight from Q&A data
-                size, weight_kg = extract_size_and_weight_from_qa(qa_data)
-                if size:
-                    result["size"] = size
-                if weight_kg:
-                    result["properties"]["weight_kg"] = weight_kg
-
-                # If still no size, try to estimate from weight if available
-                if not result.get("size") and weight_kg:
-                    try:
-                        result["size"] = self._estimate_size_from_weight(float(weight_kg))
-                    except (ValueError, TypeError):
-                        pass
-
-            # The country is where the dog is
-            if country:
-                result["properties"]["location"] = country["name"]
-
-            # Apply unified standardization
-            return self.process_animal(result)
-
-        except Exception as e:
-            self.logger.error(f"Error scraping detail page {url}: {e}")
+        # Check if dog is adopted/reserved on detail page (use raw name before cleaning)
+        if not self._is_available_dog(raw_name):
+            # World-class logging: Status filtering handled by centralized system
             return None
 
-    def _fetch_detail_page(self, url: str) -> BeautifulSoup | None:
-        """Fetch and parse a detail page.
+        # Extract country from raw name (with flag emoji)
+        country = self._extract_country_from_name(raw_name)
 
-        Args:
-            url: URL to fetch
+        # Clean the name for final result
+        name = self._clean_name(raw_name)
 
-        Returns:
-            BeautifulSoup object or None if error
-        """
-        try:
-            response = requests.get(
-                url,
-                timeout=self.timeout,
-                headers={"User-Agent": "Mozilla/5.0 (compatible; RescueDogAggregator/1.0)"},
-            )
-            response.raise_for_status()
+        # Extract all data
+        external_id = self._generate_external_id(url)
+        hero_image_url = self._extract_hero_image(soup)
+        properties, description = self._extract_properties_and_description_from_soup(soup)
 
-            return BeautifulSoup(response.text, "html.parser")
+        # Ensure properties is never None or completely empty
+        if not properties:
+            properties = {}
 
-        except requests.RequestException as e:
-            self.logger.error(f"Error fetching detail page {url}: {e}")
-            return None
+        # Build result dictionary with enhanced properties
+        result = {
+            "name": name,
+            "external_id": external_id,
+            "adoption_url": url,
+            "primary_image_url": hero_image_url,
+            "image_urls": self._extract_image_urls(soup, hero_image_url),
+            "properties": {
+                "raw_qa_data": properties,  # Store Q&A pairs
+                "raw_name": name,
+                "page_url": url,
+                # No story on the page: no description key (#568)
+                **({"description": description} if description else {}),
+            },
+            "animal_type": "dog",
+            "status": "available",  # All scraped dogs are available
+        }
+
+        # Extract Q&A data for size/weight information
+        qa_data = extract_qa_data(result.get("properties", {}))
+
+        # Extract age from Q&A data if available
+        if qa_data.get("How old?"):
+            # Keep the original text for age_text field
+            result["age"] = qa_data["How old?"]
+
+        # Extract sex from Q&A data if available
+        if qa_data.get("Male or female?"):
+            sex_value = qa_data["Male or female?"].strip().lower()
+            if sex_value in ["male", "m"]:
+                result["sex"] = "Male"
+            elif sex_value in ["female", "f"]:
+                result["sex"] = "Female"
+
+        # Compatibility and origin from the Q&A (#571). The raw answers stay
+        # in raw_qa_data; an answer these words don't settle is left out.
+        for question, key in GOOD_WITH_QUESTIONS.items():
+            answer = good_with(qa_data.get(question), ages=key == "good_with_children")
+            if answer is not None:
+                result["properties"][key] = answer
+        # Where the dog comes from, not where it is: never display_location (#574)
+        if qa_data.get("Where am I from?"):
+            result["properties"]["origin"] = qa_data["Where am I from?"].strip()
+
+        # Ensure ALL critical fields are present for BaseScraper
+        # BaseScraper will handle standardization automatically
+
+        # Required fields - these MUST have values
+        if not result.get("age"):
+            # Try to extract from description as fallback
+            result["age"] = self._extract_age_fallback(description)
+
+        if not result.get("sex"):
+            # Try to extract from description as fallback
+            result["sex"] = self._extract_sex_fallback(description)
+
+        if not result.get("size"):
+            # Extract size and weight from Q&A data
+            size, weight_kg = extract_size_and_weight_from_qa(qa_data)
+            if size:
+                result["size"] = size
+            if weight_kg:
+                result["properties"]["weight_kg"] = weight_kg
+
+            # If still no size, try to estimate from weight if available
+            if not result.get("size") and weight_kg:
+                try:
+                    result["size"] = self._estimate_size_from_weight(float(weight_kg))
+                except (ValueError, TypeError):
+                    pass
+
+        # The country is where the dog is
+        if country:
+            result["properties"]["location"] = country["name"]
+
+        # Apply unified standardization
+        return self.process_animal(result)
+
+    def _fetch_detail_page(self, url: str) -> BeautifulSoup:
+        """Fetch and parse a detail page."""
+        response = requests.get(url, timeout=self.timeout, headers={"User-Agent": "Mozilla/5.0 (compatible; RescueDogAggregator/1.0)"})
+        response.raise_for_status()
+        return BeautifulSoup(response.text, "html.parser")
 
     def _extract_raw_name(self, soup: BeautifulSoup) -> str | None:
         """Extract raw dog name from detail page (includes flag emoji).
@@ -648,7 +606,9 @@ class TheUnderdogScraper(BaseScraper):
         soup = BeautifulSoup(text, "html.parser")
 
         # Get text content, using a separator to handle <br> tags
-        text_content = soup.get_text(separator="\n")
+        # Squarespace puts invisible characters after some questions ("How big?\u200d"),
+        # which were then read as the answer
+        text_content = _INVISIBLE.sub("", soup.get_text(separator="\n"))
 
         # Split into lines and process
         lines = text_content.split("\n")

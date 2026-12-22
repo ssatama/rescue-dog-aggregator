@@ -52,16 +52,7 @@ class WoofProjectScraper(BaseScraper):
         else:
             dogs_to_process = available_dogs
 
-        all_dogs_data = []
-        for dog_info in dogs_to_process:
-            try:
-                self.respect_rate_limit()
-                dog_data = self.scrape_animal_details(dog_info["url"])
-                if dog_data:
-                    all_dogs_data.append(dog_data)
-            except Exception as e:
-                self.logger.error(f"Error collecting data for {dog_info.get('url', 'unknown')}: {e}")
-        return all_dogs_data
+        return self.fetch_details(dogs_to_process, lambda dog: self.scrape_animal_details(dog["url"]), attempts=self.max_retries + 1)
 
     def _standardize_name(self, name: str | None) -> str | None:
         """Title-case a name ("LISBON" -> "Lisbon", "MAX-ZEUS" -> "Max-Zeus")."""
@@ -94,55 +85,48 @@ class WoofProjectScraper(BaseScraper):
             self.logger.warning(f"Unknown badge {sorted(badges - PROMOTION_BADGES)!r} on {dog_name}: listed as available")
         return {"name": dog_name, "url": urljoin(self.base_url, str(link["href"]))}
 
-    def scrape_animal_details(self, url: str) -> dict[str, Any] | None:
-        """A dog's page as a scraped dog, or None if it can't be read."""
-        try:
-            soup = self._fetch_detail_page(url)
-            if not soup:
-                return None
+    def scrape_animal_details(self, url: str) -> dict[str, Any]:
+        """A dog's page as a scraped dog. A page that can't be read raises, so fetch_details retries or counts it."""
+        soup = self._fetch_detail_page(url)
 
-            h1 = soup.find("h1")
-            name = h1.get_text(" ", strip=True) if h1 else None
-            facts = self._extract_facts(soup)
-            breed = facts.get("looks like")
-            age = self._normalize_age(facts.get("estimated age"))
-            size = self._normalize_size(facts.get("size"))
-            sex = self._normalize_sex(facts.get("sex"))
-            photos = [urljoin(self.base_url, self._largest(img)) for img in soup.select(".gal .slide img[src]")]
-            primary_image_url = photos[0] if photos else None
+        h1 = soup.find("h1")
+        name = h1.get_text(" ", strip=True) if h1 else None
+        facts = self._extract_facts(soup)
+        breed = facts.get("looks like")
+        age = self._normalize_age(facts.get("estimated age"))
+        size = self._normalize_size(facts.get("size"))
+        sex = self._normalize_sex(facts.get("sex"))
+        photos = [urljoin(self.base_url, self._largest(img)) for img in soup.select(".gal .slide img[src]")]
+        primary_image_url = photos[0] if photos else None
 
-            # Missing values stay None: never store a breed, size, age or sex the rescue didn't state
-            result = {
-                "name": self._standardize_name(name),
-                "external_id": self._generate_external_id(url),
-                "adoption_url": url,
-                "primary_image_url": primary_image_url,
-                "image_urls": gallery_urls(primary_image_url, photos),
-                "breed": breed,
-                "age": age,
-                "size": size,
-                "sex": sex,
-                "animal_type": "dog",
-                "status": "available",
-            }
+        # Missing values stay None: never store a breed, size, age or sex the rescue didn't state
+        result = {
+            "name": self._standardize_name(name),
+            "external_id": self._generate_external_id(url),
+            "adoption_url": url,
+            "primary_image_url": primary_image_url,
+            "image_urls": gallery_urls(primary_image_url, photos),
+            "breed": breed,
+            "age": age,
+            "size": size,
+            "sex": sex,
+            "animal_type": "dog",
+            "status": "available",
+        }
 
-            properties = {
-                "description": self._extract_story(soup),
-                "location": facts.get("location"),
-                "measurements": facts.get("measurements"),
-                "in_care_since": facts.get("in our care since"),
-                "health": self._list_items(soup, ".vet li") or None,
-                "good_with": self._list_items(soup, "ul.good li:not(.good__need)") or None,
-                "ideal_home": next(iter(self._list_items(soup, "ul.good li.good__need")), None),
-            }
-            # A fact the page didn't give is left out, not stored as null (#568)
-            result["properties"] = {key: value for key, value in properties.items() if value is not None}
+        properties = {
+            "description": self._extract_story(soup),
+            "location": facts.get("location"),
+            "measurements": facts.get("measurements"),
+            "in_care_since": facts.get("in our care since"),
+            "health": self._list_items(soup, ".vet li") or None,
+            "good_with": self._list_items(soup, "ul.good li:not(.good__need)") or None,
+            "ideal_home": next(iter(self._list_items(soup, "ul.good li.good__need")), None),
+        }
+        # A fact the page didn't give is left out, not stored as null (#568)
+        result["properties"] = {key: value for key, value in properties.items() if value is not None}
 
-            return self.process_animal(result)
-
-        except Exception as e:
-            self.logger.error(f"Error scraping detail page {url}: {e}")
-            return None
+        return self.process_animal(result)
 
     @staticmethod
     def _largest(img: Tag) -> str:
@@ -218,14 +202,10 @@ class WoofProjectScraper(BaseScraper):
                 text = re.sub(pattern, " ", text)
         return max(found, key=self._SIZE_ORDER.index) if found else None
 
-    def _fetch_detail_page(self, url: str) -> BeautifulSoup | None:
-        try:
-            response = requests.get(url, timeout=self.timeout, headers={"User-Agent": USER_AGENT})
-            response.raise_for_status()
-            return BeautifulSoup(response.text, "html.parser")
-        except Exception as e:
-            self.logger.error(f"Error fetching detail page {url}: {e}")
-            return None
+    def _fetch_detail_page(self, url: str) -> BeautifulSoup:
+        response = requests.get(url, timeout=self.timeout, headers={"User-Agent": USER_AGENT})
+        response.raise_for_status()
+        return BeautifulSoup(response.text, "html.parser")
 
     def _generate_external_id(self, url: str) -> str:
         """The page slug with a 'wp-' prefix (kept from the WordPress site, so ids stay stable)."""

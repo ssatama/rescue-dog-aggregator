@@ -101,7 +101,7 @@ class AnimalValidator:
     def rejection_reason(self, animal_data: dict[str, Any]) -> str | None:
         """Why validate_animal_data would reject this dog, or None if it would not.
 
-        One of "missing_field", "invalid_name" or "no_image", so a run can
+        One of "missing_field", "invalid_name", "no_image" or "no_details", so a run can
         count its rejections by cause.
         """
         if not animal_data or not isinstance(animal_data, dict):
@@ -112,7 +112,19 @@ class AnimalValidator:
             return "invalid_name"
         if not animal_data.get("primary_image_url"):
             return "no_image"
+        if self._has_no_details(animal_data):
+            return "no_details"
         return None
+
+    @staticmethod
+    def _has_no_details(animal_data: dict[str, Any]) -> bool:
+        """No sex, no age and no story: the page wasn't understood, usually because the site changed.
+
+        Saved, the dog would stay blank for good, because stored dogs are
+        skipped later. Rejected, it is tried again on the next run (#862).
+        """
+        story = (animal_data.get("properties") or {}).get("description")
+        return not any([animal_data.get("sex"), story, *(animal_data.get(key) for key in ("age", "age_text", "age_min_months", "date_of_birth"))])
 
     def validate_animal_data(self, animal_data: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
         """Validate animal data dictionary for required fields and invalid names.
@@ -159,6 +171,10 @@ class AnimalValidator:
 
         if primary_image_url is None:
             self.logger.warning(f"Skipping animal '{normalized_name}' (ID: {animal_data.get('external_id')}) - no valid image URL found")
+            return False, result_data
+
+        if self._has_no_details(animal_data):
+            self.logger.warning(f"Skipping animal '{normalized_name}' (ID: {animal_data.get('external_id')}) - no sex, age or story found on its page")
             return False, result_data
 
         return True, result_data

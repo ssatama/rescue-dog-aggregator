@@ -574,6 +574,7 @@ class TestFurryRescueItalyScraper(ScraperTestBase):
             "external_id": "fri-billo",
             "adoption_url": "https://furryrescueitaly.com/adoption/billo/",
             "primary_image_url": "https://furryrescueitaly.com/billo.jpg",
+            "sex": "Male",
         }
 
         assert scraper._validate_animal_data(animal)

@@ -48,6 +48,7 @@ class TestBaseScraperImageValidation:
                 "name": "Valid Dog 1",
                 "external_id": "test-1",
                 "primary_image_url": "https://example.com/dog1.jpg",
+                "sex": "Female",
                 "adoption_url": "https://example.com/adopt/dog1",
                 "description": "A good dog",
             },
@@ -55,6 +56,7 @@ class TestBaseScraperImageValidation:
                 "name": "Invalid Dog - Empty String",
                 "external_id": "test-2",
                 "primary_image_url": "",  # Empty string - should be rejected
+                "sex": "Female",
                 "adoption_url": "https://example.com/adopt/dog2",
                 "description": "No image",
             },
@@ -62,6 +64,7 @@ class TestBaseScraperImageValidation:
                 "name": "Valid Dog 2",
                 "external_id": "test-3",
                 "primary_image_url": "https://example.com/dog2.jpg",
+                "sex": "Female",
                 "adoption_url": "https://example.com/adopt/dog3",
                 "description": "Another good dog",
             },
@@ -69,6 +72,7 @@ class TestBaseScraperImageValidation:
                 "name": "Invalid Dog - None",
                 "external_id": "test-4",
                 "primary_image_url": None,  # None - should be rejected (no valid image)
+                "sex": "Female",
                 "adoption_url": "https://example.com/adopt/dog4",
                 "description": "No image field",
             },
@@ -100,6 +104,7 @@ class TestBaseScraperImageValidation:
             "name": "Test Dog",
             "external_id": "test-1",
             "primary_image_url": "",
+            "sex": "Female",
             "adoption_url": "https://example.com/adopt/test1",
             "description": "Test description",
         }
@@ -112,6 +117,7 @@ class TestBaseScraperImageValidation:
             "name": "Test Dog",
             "external_id": "test-2",
             "primary_image_url": "https://example.com/dog.jpg",
+            "sex": "Female",
             "adoption_url": "https://example.com/adopt/test2",
             "description": "Test description",
         }
@@ -124,6 +130,7 @@ class TestBaseScraperImageValidation:
             "name": "Test Dog",
             "external_id": "test-3",
             "primary_image_url": None,
+            "sex": "Female",
             "adoption_url": "https://example.com/adopt/test3",
             "description": "Test description",
         }
@@ -160,6 +167,7 @@ class TestBaseScraperImageValidation:
                 "name": "Colonel",  # The problematic dog
                 "external_id": "dt-colonel",
                 "primary_image_url": "",  # Empty string that caused the issue
+                "sex": "Female",
                 "adoption_url": "https://example.com/adopt/colonel",
                 "description": "Italian Corso",
             }
@@ -190,6 +198,7 @@ class TestBaseScraperImageValidation:
             "name": "Test Dog",
             "external_id": "test-1",
             "primary_image_url": "https://example.com/dog.jpg",
+            "sex": "Female",
             # No adoption_url
             "description": "Test description",
         }

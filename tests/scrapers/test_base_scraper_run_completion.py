@@ -10,7 +10,13 @@ from utils.config_models import OrganizationMetadata
 
 
 def _dog(external_id):
-    return {"name": f"Dog {external_id}", "external_id": external_id, "adoption_url": f"https://example.org/{external_id}", "primary_image_url": f"https://example.org/{external_id}.jpg"}
+    return {
+        "name": f"Dog {external_id}",
+        "external_id": external_id,
+        "adoption_url": f"https://example.org/{external_id}",
+        "primary_image_url": f"https://example.org/{external_id}.jpg",
+        "sex": "Female",
+    }
 
 
 class _Scraper(BaseScraper):

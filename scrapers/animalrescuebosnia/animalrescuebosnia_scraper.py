@@ -14,6 +14,10 @@ from utils.shared_extraction_patterns import gallery_urls
 # Not the default python-requests User-Agent (#571)
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; RescueDogAggregator/1.0)"}
 
+# "Our Dogs waiting for you in Bosnia", "Find your Little Furnose!". Whole words:
+# a dog can be called Findus or Amour (#862)
+SECTION_HEADING = re.compile(r"^(our|find your)\b|\bwaiting for\b", re.IGNORECASE)
+
 
 class AnimalRescueBosniaScraper(BaseScraper):
     """Scraper for Animal Rescue Bosnia website."""
@@ -67,7 +71,7 @@ class AnimalRescueBosniaScraper(BaseScraper):
                 # If we're in Bosnia section and this looks like a dog name
                 if in_bosnia_section and heading_text and len(heading_text) < 50:
                     # Check if it's not another section header
-                    if not any(keyword in heading_text.lower() for keyword in ["waiting", "dogs", "our", "find"]):
+                    if not SECTION_HEADING.search(heading_text):
                         # If we have a previous dog with required info, save it
                         if current_dog and current_dog["url"] and current_dog["name"]:
                             animals.append(current_dog)

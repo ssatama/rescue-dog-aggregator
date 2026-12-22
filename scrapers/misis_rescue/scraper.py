@@ -351,7 +351,6 @@ class MisisRescueScraper(BaseScraper):
         """The dog on a post page, or None for a page with no post body: an error page, not a dog."""
         dog_data = self.detail_parser.parse_detail_page(soup)
         if dog_data is None:
-            self.logger.warning(f"No post body on {url}; skipping it as an error page")
             return None
 
         dog_data["external_id"] = self._generate_external_id(url)
@@ -384,8 +383,7 @@ class MisisRescueScraper(BaseScraper):
             async with self.browser_manager.with_browser_retry(options) as browser_result:
                 page = browser_result.page
 
-                # Retry transient stalls. Exhaustion raises into the handler
-                # below, which skips this one dog rather than the whole org.
+                # Retry transient stalls. Exhaustion skips this one dog, not the whole org.
                 if not await self.browser_manager.navigate_with_retry(page, url):
                     raise RuntimeError(f"Navigation to {url} failed after retries")
 
@@ -402,7 +400,7 @@ class MisisRescueScraper(BaseScraper):
             soup = BeautifulSoup(content, "html.parser")
             dog_data = self._dog_from_page(soup, url)
             if dog_data is None:
-                return None
+                raise DetailPageError(f"No post body on {url}, not even in the browser")
 
             # Extract the main image using BeautifulSoup-only method
             main_image_url = self._extract_main_image_soup(soup)
@@ -415,12 +413,11 @@ class MisisRescueScraper(BaseScraper):
             # Apply unified standardization
             return self.process_animal(dog_data)
 
-        except Exception:
-            # Per-dog tolerance: one bad detail page shouldn't kill the whole
-            # scrape. Log with exc_info so the failure is debuggable instead of
-            # being collapsed into a one-line message.
-            self.logger.error(f"Error scraping dog detail with Playwright {url}", exc_info=True)
-            return None
+        except DetailPageError:
+            raise
+        except Exception as e:
+            # fetch_details skips this one dog and counts the failure
+            raise DetailPageError(f"Browser failed on {url}: {e!r}") from e
 
     def _extract_main_image_soup(self, soup: BeautifulSoup) -> str | None:
         """Extract main image using only BeautifulSoup (for Playwright)."""

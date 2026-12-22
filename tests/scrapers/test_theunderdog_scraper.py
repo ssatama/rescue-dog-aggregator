@@ -1,6 +1,8 @@
+from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
+import requests
 from bs4 import BeautifulSoup
 
 from scrapers.base_scraper import ListingIncompleteError
@@ -340,13 +342,26 @@ class TestTheUnderdogDetailScraping:
         assert properties["Male or female?"] == "Female"
         assert "Vicky is a lovely dog." in description
 
-    def test_scrape_animal_details_network_error(self, scraper):
-        scraper._fetch_detail_page = MagicMock(side_effect=Exception("Network error"))
+    def test_an_invisible_character_after_a_question_is_not_the_answer(self, scraper):
+        """Sadie's page says "How big?<U+200D> Medium as adult"; three of 21 dogs had no size (#862)."""
+        page = (Path(__file__).parent.parent / "fixtures/theunderdog/sadie.html").read_text(encoding="utf-8")
+        assert "\u200d" in page
 
-        result = scraper.scrape_animal_details("https://theunderdog.org/adopt/error")
+        with patch("scrapers.theunderdog.theunderdog_scraper.requests.get", return_value=MagicMock(text=page)):
+            dog = scraper.scrape_animal_details("https://www.theunderdog.org/adopt/sadie")
 
-        assert result is None
-        scraper.logger.error.assert_called()
+        assert dog["properties"]["raw_qa_data"]["How big?"] == "Medium as adult"
+        assert dog["standardized_size"] == "Medium"
+
+    @pytest.mark.parametrize("answer", [requests.ConnectionError("reset"), MagicMock(text="<html><body>Error</body></html>")])
+    def test_a_page_that_cannot_be_read_is_counted(self, scraper, stub_clock, answer):
+        scraper.get_animal_list = MagicMock(return_value=[{"name": "Vicky", "url": "https://www.theunderdog.org/adopt/vicky"}])
+        scraper.skip_existing_animals = False
+
+        with patch("scrapers.theunderdog.theunderdog_scraper.requests.get", side_effect=[answer] * 10):
+            assert scraper.collect_data() == []
+
+        assert scraper.detail_failures == ["https://www.theunderdog.org/adopt/vicky"]
 
     def test_generate_external_id_from_url(self, scraper):
         assert scraper._generate_external_id("https://theunderdog.org/adopt/vicky") == "tud-vicky"
