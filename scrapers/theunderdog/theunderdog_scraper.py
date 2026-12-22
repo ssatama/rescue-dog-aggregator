@@ -382,7 +382,8 @@ class TheUnderdogScraper(BaseScraper):
 
     def _fetch_detail_page(self, url: str) -> BeautifulSoup:
         """Fetch and parse a detail page."""
-        response = requests.get(url, timeout=self.timeout, headers={"User-Agent": "Mozilla/5.0 (compatible; RescueDogAggregator/1.0)"})
+        # Not the rescue's own timeout (240s): with retries, three stalled pages would use up the run
+        response = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0 (compatible; RescueDogAggregator/1.0)"})
         response.raise_for_status()
         return BeautifulSoup(response.text, "html.parser")
 

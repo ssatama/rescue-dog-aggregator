@@ -320,8 +320,11 @@ def test_a_bosnia_dog_whose_name_holds_a_heading_word_is_listed():
 
     before = listed(page)
     assert {"Teona", "Snap"} <= set(before) and "Jackson" not in before
-    assert not [name for name in before if "ogs" in name]
 
     after = listed(page.replace(">Snap<", ">Findus<").replace("/snap/", "/findus/"))
     assert after["Findus"] == "https://www.animal-rescue-bosnia.org/findus/"
     assert after["Teona"] == before["Teona"] and len(after) == len(before)
+
+    # A section heading is still no dog, even with a link after it
+    heading = '<h2>Find your Little Furnose!</h2><a href="https://www.animal-rescue-bosnia.org/contact/">More Info</a>'
+    assert listed(page.replace("</body>", f"{heading}</body>")) == before

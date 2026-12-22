@@ -342,6 +342,7 @@ class TestTheUnderdogDetailScraping:
         assert properties["Male or female?"] == "Female"
         assert "Vicky is a lovely dog." in description
 
+    @pytest.mark.unit
     def test_an_invisible_character_after_a_question_is_not_the_answer(self, scraper):
         """Sadie's page says "How big?<U+200D> Medium as adult"; three of 21 dogs had no size (#862)."""
         page = (Path(__file__).parent.parent / "fixtures/theunderdog/sadie.html").read_text(encoding="utf-8")
@@ -353,15 +354,17 @@ class TestTheUnderdogDetailScraping:
         assert dog["properties"]["raw_qa_data"]["How big?"] == "Medium as adult"
         assert dog["standardized_size"] == "Medium"
 
-    @pytest.mark.parametrize("answer", [requests.ConnectionError("reset"), MagicMock(text="<html><body>Error</body></html>")])
-    def test_a_page_that_cannot_be_read_is_counted(self, scraper, stub_clock, answer):
+    @pytest.mark.unit
+    @pytest.mark.parametrize("answer, retried", [(requests.ConnectionError("reset"), True), (MagicMock(text="<html><body>Error</body></html>"), False)])
+    def test_a_page_that_cannot_be_read_is_counted(self, scraper, stub_clock, answer, retried):
         scraper.get_animal_list = MagicMock(return_value=[{"name": "Vicky", "url": "https://www.theunderdog.org/adopt/vicky"}])
         scraper.skip_existing_animals = False
 
-        with patch("scrapers.theunderdog.theunderdog_scraper.requests.get", side_effect=[answer] * 10):
+        with patch("scrapers.theunderdog.theunderdog_scraper.requests.get", side_effect=[answer] * 10) as get:
             assert scraper.collect_data() == []
 
         assert scraper.detail_failures == ["https://www.theunderdog.org/adopt/vicky"]
+        assert get.call_count == (scraper.max_retries + 1 if retried else 1)
 
     def test_generate_external_id_from_url(self, scraper):
         assert scraper._generate_external_id("https://theunderdog.org/adopt/vicky") == "tud-vicky"
