@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS organizations (
     adoption_fees JSONB DEFAULT '{}',
     
     -- SEO-friendly URL slug
-    slug VARCHAR(255) UNIQUE
+    slug VARCHAR NOT NULL
 );
 
 -- Animals (Dogs only for now)
@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS animals (
     active BOOLEAN NOT NULL DEFAULT TRUE,
     
     -- SEO-friendly URL slug
-    slug VARCHAR(255) UNIQUE,
+    slug VARCHAR NOT NULL,
     
     -- Dog profiling and AI processing
     dog_profiler_data JSONB,
@@ -97,8 +97,8 @@ CREATE TABLE IF NOT EXISTS animals (
     -- Enhanced breed information
     breed_confidence NUMERIC(3, 2),
     breed_type VARCHAR(50),
-    primary_breed VARCHAR(255),
-    secondary_breed VARCHAR(255),
+    primary_breed VARCHAR(100),
+    secondary_breed VARCHAR(100),
     breed_slug VARCHAR(255),
 
     -- Blur placeholder for image loading

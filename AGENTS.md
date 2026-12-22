@@ -6,7 +6,7 @@ Build an open-source platform aggregating rescue dogs from multiple organization
 
 ## Tech Stack
 
-- Backend: Python 3.12+/FastAPI/PostgreSQL 15/Alembic
+- Backend: Python 3.12+/FastAPI/PostgreSQL 16/Alembic
 - Frontend: Next.js 16 (App Router)/React 19/TypeScript 5
 - Testing: pytest (backend), Jest (frontend)
 - AI: OpenRouter, pinned to `google/gemini-3.8-flash` for LLM enrichment

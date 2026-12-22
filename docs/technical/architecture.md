@@ -7,7 +7,7 @@
 ```
 Production:    www.rescuedogs.me
 Data:          1,500+ active dogs | 12 active organizations
-Backend:       Python 3.12+/FastAPI + PostgreSQL 15 + Alembic
+Backend:       Python 3.12+/FastAPI + PostgreSQL 16 + Alembic
 Frontend:      Next.js 16 App Router + React 19 + TypeScript 5
 MCP Server:    own repo (ssatama/rescuedogs-mcp-server), hosted at mcp.rescuedogs.me
 LLM:           OpenRouter, pinned to google/gemini-3.8-flash (LLM_DEFAULT_MODEL)
@@ -433,7 +433,7 @@ python management/llm_commands.py cost-report
 # Migrations
 alembic -c migrations/railway/alembic.ini revision -m "description"
 alembic -c migrations/railway/alembic.ini upgrade head   # production only, run by hand
-alembic downgrade -1
+alembic -c migrations/railway/alembic.ini downgrade -1
 
 # Direct access
 psql -d rescue_dogs
@@ -511,7 +511,6 @@ cd frontend && pnpm test                     # Frontend tests
 
 # Database
 psql -d rescue_dogs
-uv run alembic upgrade head
 
 # Config sync
 uv run python management/config_commands.py sync

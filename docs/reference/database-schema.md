@@ -40,7 +40,7 @@ Stores rescue organization metadata and configuration.
 | `recent_dogs` | JSONB | DEFAULT '[]' | Recent dog listing metadata |
 | `established_year` | INTEGER | | Year organization was established |
 | `adoption_fees` | JSONB | DEFAULT '{}' | Dynamic pricing structure for adoptions |
-| `slug` | VARCHAR(255) | NOT NULL, UNIQUE | URL-friendly organization identifier |
+| `slug` | VARCHAR | NOT NULL, UNIQUE | URL-friendly organization identifier |
 | `created_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | When organization was added |
 | `updated_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Last modification timestamp |
 
@@ -83,8 +83,8 @@ Main table storing animal (primarily dog) listings with availability tracking an
 | `breed_group` | VARCHAR(50) | | AKC/breed group classification |
 | `breed_type` | VARCHAR(20) | | Breed type (purebred, mixed, unknown) |
 | `breed_confidence` | VARCHAR(20) | | Confidence in breed identification |
-| `primary_breed` | VARCHAR(255) | | Primary breed for mixed breeds |
-| `secondary_breed` | VARCHAR(255) | | Secondary breed for mixed breeds |
+| `primary_breed` | VARCHAR(100) | | Primary breed for mixed breeds |
+| `secondary_breed` | VARCHAR(100) | | Secondary breed for mixed breeds |
 | `age_text` | VARCHAR(100) | | Original age description from source |
 | `age_min_months` | INTEGER | | Minimum age in months (parsed) |
 | `age_max_months` | INTEGER | | Maximum age in months (parsed) |
@@ -102,7 +102,7 @@ Main table storing animal (primarily dog) listings with availability tracking an
 | `adoption_check_data` | JSONB | | Results of a past manual check; nothing writes it now |
 | `adoption_checked_at` | TIMESTAMP | | When adoption check was last run |
 | `active` | BOOLEAN | NOT NULL, DEFAULT TRUE | Whether animal is active in system |
-| `slug` | VARCHAR(255) | UNIQUE | URL-friendly identifier |
+| `slug` | VARCHAR | NOT NULL, UNIQUE | URL-friendly identifier |
 | `breed_slug` | VARCHAR(255) | | URL-friendly breed identifier |
 | `blur_data_url` | TEXT | | Blur placeholder for image loading |
 | `created_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | When the animal was first added |

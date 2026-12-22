@@ -220,10 +220,10 @@ class TestRefreshSql:
             org_id = cursor.fetchone()["id"]
             cursor.execute(
                 """
-                INSERT INTO animals (name, organization_id, external_id, adoption_url, age_text, age_min_months, age_max_months,
+                INSERT INTO animals (name, slug, organization_id, external_id, adoption_url, age_text, age_min_months, age_max_months,
                                      birth_date_min, birth_date_max, age_observed_at)
-                VALUES ('Bubby', %(org)s, 'age-bubby', 'https://example.org/bubby', '3 months', 3, 5, DATE '2025-04-26', DATE '2025-06-26', DATE '2025-09-26'),
-                       ('Nora', %(org)s, 'age-nora', 'https://example.org/nora', '2 years', 24, 36, NULL, NULL, NULL)
+                VALUES ('Bubby', 'age-bubby', %(org)s, 'age-bubby', 'https://example.org/bubby', '3 months', 3, 5, DATE '2025-04-26', DATE '2025-06-26', DATE '2025-09-26'),
+                       ('Nora', 'age-nora', %(org)s, 'age-nora', 'https://example.org/nora', '2 years', 24, 36, NULL, NULL, NULL)
                 """,
                 {"org": org_id},
             )

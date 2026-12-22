@@ -214,18 +214,19 @@ def seed(count: int, if_empty: bool) -> int:
                 cur.execute(
                     """
                     INSERT INTO animals (
-                        name, organization_id, animal_type, external_id, primary_image_url, original_image_url,
+                        name, slug, organization_id, animal_type, external_id, primary_image_url, original_image_url,
                         images, adoption_url, status, breed, breed_raw, standardized_breed, primary_breed,
                         breed_group, breed_type, breed_slug, age_text, age_min_months, age_max_months, sex,
                         size, standardized_size, properties, dog_profiler_data, created_at, updated_at,
                         last_scraped_at, last_seen_at, availability_confidence, active
                     ) VALUES (
-                        %s, %s, 'dog', %s, %s, %s, %s, %s, 'available', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                        %s, %s, %s, 'dog', %s, %s, %s, %s, %s, 'available', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
                         %s, %s, %s, %s, %s, %s, %s, %s, %s, 'high', true
-                    ) RETURNING id
+                    )
                     """,
                     (
                         name,
+                        f"{generate_breed_slug(name)}-{generate_breed_slug(primary)}-seed-{existing + i}",
                         org_id,
                         f"seed-{org_id}-{existing + i}",
                         images[0]["url"],
@@ -252,11 +253,6 @@ def seed(count: int, if_empty: bool) -> int:
                         now,
                         now,
                     ),
-                )
-                animal_id = cur.fetchone()[0]
-                cur.execute(
-                    "UPDATE animals SET slug = %s WHERE id = %s",
-                    (f"{generate_breed_slug(name)}-{generate_breed_slug(primary)}-{animal_id}", animal_id),
                 )
 
             cur.execute(
