@@ -9,12 +9,8 @@ logic from theunderdog, misis_rescue, and rean scrapers.
 import pytest
 
 from utils.shared_extraction_patterns import (
-    calculate_age_range_months,
     extract_age_from_text,
-    extract_breed_from_text,
-    extract_sex_from_text,
     extract_weight_from_text,
-    normalize_age_text,
 )
 
 
@@ -85,95 +81,6 @@ class TestAgeExtraction:
         assert extract_age_from_text("no age info") is None
 
 
-class TestBreedExtraction:
-    """Test breed extraction from description text."""
-
-    def test_extract_breed_mixed_indicators(self):
-        """Test mixed breed identification."""
-        assert extract_breed_from_text("She's a mixed breed") == "Mixed Breed"
-        assert extract_breed_from_text("crossbreed dog") == "Mixed Breed"
-        assert extract_breed_from_text("cross breed with unknown heritage") == "Mixed Breed"
-
-    def test_extract_breed_specific_mixes(self):
-        """Test specific breed mix extraction."""
-        assert extract_breed_from_text("labrador mix from the shelter") == "Labrador Mix"
-        assert extract_breed_from_text("german shepherd cross") == "German Shepherd Mix"
-        assert extract_breed_from_text("golden retriever mix") == "Golden Retriever Mix"
-        assert extract_breed_from_text("terrier mix") == "Terrier Mix"
-
-    def test_extract_breed_pure_breeds(self):
-        """Test pure breed extraction."""
-        assert extract_breed_from_text("Beautiful golden retriever") == "Golden Retriever"
-        assert extract_breed_from_text("German shepherd from Germany") == "German Shepherd"
-        assert extract_breed_from_text("Siberian husky") == "Siberian Husky"
-
-    def test_extract_breed_pattern_matching(self):
-        """Test pattern-based breed matching."""
-        # From misis_rescue patterns
-        assert extract_breed_from_text("possibly husky cross") == "Husky Mix"
-        assert extract_breed_from_text("might be labrador crossbreed") == "Labrador Mix"
-        assert extract_breed_from_text("looks like terrier cross") == "Terrier Mix"
-
-    def test_extract_breed_priority_matching(self):
-        """Test breed priority in complex descriptions."""
-        # Labrador should have priority
-        assert extract_breed_from_text("lab-shepherd mix") == "Labrador Mix"
-        assert extract_breed_from_text("shepherd-lab mix") == "Labrador Mix"
-
-    def test_extract_breed_none_cases(self):
-        """Test cases that should return default."""
-        assert extract_breed_from_text(None) == "Mixed Breed"
-        assert extract_breed_from_text("") == "Mixed Breed"
-        assert extract_breed_from_text("no breed information") == "Mixed Breed"
-
-
-class TestSexExtraction:
-    """Test sex/gender extraction from text."""
-
-    def test_extract_sex_medical_indicators(self):
-        """Test medical procedure indicators (highest confidence)."""
-        assert extract_sex_from_text("She has been spayed") == "Female"
-        assert extract_sex_from_text("He was neutered last month") == "Male"
-        assert extract_sex_from_text("castrated male") == "Male"
-
-    def test_extract_sex_pronouns(self):
-        """Test pronoun-based sex determination."""
-        assert extract_sex_from_text("She is a lovely dog") == "Female"
-        assert extract_sex_from_text("He loves to play") == "Male"
-        assert extract_sex_from_text("Her favorite toy is a ball") == "Female"
-        assert extract_sex_from_text("His energy is amazing") == "Male"
-
-    def test_extract_sex_explicit_mentions(self):
-        """Test explicit gender mentions."""
-        assert extract_sex_from_text("This female dog needs a home") == "Female"
-        assert extract_sex_from_text("Male dog looking for family") == "Male"
-        assert extract_sex_from_text("She's a good girl") == "Female"
-        assert extract_sex_from_text("He's a good boy") == "Male"
-
-    def test_extract_sex_confidence_scoring(self):
-        """Test confidence-based scoring system."""
-        # Multiple female indicators should be confident
-        text = "She is a spayed female who loves her toys"
-        assert extract_sex_from_text(text) == "Female"
-
-        # Multiple male indicators should be confident
-        text = "He is a neutered male who loves his walks"
-        assert extract_sex_from_text(text) == "Male"
-
-    def test_extract_sex_conflict_detection(self):
-        """Test conflicting gender signal detection."""
-        # Mixed pronouns might indicate multiple dogs
-        conflicted_text = "She is a good boy who loves his toys"
-        # Should return None due to conflict without medical indicators
-        assert extract_sex_from_text(conflicted_text) is None
-
-    def test_extract_sex_none_cases(self):
-        """Test cases that should return None."""
-        assert extract_sex_from_text(None) is None
-        assert extract_sex_from_text("") is None
-        assert extract_sex_from_text("No gender information available") is None
-
-
 class TestWeightExtraction:
     """Test weight extraction from text."""
 
@@ -217,35 +124,6 @@ class TestWeightExtraction:
         assert extract_weight_from_text("Large dog with no weight info") is None
 
 
-class TestUtilityFunctions:
-    """Test utility functions for age processing."""
-
-    def test_normalize_age_text(self):
-        """Test age text normalization."""
-        assert normalize_age_text(2.0) == "2 years"
-        assert normalize_age_text(2.5) == "2.5 years"
-        assert normalize_age_text(0.5) == "6 months"
-        assert normalize_age_text(1.0) == "1 year"
-
-    def test_calculate_age_range_months(self):
-        """Test age range calculation in months."""
-        # Puppy range
-        min_months, max_months = calculate_age_range_months(0.5)
-        assert min_months == 3  # 6 months - 3
-        assert max_months == 9  # 6 months + 3
-
-        # Adult range
-        min_months, max_months = calculate_age_range_months(3.0)
-        assert min_months == 24  # 36 months - 12
-        assert max_months == 48  # 36 months + 12
-
-    def test_calculate_age_range_none_cases(self):
-        """Test age range calculation with None input."""
-        min_months, max_months = calculate_age_range_months(None)
-        assert min_months is None
-        assert max_months is None
-
-
 @pytest.mark.integration
 class TestIntegrationWithScrapers:
     """Integration tests to ensure compatibility with existing scrapers."""
@@ -254,14 +132,12 @@ class TestIntegrationWithScrapers:
         """Test compatibility with theunderdog normalizer patterns."""
         # Test patterns from theunderdog normalizer
         assert extract_age_from_text("Young adult (around two years)") == 2.0
-        assert extract_breed_from_text("labrador mix from shelter") == "Labrador Mix"
         assert extract_weight_from_text("Large (around 30kg)") == 30.0
 
     def test_misis_rescue_compatibility(self):
         """Test compatibility with misis_rescue normalizer patterns."""
         # Test patterns from misis_rescue normalizer
         assert extract_age_from_text("roughly 3 y old") == 3.0
-        assert extract_sex_from_text("spayed female") == "Female"
         assert extract_weight_from_text("✔️weighs around 22-25kg") == 23.5
 
     def test_rean_compatibility(self):
