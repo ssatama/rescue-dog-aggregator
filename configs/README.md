@@ -1,8 +1,8 @@
 # Organization configuration
 
-YAML configuration for each rescue organization on the platform. 13 organizations
-are configured; `configs/llm_organizations.yaml` separately controls which 12 of
-them get LLM enrichment.
+YAML configuration for each rescue organization on the platform.
+`configs/llm_organizations.yaml` separately controls which of them get LLM
+enrichment, and with which prompt.
 
 Files are validated against `schemas/organization.schema.json` when loaded by
 `utils/config_loader.py`.

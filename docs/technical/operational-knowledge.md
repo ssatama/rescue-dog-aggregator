@@ -219,8 +219,7 @@ changes nothing on Railway.
 - The cron serves no HTTP, so it must not get a `healthcheck` (it would hang
   its deploys). It keeps `restartPolicyType: NEVER` (#367).
 
-**Migrations are manual.** `start.sh` never runs Alembic, whatever
-`docs/guides/deployment.md` suggests. Apply a migration to production
+**Migrations are manual.** `start.sh` never runs Alembic. Apply a migration to production
 **before** merging code that needs it, or the next cron fails on every
 animal. From a laptop:
 

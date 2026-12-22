@@ -58,11 +58,11 @@ fi
 
 ```bash
 # Usage
-python management/railway_scraper_cron.py           # Run all enabled
-python management/railway_scraper_cron.py --org=misisrescue  # Single org
-python management/railway_scraper_cron.py --dry-run # Preview
-python management/railway_scraper_cron.py --list    # List scrapers
-python management/railway_scraper_cron.py --json    # JSON output only
+uv run python management/railway_scraper_cron.py           # Run all enabled
+uv run python management/railway_scraper_cron.py --org=rean  # Single org
+uv run python management/railway_scraper_cron.py --dry-run # Preview
+uv run python management/railway_scraper_cron.py --list    # List scrapers
+uv run python management/railway_scraper_cron.py --json    # JSON output only
 ```
 
 ### Sentry Integration
@@ -73,8 +73,8 @@ Dedicated scraper error tracking via `scrapers/sentry_integration.py`:
 from scrapers.sentry_integration import (
     init_scraper_sentry,      # Initialize for scraper context
     capture_scraper_error,    # Capture with org context
-    alert_zero_dogs_found,    # Warning when no dogs found
-    alert_partial_failure,    # Warning when fewer dogs than expected
+    alert_zero_dogs_found,    # No dogs found
+    alert_partial_failure,    # Fewer dogs than expected
     scrape_transaction,       # Performance tracking context
     add_scrape_breadcrumb,    # Debug breadcrumbs
 )
@@ -84,8 +84,10 @@ from scrapers.sentry_integration import (
 
 | Alert                    | Trigger                          | Severity |
 | ------------------------ | -------------------------------- | -------- |
-| `zero_dogs_found`        | Scraper returns 0 dogs           | Warning  |
-| `partial_failure`        | Dogs < 75% of the usual count    | Warning  |
+| `zero_dogs_found`        | The site listed 0 dogs           | Error    |
+| `partial_failure`        | Dogs < 75% of the usual count    | Error below 30%, else Warning |
+| `detail_pages_failed`    | > 10% of the detail pages failed | Error    |
+| `dogs_not_saved`         | > 10% of the collected dogs not saved | Warning |
 | `many_dogs_retired`      | > 25% of the listing (5+) retired at once | Warning |
 | `llm_enrichment_failure` | LLM fails for multiple dogs      | Warning  |
 | `scraper_error`          | Exception during scraping        | Error    |
@@ -526,8 +528,8 @@ through and are skipped.
 - **Each run profiles new dogs and up to 10 older ones still without a
   profile** (#622), so a profile that failed (a timeout, an OpenRouter 429)
   is retried. Dogs under the grounding floor are left out: the profiler would
-  skip them and alert on every run. Rescues with profiling off (Pets in
-  Turkey) are never queried.
+  skip them and alert on every run. Rescues with profiling off are never
+  queried.
 
 ### Error Handling & Recovery
 
@@ -873,7 +875,7 @@ Site quirks and the first-run incident: `docs/technical/operational-knowledge.md
   `age_text` is "02/2026" (or "2016"). No breed: the rescue states none.
 - Location: the foster town ("Viersen, Germany"), else "Romania" when filed
   under Rumänien, else "Germany".
-- `skip_existing_animals: false`, the only rescue: re-reading costs no
+- `skip_existing_animals: false`, like Pets in Turkey: re-reading costs no
   request and dogs move from the shelter to foster homes. Unchanged dogs are
   `no_change`; photos are reused. Profiles still run only on create.
 - `pace_photo_downloads: true`, the only rescue: its firewall banned the
@@ -962,8 +964,8 @@ Keep the runners-up with their reasons
   every dog's hero and gallery (about 1,000 photos for 150 dogs). Set
   `pace_photo_downloads: true` for a rescue on its own WordPress hosting
   (Hunderettung Europa's firewall banned the laptop without it).
-- Decide `skip_existing_animals`. Every rescue but Hunderettung Europa skips
-  dogs it has; skip off only when re-reading costs no request and dogs'
+- Decide `skip_existing_animals`. Every rescue but Hunderettung Europa and
+  Pets in Turkey skips dogs it has; skip off only when re-reading costs no request and dogs'
   facts change (Hunderettung's listing holds every page, and its dogs move
   from the shelter to foster homes).
 - `birth_dates` backfill: if the rescue publishes a birth date, add where it
@@ -1101,44 +1103,27 @@ DATABASE_URL=postgresql://localhost/rescue_dogs
 
 ## Testing Scrapers
 
-### Unit Tests
-
 ```bash
-pytest tests/scrapers/test_<org>_scraper.py -v
+uv run pytest tests/scrapers -m "not browser" -k daisy   # one rescue, from saved pages
+uv run pytest tests/scrapers -m browser                  # needs a Chromium
 ```
 
-### Integration Tests (with live sites)
-
-```bash
-pytest tests/scrapers/test_<org>_scraper.py -m browser -v
-```
-
-### Test Markers
-
-```python
-@pytest.mark.unit        # Pure logic, no I/O
-@pytest.mark.database    # Requires a PostgreSQL database
-@pytest.mark.browser     # Requires a real browser (Playwright)
-@pytest.mark.external    # Requires external APIs or credentials
-```
+How to write them: `docs/guides/testing.md`.
 
 ### Running Scrapers
 
 ```bash
 # Via Railway cron runner
-python management/railway_scraper_cron.py --org=dogstrust
+uv run python management/railway_scraper_cron.py --org=rean
 
 # Via config commands
-python management/config_commands.py run <config-id>
+uv run python management/config_commands.py run <config-id>
 
-# All organizations
-python management/config_commands.py run --all
-
-# Test mode (no DB writes)
-python management/config_commands.py run <config-id> --test
+# What a scrape would change on production, without saving (read-only)
+uv run python management/backfill_commands.py plan --org <config-id>
 
 # List available scrapers
-python management/railway_scraper_cron.py --list
+uv run python management/railway_scraper_cron.py --list
 ```
 
 ---

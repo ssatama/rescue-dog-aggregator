@@ -12,7 +12,7 @@ These documents describe how the system works.
 | [guides/installation.md](guides/installation.md) | Setting up local development |
 | [guides/testing.md](guides/testing.md) | Writing or debugging tests |
 | [guides/deployment.md](guides/deployment.md) | Shipping to Vercel or Railway |
-| [troubleshooting.md](troubleshooting.md) | Something is broken |
+| [technical/operational-knowledge.md](technical/operational-knowledge.md) | Production is broken, or surprising |
 
 ## Architecture
 

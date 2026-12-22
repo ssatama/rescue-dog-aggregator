@@ -8,9 +8,9 @@
 - [ ] Documentation
 
 ## Testing
-- [ ] Backend tests pass: `pytest -m "not browser"`
-- [ ] Frontend tests pass: `cd frontend && npm test`
-- [ ] Build succeeds: `cd frontend && npm run build`
+- [ ] Backend tests pass: `uv run pytest -m "not browser"`
+- [ ] Frontend tests pass: `cd frontend && pnpm jest --watchAll=false`
+- [ ] Build succeeds: `cd frontend && pnpm build`
 
 ## Checklist
 - [ ] Self-review completed
