@@ -183,8 +183,8 @@ class TestAnimalRescueBosniaScraper(ScraperTestBase):
 
     def test_weight_to_size_standardization(self, scraper):
         assert scraper._extract_size_from_weight("10 kg") == "Small"
-        assert scraper._extract_size_from_weight("25 kg") == "Medium"
-        assert scraper._extract_size_from_weight("40 kg") == "Large"
+        assert scraper._extract_size_from_weight("24 kg") == "Medium"
+        assert scraper._extract_size_from_weight("39 kg") == "Large"
         assert scraper._extract_size_from_weight("invalid") is None
 
     @patch("requests.get")
@@ -249,7 +249,7 @@ class TestAnimalRescueBosniaScraper(ScraperTestBase):
             <p>
                 Breed: Mix<br>
                 Gender: Male<br>
-                Weight: 25 kg
+                Weight: 24 kg
             </p>
             <h2>About TestDog</h2>
             <p>Test description.</p>
@@ -271,8 +271,8 @@ class TestAnimalRescueBosniaScraper(ScraperTestBase):
         test_cases = [
             ("3 kg", "Tiny", "Tiny"),
             ("10 kg", "Small", "Small"),
-            ("25 kg", "Medium", "Medium"),
-            ("40 kg", "Large", "Large"),
+            ("24 kg", "Medium", "Medium"),
+            ("39 kg", "Large", "Large"),
             ("50 kg", "XLarge", "XLarge"),  # Giant on the site (#605)
         ]
 

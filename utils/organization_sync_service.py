@@ -88,9 +88,9 @@ class OrganizationSyncService:
         self.logo_service = logo_service or NullLogoUploadService()
 
     def get_database_organizations(self) -> dict[str, OrganizationRecord]:
-        """Get all organizations from database (pure function)."""
+        """Every organization in the database, by config_id: the name can change, the id can't."""
         query = """
-            SELECT id, name, website_url, description, social_media,
+            SELECT id, config_id, name, website_url, description, social_media,
                    created_at, updated_at, ships_to, established_year,
                    logo_url, country, city, service_regions, adoption_fees, active
             FROM organizations
@@ -100,7 +100,6 @@ class OrganizationSyncService:
 
         organizations = {}
         for row in rows:
-            # Use organization name as key instead of config_id
             org_record = OrganizationRecord(
                 id=row["id"],
                 name=row["name"],
@@ -118,7 +117,7 @@ class OrganizationSyncService:
                 adoption_fees=row.get("adoption_fees"),
                 active=row["active"],
             )
-            organizations[row["name"]] = org_record
+            organizations[row["config_id"]] = org_record
 
         return organizations
 
@@ -424,10 +423,9 @@ class OrganizationSyncService:
             db_organizations = self.get_database_organizations()
 
         try:
-            # Use organization name as key instead of config.id
-            if config.name in db_organizations:
+            if config.id in db_organizations:
                 # Organization exists
-                db_org = db_organizations[config.name]
+                db_org = db_organizations[config.id]
 
                 if self.should_update_organization(db_org, config):
                     self.update_organization(db_org.id, config)
@@ -489,53 +487,26 @@ class OrganizationSyncService:
         return summary
 
     def get_config_to_db_mapping(self) -> dict[str, int]:
-        """Get mapping from organization name to database organization ID."""
-        query = """
-            SELECT name, id
-            FROM organizations
-            WHERE name IS NOT NULL
-        """
-
-        rows = execute_query(query)
-        return {row["name"]: row["id"] for row in rows}
+        """The database id of every synced organization, by config_id."""
+        rows = execute_query("SELECT config_id, id FROM organizations WHERE config_id IS NOT NULL")
+        return {row["config_id"]: row["id"] for row in rows}
 
     def get_sync_status(self, configs: dict[str, OrganizationConfig]) -> dict[str, Any]:
         """Get sync status between configs and database."""
         try:
             db_organizations = self.get_database_organizations()
 
-            # Create mapping from config names to config IDs
-            config_names_to_ids = {config.name: config_id for config_id, config in configs.items()}
-
-            # Find organizations that exist in both configs and database (by name)
-            db_org_names = set(db_organizations.keys())
-            config_names = set(config_names_to_ids.keys())
-
-            synced_names = config_names & db_org_names
-            missing_names = config_names - db_org_names
-            orphaned_names = db_org_names - config_names
-
-            # Convert back to config IDs for backwards compatibility
-            synced_config_ids = [config_names_to_ids[name] for name in synced_names]
-            missing_config_ids = [config_names_to_ids[name] for name in missing_names]
-
-            # Check which need updates
-            needs_update = []
-            for org_name in synced_names:
-                config_id = config_names_to_ids[org_name]
-                config = configs[config_id]
-                db_org = db_organizations[org_name]
-                if self.should_update_organization(db_org, config):
-                    needs_update.append(config_id)
+            synced = configs.keys() & db_organizations.keys()
+            needs_update = [config_id for config_id in synced if self.should_update_organization(db_organizations[config_id], configs[config_id])]
 
             return {
                 "total_configs": len(configs),
                 "total_db_orgs": len(db_organizations),
-                "synced": len(synced_config_ids),
-                "missing_from_db": missing_config_ids,
-                "orphaned_in_db": list(orphaned_names),
+                "synced": len(synced),
+                "missing_from_db": list(configs.keys() - synced),
+                "orphaned_in_db": [org.name for config_id, org in db_organizations.items() if config_id not in synced],
                 "needs_update": needs_update,
-                "up_to_date": len(synced_config_ids) - len(needs_update),
+                "up_to_date": len(synced) - len(needs_update),
             }
 
         except Exception as e:

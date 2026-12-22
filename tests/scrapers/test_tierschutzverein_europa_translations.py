@@ -205,6 +205,20 @@ class TestNameNormalization:
         assert normalize_name("MARY-JANE") == "Mary-Jane"
         assert normalize_name("JEAN-LUC") == "Jean-Luc"
 
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("Bad Gyal", "Bad Gyal"),
+            ("SNOW WHITE", "Snow White"),
+            ("Jay-Jay Lovely", "Jay-Jay Lovely"),
+            ("Max und Moritz", "Max und Moritz"),
+            ("Becky - Vermittlungshilfe", "Becky"),
+            ("Lanfear / Lanfi", "Lanfear / Lanfi"),
+        ],
+    )
+    def test_every_word_of_a_name_keeps_its_capital(self, raw, expected):
+        assert normalize_name(raw) == expected
+
 
 class TestBasescraperCompatibility:
     """Test that translations work correctly with base_scraper.py standardization methods."""

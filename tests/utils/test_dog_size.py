@@ -1,4 +1,4 @@
-"""One shoulder-height scale for every rescue that gives a height (#631)."""
+"""One weight scale (#866) and one shoulder-height scale (#631) for every rescue."""
 
 from datetime import date
 
@@ -6,7 +6,15 @@ import pytest
 from bs4 import BeautifulSoup
 
 from scrapers.daisy_family_rescue.dogs_scraper import DaisyFamilyRescueScraper
-from utils.dog_size import size_from_height_cm
+from utils.dog_size import size_from_height_cm, size_from_weight_kg
+
+
+@pytest.mark.parametrize(
+    ("kg", "size"),
+    [(4.9, "Tiny"), (5, "Small"), (11.9, "Small"), (12, "Medium"), (24.9, "Medium"), (25, "Large"), (39.9, "Large"), (40, "XLarge")],
+)
+def test_one_weight_scale(kg, size):
+    assert size_from_weight_kg(kg) == size
 
 
 def _daisy_dog(*lines: str) -> dict:

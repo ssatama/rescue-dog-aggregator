@@ -51,11 +51,13 @@ export function useFilterOptions({
       staticOptions: string[],
       dynamicOptions: FilterCount[] | undefined,
       filterType: string,
+      selected: string,
     ): string[] => {
       if (!filterCounts || !dynamicOptions) return staticOptions
 
       return staticOptions.filter((option) => {
-        if (isDefaultFilterValue(option)) return true
+        // The chosen option stays, so it can be unchosen when nothing matches
+        if (isDefaultFilterValue(option) || option === selected) return true
 
         const dynamicOption = dynamicOptions.find((dynOpt) => {
           if (filterType === "size") {
@@ -71,18 +73,18 @@ export function useFilterOptions({
   )
 
   const dynamicSizeOptions = useMemo(
-    () => getOptionsWithCounts(sizeOptions, filterCounts?.size_options, "size"),
-    [filterCounts?.size_options, getOptionsWithCounts, sizeOptions],
+    () => getOptionsWithCounts(sizeOptions, filterCounts?.size_options, "size", filterValues.sizeFilter),
+    [filterCounts?.size_options, filterValues.sizeFilter, getOptionsWithCounts, sizeOptions],
   )
 
   const dynamicAgeOptions = useMemo(
-    () => getOptionsWithCounts(ageOptions, filterCounts?.age_options, "age"),
-    [filterCounts?.age_options, getOptionsWithCounts, ageOptions],
+    () => getOptionsWithCounts(ageOptions, filterCounts?.age_options, "age", filterValues.ageCategoryFilter),
+    [filterCounts?.age_options, filterValues.ageCategoryFilter, getOptionsWithCounts, ageOptions],
   )
 
   const dynamicSexOptions = useMemo(
-    () => getOptionsWithCounts(sexOptions, filterCounts?.sex_options, "sex"),
-    [filterCounts?.sex_options, getOptionsWithCounts, sexOptions],
+    () => getOptionsWithCounts(sexOptions, filterCounts?.sex_options, "sex", filterValues.sexFilter),
+    [filterCounts?.sex_options, filterValues.sexFilter, getOptionsWithCounts, sexOptions],
   )
 
   const sectionCounts = useMemo((): SectionCounts => {

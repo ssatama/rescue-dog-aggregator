@@ -78,6 +78,7 @@ def scraped_columns(animal_data: dict[str, Any], stored: dict[str, Any] | None =
         "breed_confidence": animal_data.get("breed_confidence"),
         "primary_image_url": animal_data.get("primary_image_url"),
         "original_image_url": animal_data.get("original_image_url"),
+        "adoption_url": animal_data.get("adoption_url"),
     }
     # No "images" key means the gallery step had nothing new: the stored gallery stays
     if "images" in animal_data:
@@ -183,7 +184,6 @@ class DatabaseService:
                     "organization_id": animal_data.get("organization_id"),
                     "animal_type": animal_data.get("animal_type", "dog"),
                     "external_id": animal_data.get("external_id"),
-                    "adoption_url": animal_data.get("adoption_url"),
                     "language": detect_language(animal_data),
                     # The final slug holds the id, which exists only after the insert
                     "slug": generate_temp_slug(animal_data, columns["standardized_breed"], conn),

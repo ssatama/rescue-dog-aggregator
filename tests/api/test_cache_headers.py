@@ -1,9 +1,13 @@
 """Cache headers for normal, admin and error responses."""
 
+import asyncio
+
 import pytest
 from fastapi import FastAPI, Response
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
+from api.main import global_exception_handler
 from api.middleware.cache_headers import CacheHeadersMiddleware
 
 pytestmark = pytest.mark.unit
@@ -19,6 +23,13 @@ def client():
         return Response(status_code=status, content="{}")
 
     return TestClient(app)
+
+
+def test_an_unhandled_error_is_not_cached():
+    """The handler answers outside the middleware, so it sets the header itself (#866)."""
+    request = Request({"type": "http", "method": "GET", "path": "/api/animals/", "headers": [], "query_string": b"", "server": ("test", 80), "scheme": "http"})
+    response = asyncio.run(global_exception_handler(request, RuntimeError("boom")))
+    assert (response.status_code, response.headers["cache-control"]) == (500, "no-store")
 
 
 @pytest.mark.parametrize(

@@ -8,6 +8,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from scrapers.base_scraper import BaseScraper, DetailPageError
+from utils.dog_size import size_from_weight_kg
 from utils.shared_extraction_patterns import gallery_urls
 
 from .normalizer import extract_qa_data, extract_size_and_weight_from_qa
@@ -368,10 +369,7 @@ class TheUnderdogScraper(BaseScraper):
 
             # If still no size, try to estimate from weight if available
             if not result.get("size") and weight_kg:
-                try:
-                    result["size"] = self._estimate_size_from_weight(float(weight_kg))
-                except (ValueError, TypeError):
-                    pass
+                result["size"] = size_from_weight_kg(weight_kg)
 
         # The country is where the dog is
         if country:
@@ -843,23 +841,3 @@ class TheUnderdogScraper(BaseScraper):
                 return "Male"
 
         return None
-
-    def _estimate_size_from_weight(self, weight_kg: float) -> str:
-        """Estimate size category from weight.
-
-        Args:
-            weight_kg: Weight in kilograms
-
-        Returns:
-            Size category
-        """
-        if weight_kg < 5:
-            return "Tiny"
-        elif weight_kg < 12:
-            return "Small"
-        elif weight_kg < 25:
-            return "Medium"
-        elif weight_kg < 40:
-            return "Large"
-        else:
-            return "XLarge"

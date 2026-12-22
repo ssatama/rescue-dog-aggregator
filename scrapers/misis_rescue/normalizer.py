@@ -10,6 +10,7 @@ import re
 
 # Import shared extraction utilities
 from utils.breed_registry import resolve_breed
+from utils.dog_size import size_from_weight_kg
 from utils.shared_extraction_patterns import extract_weight_from_text
 
 
@@ -390,17 +391,7 @@ def normalize_size(weight_text: str | None) -> str | None:
     if not weight_kg:
         return None
 
-    # Size categories based on weight (aligned with rescue dog standards)
-    if weight_kg < 5:
-        return "Tiny"
-    elif weight_kg <= 10:
-        return "Small"
-    elif weight_kg <= 25:
-        return "Medium"
-    elif weight_kg <= 40:
-        return "Large"
-    else:
-        return "XLarge"
+    return size_from_weight_kg(weight_kg)
 
 
 _KG_NUMBER = r"(\d+(?:[.,]\d+)?)"

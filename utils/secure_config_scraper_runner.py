@@ -142,16 +142,8 @@ class SecureConfigScraperRunner:
         return scraper
 
     def ensure_organization_synced(self, config_id: str) -> int:
-        """Ensure organization is synced to database."""
+        """Sync the organization, so every scrape brings its config changes to the database."""
         config = self.config_loader.load_config(config_id)
-
-        # Check if organization exists and get mapping
-        mapping = self.sync_service.get_config_to_db_mapping()
-
-        if config_id in mapping:
-            return mapping[config_id]
-
-        # Sync organization
         configs = {config_id: config}
         sync_result = self.sync_service.sync_all_organizations(configs)
 

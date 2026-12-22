@@ -226,6 +226,16 @@ def translate_breed(breed: str | None) -> str | None:
     return result
 
 
+# Kept in lower case inside a name ("Max und Moritz", "Rocky von Malaga")
+_NAME_PARTICLES = {"und", "von", "vom", "der", "die", "das", "de", "del"}
+
+
+def _capitalize_words(name: str) -> str:
+    """Capitalize every word: the site writes "BAD GYAL" as well as "bad gyal"."""
+    words = name.lower().split()
+    return " ".join(word if i and word in _NAME_PARTICLES else word.capitalize() for i, word in enumerate(words))
+
+
 def normalize_name(name: str | None) -> str | None:
     """Normalize dog names to proper capitalization and remove extra text.
 
@@ -254,18 +264,21 @@ def normalize_name(name: str | None) -> str | None:
     # Remove text in quotes like "vermittlungshilfe"
     name = re.sub(r'\s*"[^"]*"', "", name)
 
+    # "Becky - vermittlungshilfe"
+    name = re.sub(r"\s+-\s+vermittlungshilfe\s*$", "", name, flags=re.IGNORECASE)
+
     # Clean up any extra whitespace
     name = " ".join(name.split())
 
     # Handle special cases with "&" - capitalize both parts
     if "&" in name:
         parts = name.split("&")
-        return " & ".join(part.strip().capitalize() for part in parts)
+        return " & ".join(_capitalize_words(part) for part in parts)
 
     # Handle hyphenated names
     if "-" in name:
         parts = name.split("-")
-        return "-".join(part.capitalize() for part in parts)
+        return "-".join(_capitalize_words(part) for part in parts)
 
     # Handle apostrophes (like Mo'nique)
     if "'" in name:
@@ -277,5 +290,4 @@ def normalize_name(name: str | None) -> str | None:
             # Otherwise just ensure first letter is capital
             return name[0].upper() + name[1:] if len(name) > 1 else name.upper()
 
-    # Simple capitalization for single words
-    return name.capitalize()
+    return _capitalize_words(name)

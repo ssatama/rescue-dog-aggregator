@@ -116,6 +116,11 @@ class TestR2ServiceUpload:
             assert result_url.startswith("https://images.example.com/")
             assert "rescue_dogs/test_org/test_dog_" in result_url
 
+            # S3 metadata must be ASCII, and a rescue's photo URL isn't always (#866)
+            R2Service.upload_image_from_url("http://example.com/Pequeño.jpg", animal_name, organization_name)
+            metadata = mock_s3_client.upload_fileobj.call_args.kwargs["ExtraArgs"]["Metadata"]
+            assert metadata["original_url"] == "http://example.com/Peque%C3%B1o.jpg"
+
     @patch("utils.r2_service.boto3.client")
     @patch("utils.r2_service.requests.get")
     def test_upload_image_from_url_network_error(self, mock_requests_get, mock_boto3_client):

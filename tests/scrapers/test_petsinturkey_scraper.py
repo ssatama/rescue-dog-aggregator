@@ -153,13 +153,6 @@ class TestPetsInTurkeyScraper:
         assert [dog["name"] for dog in dogs] == ["Aliza"]
         scraper.logger.error.assert_called_once()
 
-    def test_calculate_size_from_weight(self, scraper):
-        assert scraper._calculate_size_from_weight(3) == "Tiny"
-        assert scraper._calculate_size_from_weight(8) == "Small"
-        assert scraper._calculate_size_from_weight(20) == "Medium"
-        assert scraper._calculate_size_from_weight(35) == "Large"
-        assert scraper._calculate_size_from_weight(45) == "XLarge"
-
     def test_apply_standardization_leaves_missing_data_out(self, scraper):
         """No "Unknown" name or age, no "Medium" or "Mixed Breed" standing in (#564)."""
         standardized = scraper._apply_standardization({"name": "Mona", "breed": None, "sex": None, "size": None})

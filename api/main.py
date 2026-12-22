@@ -139,7 +139,7 @@ async def global_exception_handler(request, exc):
     if ENVIRONMENT != "production" and "/sentry-test/" in str(request.url):
         return JSONResponse(status_code=500, content={"detail": str(exc)})
 
-    return JSONResponse(status_code=500, content={"detail": "Internal server error occurred"})
+    return JSONResponse(status_code=500, content={"detail": "Internal server error occurred"}, headers={"Cache-Control": "no-store"})
 
 
 # Sentry performance tracking is handled by FastApiIntegration - no need for custom middleware

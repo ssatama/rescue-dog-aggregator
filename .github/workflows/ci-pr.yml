@@ -69,7 +69,7 @@ jobs:
         with:
           db-name: test_rescue_dogs
 
-      # The whole suite, no marker filter. It runs in well under a minute
+      # The whole suite, no marker filter. It runs in a minute or two
       # since sleeps are stubbed, so there is no tier worth excluding — and
       # anything excluded here is a test nothing runs.
       - name: Run tests
@@ -85,18 +85,7 @@ jobs:
           uv run pytest \
             -m "not browser" \
             --tb=short \
-            --durations=10 \
-            --cov=api \
-            --cov=scrapers \
-            --cov=services \
-            --cov=utils \
-            --cov-report=xml
-
-      - name: Upload coverage
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          file: ./coverage.xml
-          flags: backend-ci
+            --durations=10
 
   frontend-tests:
     name: Frontend Tests

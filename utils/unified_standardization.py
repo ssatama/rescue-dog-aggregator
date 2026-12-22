@@ -248,6 +248,12 @@ class UnifiedStandardizer:
             else:
                 return "Young", 0, max_months
 
+        # Pattern: "Under X years" -> 0 to X years ("just under 2 years" is an age, read below)
+        under_years_match = re.search(r"(?<!just )under\s+(\d+)\s*(?:years?|yrs?)\b", age_text)
+        if under_years_match:
+            max_months = int(under_years_match.group(1)) * 12
+            return "Puppy" if max_months <= 12 else "Young", 0, max_months
+
         # Pattern: "X + years" -> X years minimum, capped at max lifespan (for senior dogs)
         plus_years_match = re.search(r"(\d+)\s*\+\s*years?", age_text)
         if plus_years_match:
@@ -336,6 +342,12 @@ class UnifiedStandardizer:
             weeks = int(weeks_match.group(1))
             months = int(weeks / 4.3)  # Approximate conversion
             return "Puppy", months, min(months + 2, 12)
+
+        # Check for days pattern (e.g., "5 days old"), which "old" below would make a Senior
+        days_match = re.search(r"(?<!-)\b(\d+)\s*days?\b", age_text)
+        if days_match:
+            months = int(int(days_match.group(1)) / 30.4)
+            return "Puppy" if months < 12 else "Young", months, months + 2
 
         # Check for birth date pattern (e.g., "Born 03/2020", "03/2020", "Born 2020")
         current_date = datetime.now()

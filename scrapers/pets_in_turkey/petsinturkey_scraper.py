@@ -8,6 +8,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from scrapers.base_scraper import BaseScraper, DetailPageError
+from utils.dog_size import size_from_weight_kg
 from utils.shared_extraction_patterns import gallery_urls
 
 DOG_PAGE = re.compile(r"/dogs/([a-z0-9-]+)/?", re.IGNORECASE)
@@ -172,7 +173,7 @@ class PetsInTurkeyScraper(BaseScraper):
         if weight:
             kg = weight.group(1).replace(",", ".")
             dog_data["properties"]["weight"] = f"{kg} kg"
-            dog_data["size"] = self._calculate_size_from_weight(float(kg))
+            dog_data["size"] = size_from_weight_kg(float(kg))
             return
 
         age = AGE.fullmatch(part)
@@ -188,18 +189,6 @@ class PetsInTurkeyScraper(BaseScraper):
             return
 
         dog_data["breed"] = part
-
-    def _calculate_size_from_weight(self, weight_kg: float) -> str:
-        if weight_kg < 5:
-            return "Tiny"
-        elif weight_kg < 12:
-            return "Small"
-        elif weight_kg < 25:
-            return "Medium"
-        elif weight_kg < 40:
-            return "Large"
-        else:
-            return "XLarge"
 
     def _apply_standardization(self, dog_data: dict[str, Any]) -> dict[str, Any]:
         """Run the unified standardization, leaving missing data out."""
