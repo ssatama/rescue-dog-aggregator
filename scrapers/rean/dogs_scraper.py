@@ -15,10 +15,18 @@ from utils.shared_extraction_patterns import extract_age_from_text, extract_weig
 USER_AGENT = "Mozilla/5.0 (compatible; RescueDogAggregator/1.0)"
 
 # "louis- 4 years old - in Romania", "Daphne 3/4 year old - in Romania", "Danny -1 year old - Newmarket"
-_TITLE_AGE = re.compile(r"\d+(?:\s*[.,/-]\s*\d+)?\s*(?:weeks?|months?|years?)\b(?:\s+old\b)?", re.IGNORECASE)
+_TITLE_AGE = re.compile(
+    r"\b(?:\d+(?:\s*[.,/-]\s*\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+    r"\s*\+?\s*(?:weeks?|wks?|months?|mths?|years?|yrs?)\b(?:\s+old\b)?",
+    re.IGNORECASE,
+)
+_TITLE_PART = re.compile(r"\s+[-–]\s*|\s*[-–]\s+|[()]")
+_TITLE_STATUS = re.compile(r"\b(?:reserved|on hold)\b", re.IGNORECASE)
+_BEFORE_AGE = re.compile(r"(?:\s+(?:is|now|aged?|around|about|approx\w*|nearly|almost|over)\b\.?)+$", re.IGNORECASE)
 _STORY_AGE = re.compile(r"\d+(?:\.\d+)?\s+(?:months?|years?)\s+old\b", re.IGNORECASE)
 # How to apply follows the story; one page splits the first word: "p lease message us"
-_STORY_END = re.compile(r"p\s*lease\s+message\s+us|current\s+pets", re.IGNORECASE)
+_STORY_END = re.compile(r"p\s*lease\s+message\s+us|current\s+pets,", re.IGNORECASE)
+_DOG_STORY = re.compile(r"\b(?:vaccinated|chipped|spayed|neutered|(?:months?|years?) old)\b", re.IGNORECASE)
 # "(Updated 19/8/25)", "(updated1.4.26)", "(uptdated 1.4.26)", day first
 _UPDATED = re.compile(r"\(\s*up\w*?\s*(\d{1,2})[./](\d{1,2})[./](\d{4}|\d{2})\s*\)", re.IGNORECASE)
 
@@ -32,10 +40,10 @@ _DOG_SIZE = re.compile(
     _SIZE + r"(?:\s*(?:to|-|/)\s*(small|medium|large|big))?"
     r"(?:[\s-]*(?:sized?|breed)\b(?!\s+(?:dogs|pups|puppies|breeds)\b)"
     r"|\s+in\s+size\b"
-    r"|" + _WHEN_GROWN.pattern + r"|(?:\s+(?!hearted)\w+)?\s+(?:dog|girl|boy|lady|chap|lad)\b)"
+    r"|" + _WHEN_GROWN.pattern + r"|(?:\s+(?!hearted|energy)\w+)?\s+(?:dog|girl|boy|lady|chap|lad)\b)"
 )
-# Another dog's size: "good with small breed dogs", "lives with a large dog"
-_OTHER_DOG = re.compile(r"\b(?:with|like|for|of|by|than|other|another|alongside|near)\b")
+# Not this dog's: "good with small breed dogs", "not a big girl", "needs a medium sized garden"
+_NOT_THIS_DOG = re.compile(r"\b(?:with|like|for|of|by|than|other|another|alongside|near|not|no|never|needs?|sees?)\b|n['’]t\b")
 
 _FEMALE_WORDS = {"she", "her", "hers", "girl", "lady"}
 
@@ -64,18 +72,29 @@ def sex_from_pronouns(text: str | None) -> str | None:
 
 
 def split_title(title: str) -> tuple[str, str | None, str | None]:
-    """(name, age, place) from "Freddie - 4.5 years old - Norfolk"."""
+    """(name, age, place) from "Freddie - 4.5 years old - Norfolk".
+
+    The titles are typed by hand and the name is the dog's id, so notes around
+    it are left out: "Lindsey - RESERVED - 5 yrs old" is still Lindsey.
+    """
+    title = _TITLE_STATUS.sub("", title).strip(" -–")
     if age := _TITLE_AGE.search(title):
-        name, place = title[: age.start()], title[age.end() :]
+        before, after = title[: age.start()], title[age.end() :]
     else:
-        name, _, place = title.partition(" - ")
-    name = name.strip(" -–")
-    place = re.sub(r"^in\s+", "", place.strip(" -–"), flags=re.IGNORECASE)
-    return name.title() if name.islower() or name.isupper() else name, age.group(0) if age else None, place or None
+        before, _, after = title.partition(" - ")
+    names = [part.strip(" -–") for part in _TITLE_PART.split(before.replace(",", " - ").replace(":", " - "))]
+    name = _BEFORE_AGE.sub("", next(filter(None, names), ""))
+    # Not a stray rest of the age: "(1 year) 6 months - Norfolk"
+    places = [re.sub(r"^in\s+", "", part.strip(" -–"), flags=re.IGNORECASE) for part in _TITLE_PART.split(after) if not re.search(r"\d", part)]
+    return name.title() if name.islower() or name.isupper() else name, age.group(0) if age else None, next(filter(None, places), None)
 
 
 def age_text(stated: str | None) -> str | None:
     """ "4.5 years", "5 months": the wording stored so far, because a changed text restarts the dog's age (#561)."""
+    if not stated:
+        return None
+    stated = re.sub(r"(\d)\s*,\s*(\d)", r"\1.\2", stated)
+    stated = re.sub(r"\s*\+?\s*\b(?:yrs?|years?)\b", " years", re.sub(r"\bmths?\b", "months", stated))
     years = extract_age_from_text(stated)
     if not years:
         return stated
@@ -115,7 +134,7 @@ def size_from_story(story: str) -> str | None:
         checked = 0
         for match in _DOG_SIZE.finditer(clause):
             before, checked = clause[checked : match.start()], match.end()
-            if _OTHER_DOG.search(clause, 0, match.start()):
+            if _NOT_THIS_DOG.search(clause, 0, match.start()):
                 continue
             size = _SIZES[match.group(2) or match.group(1)]
             # "small now, will grow into a medium girl": the adult counts (#860)
@@ -250,10 +269,13 @@ class REANScraper(BaseScraper):
             title = next((title for title in titles if _TITLE_AGE.search(title)), None)
             photo = photo_url(block.find(attrs={"data-aid": f"CONTENT_IMAGE{number}_RENDERED"}))
             if title is None:
-                # The page's own notes have no photo; a dog without an age still has one, and how to apply
-                if not (photo and "current pets" in description.get_text().lower()):
+                # A dog without an age has a photo and a dog's story; the page's own notes don't
+                if not photo:
                     continue
                 title = titles[0] if titles else ""
+                if not _DOG_STORY.search(description.get_text()):
+                    self.logger.warning(f"Skipped a REAN entry on {page_type} that doesn't read like a dog: {title!r}")
+                    continue
 
             dog = self.build_dog(title, story_text(description), photo, page_type)
             if dog:
@@ -268,6 +290,7 @@ class REANScraper(BaseScraper):
         if not name:
             return None
 
+        status = _TITLE_STATUS.search(title)
         in_romania = page_type == "romania"
         properties: dict[str, Any] = {
             "source_page": page_type,
@@ -291,7 +314,8 @@ class REANScraper(BaseScraper):
         story_age = None if title_age else _STORY_AGE.search(story)
         dog = {
             "external_id": rean_external_id(name, page_type),
-            "name": name,
+            # Shown, so the dog doesn't look available, but not part of the id
+            "name": f"{name} - {status.group(0).upper()}" if status else name,
             "organization_id": self.organization_id,
             "adoption_url": self.org_config.metadata.website_url if self.org_config else self.base_url,
             "animal_type": "dog",

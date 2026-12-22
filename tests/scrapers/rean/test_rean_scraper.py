@@ -134,9 +134,14 @@ class TestSavedPages:
 
 class TestParsePage:
     def test_a_dog_without_an_age_is_still_a_dog(self, scraper):
-        dogs = _parse(scraper, _block(1, "Bella - Hull", "Bella is lovely.<br>Current pets, ages of children", "//img1.wsimg.com/ip/bella.jpg/:/rs=w:600"))
+        dogs = _parse(scraper, _block(1, "Bella - Hull", "Bella is lovely and chipped.<br>Current pets, ages of children", "//img1.wsimg.com/ip/bella.jpg/:/rs=w:600"))
 
         assert [(dog["name"], dog["age_text"], dog["properties"]["current_location"]) for dog in dogs] == [("Bella", None, "Hull")]
+
+    def test_a_reserved_dog_says_so_and_keeps_its_id(self, scraper):
+        (dog,) = _parse(scraper, _block(1, "Lindsey - Reserved - 5 years old - Norfolk", "Lindsey is lovely."))
+
+        assert (dog["external_id"], dog["name"]) == ("rean-uk_foster-lindsey", "Lindsey - RESERVED")
 
     def test_a_dog_without_a_photo_is_not_given_its_neighbours(self, scraper):
         """The old fallback handed out photos by position (#861)."""
@@ -146,7 +151,18 @@ class TestParsePage:
         assert second["primary_image_url"] == "https://img1.wsimg.com/ip/max.jpg"
 
     def test_the_pages_own_notes_are_not_dogs(self, scraper):
-        assert _parse(scraper, _block(1, "Send us a message", "Current pets, ages of any children"), _block(2, "Our work", "Thanks to all.", "//img1.wsimg.com/ip/team.jpg")) == []
+        assert _parse(scraper, _block(1, "Scroll down", "Send us an email.")) == []
+        scraper.logger.warning.assert_not_called()
+
+    def test_a_skipped_entry_with_a_photo_is_logged(self, scraper):
+        assert _parse(scraper, _block(1, "Send us a message", "Current pets, ages of any children", "//img1.wsimg.com/ip/team.jpg")) == []
+        assert "Send us a message" in scraper.logger.warning.call_args.args[0]
+
+    def test_a_story_may_mention_current_pets(self, scraper):
+        story = "He gets on with his fosterer's current pets. He is 14kg. (Updated 1.4.26)<br>Please message us. Current pets, ages"
+        (dog,) = _parse(scraper, _block(1, "Rex 2 years old", story))
+
+        assert dog["properties"]["description"].endswith("He is 14kg. (Updated 1.4.26)")
 
     def test_a_nameless_entry_is_skipped_not_saved_as_unknown(self, scraper):
         assert _parse(scraper, _block(1, "3 years old - Hull", "A lovely dog.")) == []
@@ -181,6 +197,17 @@ class TestParsePage:
         ("Dalya - 6 months old", ("Dalya", "6 months old", None)),
         ("Big Ben - 2 years old - Kent", ("Big Ben", "2 years old", "Kent")),
         ("Bella - Hull", ("Bella", None, "Hull")),
+        ("Pip - 1 year old - Stoke-on-Trent", ("Pip", "1 year old", "Stoke-on-Trent")),
+        ("Mary-Ann 2 years old - Kent", ("Mary-Ann", "2 years old", "Kent")),
+        # Typed by hand, so the same dog can come back with a note (#861)
+        ("Lindsey - RESERVED - 5 years old - Norfolk", ("Lindsey", "5 years old", "Norfolk")),
+        ("Lindsey 5 years old - Norfolk - RESERVED", ("Lindsey", "5 years old", "Norfolk")),
+        ("RESERVED - Lindsey - Norfolk", ("Lindsey", None, "Norfolk")),
+        ("Lindsey (5 years old) - Norfolk", ("Lindsey", "5 years old", "Norfolk")),
+        ("Lindsey around 5 years old - Norfolk", ("Lindsey", "5 years old", "Norfolk")),
+        ("Lindsey, 5 yrs old - Norfolk", ("Lindsey", "5 yrs old", "Norfolk")),
+        ("Lindsey 5+ years - Norfolk", ("Lindsey", "5+ years", "Norfolk")),
+        ("Lindsey five years old - in Romania", ("Lindsey", "five years old", "Romania")),
     ],
 )
 def test_split_title(title, parts):
@@ -207,6 +234,11 @@ def test_split_title(title, parts):
         ("She is good with small breed dogs.", None),
         ("He lives with a large dog and two cats.", None),
         ("A big hearted boy.", None),
+        ("She is not a big girl.", None),
+        ("He isn't a large dog.", None),
+        ("He is scared when he sees a large dog.", None),
+        ("She needs a medium sized garden.", None),
+        ("She is a medium energy girl.", None),
         # The adult's size counts
         ("She is a small girl now and will grow into a large dog.", "Large"),
         ("She is a small girl now but a medium girl once fully grown.", "Medium"),
@@ -234,7 +266,19 @@ def test_updated_on(story, day):
 
 @pytest.mark.parametrize(
     ("stated", "text"),
-    [("4.5 years old", "4.5 years"), ("1 year old", "1 years"), ("4.5 months", "5 months"), ("3/4 year old", "4 years"), ("8 weeks old", "8 weeks old"), (None, None)],
+    [
+        ("4.5 years old", "4.5 years"),
+        ("1 year old", "1 years"),
+        ("4.5 months", "5 months"),
+        ("3/4 year old", "4 years"),
+        ("5 yrs old", "5 years"),
+        ("8 mths", "8 months"),
+        ("5+ years", "5 years"),
+        ("1,5 years old", "1.5 years"),
+        ("five years old", "5 years"),
+        ("8 weeks old", "8 weeks old"),
+        (None, None),
+    ],
 )
 def test_age_text_keeps_the_stored_wording(stated, text):
     """A changed text would restart a stored dog's age (#561)."""
