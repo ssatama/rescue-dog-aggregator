@@ -1,8 +1,8 @@
 """Every scraper's output keeps the ScrapedDog contract (#568).
 
 Each case runs a scraper's own parsing over a saved real page: the gallery
-fixtures (2026-09-24), Pets in Turkey's saved listing, REAN's text
-entries and Hunderettung Europa's REST answers (2026-10-01). Galgos del Sol and Furry Rescue Italy are disabled and have none.
+fixtures (2026-09-24), Pets in Turkey's saved listing, REAN's
+pages and Hunderettung Europa's REST answers (2026-10-01). Galgos del Sol and Furry Rescue Italy are disabled and have none.
 """
 
 import asyncio
@@ -109,10 +109,9 @@ def pets_in_turkey():
 
 
 def rean():
-    entry = "Bobbie is around 5 months old, rescued from the local kill shelter. He is vaccinated and chipped. This little boy desperately needs a home."
-    scraper = REANScraper()
-    dog = scraper.standardize_animal_data(scraper.extract_dog_data(entry, "romania"), "romania")
-    return dog | {"primary_image_url": "https://img1.wsimg.com/isteam/ip/abc/bobbie.jpg"}
+    page = Mock(content=(FIXTURES / "rean" / "romania.html").read_bytes())
+    with patch("scrapers.rean.dogs_scraper.requests.get", return_value=page):
+        return REANScraper().scrape_animals()[0]
 
 
 def manytears():

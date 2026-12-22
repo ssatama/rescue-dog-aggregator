@@ -461,6 +461,12 @@ needs an explicit backfill. Query the full population, not just
   up-to-date `main`, and don't switch branches until it exits.
 - Epic #554 ran every backfill once, in #572 (below).
 
+**The #860 MISIs sizes (2026-12-22, 17:50 UTC).** `apply --steps
+misis-adult-size --reprofile none --confirm` from `main` at `6b4b7390`: 121
+values on 41 dogs (38 sizes, now the adult's; Nova's age; two weights). A steps-only
+apply purges nothing, so the 41 slugs' tags and paths were purged by hand with
+`invalidate_sync`.
+
 **The #572 backfill (2026-09-27, 12:5x-14:5x UTC, about 2 h).** All 11
 rescues re-scraped with `--force-rescrape`, then all seven steps, then
 re-profiling, from `main` at `ec47b9ab` with the cron service's env:
@@ -653,7 +659,8 @@ both linked every page, so no sliding window hides pages.
 **REAN ids are `rean-{page}-{name}`** since #435 (the shared GoDaddy page has
 no per-dog id); 39 rows were re-keyed on 2026-09-23. Any future id-scheme
 change needs the same re-key before the next cron. REAN ages come from the
-heading first because GoDaddy leaks a neighbour's sentence into a block.
+title first because GoDaddy leaks a neighbour's sentence into a block, and count
+from the entry's "(Updated 1.4.26)" (#861).
 
 **Pets in Turkey ids are `pit-{page slug}`** since #747. The site left Wix in
 late October 2026 (the scraper found 0 dogs from 2026-10-29); every dog now
