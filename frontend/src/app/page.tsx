@@ -75,7 +75,8 @@ export default async function Home(): Promise<React.JSX.Element> {
   // A failed fetch already fails the render (#675). This page is cached for
   // hours, so an API that answers with no dogs or statistics fails it too: ISR
   // keeps serving the last good page, and a Vercel build fails rather than
-  // shipping it. Only CI, which builds with no API at all, renders it anyway.
+  // shipping it. Only the GitHub Actions build renders it anyway: a PR must not
+  // fail because the API is down.
   if (
     (statistics.total_dogs === 0 || lookingForHomes.length === 0 || waitingLongest.length === 0) &&
     !buildsWithoutApi()

@@ -220,15 +220,6 @@ export const CountryStatsResponseSchema = z
   })
   .passthrough();
 
-export const EnhancedDogContentItemSchema = z
-  .object({
-    id: z.number().optional(),
-    description: z.string().optional(),
-    tagline: z.string().optional(),
-    has_enhanced_data: z.boolean().optional(),
-  })
-  .passthrough();
-
 export const BreedWithImagesSchema = z
   .object({
     primary_breed: z.string(),
@@ -304,6 +295,3 @@ export type StatisticsOrganization = z.infer<
 >;
 export type BreedWithImages = z.infer<typeof BreedWithImagesSchema>;
 export type CountryStatsResponse = z.infer<typeof CountryStatsResponseSchema>;
-export type EnhancedDogContentItem = z.infer<
-  typeof EnhancedDogContentItemSchema
->;

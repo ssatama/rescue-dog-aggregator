@@ -635,8 +635,7 @@ describe("Server Animals Service", () => {
         .mockResolvedValueOnce({
           ok: true,
           json: async () => ({ id: 7, name: "Zeus", slug: "zeus-7" }),
-        })
-        .mockResolvedValueOnce({ ok: true, json: async () => [] });
+        });
 
       const result = await getAnimalBySlug("zeus-7");
 
