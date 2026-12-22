@@ -3,9 +3,16 @@
 from datetime import date
 
 import pytest
+from bs4 import BeautifulSoup
 
-from scrapers.daisy_family_rescue.dog_detail_scraper import DaisyFamilyRescueDogDetailScraper
+from scrapers.daisy_family_rescue.dogs_scraper import DaisyFamilyRescueScraper
 from utils.dog_size import size_from_height_cm
+
+
+def _daisy_dog(*lines: str) -> dict:
+    listed = {"external_id": "hund-luna", "name": "Luna", "adoption_url": "https://daisyfamilyrescue.de/hund-luna/", "card": "Luna"}
+    page = "".join(f'<div class="elementor-widget-text-editor">{line}</div>' for line in lines)
+    return DaisyFamilyRescueScraper().build_dog(listed, BeautifulSoup(page, "html.parser"))
 
 
 @pytest.mark.unit
@@ -42,16 +49,15 @@ def test_the_scale(height_cm, size):
 )
 def test_daisy_sizes_a_dog_as_an_adult(monkeypatch, height, born, size, pending):
     monkeypatch.setattr("utils.birth_dates.today_utc", lambda: date(2026, 12, 22))
-    facts = {"Schulterhöhe:": height, **({"Alter:": born} if born else {})}
 
-    dog = DaisyFamilyRescueDogDetailScraper()._process_steckbrief_data(facts)
+    dog = _daisy_dog(f"Schulterhöhe: {height}", f"Alter: {born or ''}")
 
     assert dog.get("size") == size
-    assert dog.get("properties", {}).get("size_pending", False) is pending
+    assert dog["properties"].get("size_pending", False) is pending
 
 
 @pytest.mark.unit
 def test_daisy_reads_decimal_commas():
     """ "12,5 kg" was stored as 5 kg (#860)."""
-    properties = DaisyFamilyRescueDogDetailScraper()._process_steckbrief_data({"Gewicht:": "12,5 kg", "Schulterhöhe:": "53,5 cm"})["properties"]
+    properties = _daisy_dog("Gewicht: 12,5 kg", "Schulterhöhe: 53,5 cm")["properties"]
     assert (properties["weight_kg"], properties["height_cm"]) == (12.5, 53.5)

@@ -14,7 +14,7 @@ import pytest
 
 from scrapers.animalrescuebosnia.animalrescuebosnia_scraper import AnimalRescueBosniaScraper
 from scrapers.contract import missing_required, unknown_keys
-from scrapers.daisy_family_rescue.dog_detail_scraper import DaisyFamilyRescueDogDetailScraper
+from scrapers.daisy_family_rescue.dogs_scraper import DaisyFamilyRescueScraper
 from scrapers.dogstrust.dogstrust_scraper import DogsTrustScraper
 from scrapers.hunderettung_europa.dogs_scraper import HunderettungEuropaScraper
 from scrapers.manytearsrescue.manytearsrescue_scraper import ManyTearsRescueScraper
@@ -25,7 +25,6 @@ from scrapers.santerpawsbulgarianrescue.santerpawsbulgarianrescue_scraper import
 from scrapers.theunderdog.theunderdog_scraper import TheUnderdogScraper
 from scrapers.tierschutzverein_europa.dogs_scraper import TierschutzvereinEuropaScraper
 from scrapers.woof_project.dogs_scraper import WoofProjectScraper
-from tests.fixtures.playwright_fakes import fake_page, fake_playwright_service
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 PLACEHOLDERS = {"Unknown", "unknown", "No description available"}
@@ -35,7 +34,7 @@ def _page(name: str) -> str:
     return (FIXTURES / "galleries" / f"{name}.html").read_text()
 
 
-def _over_http(scraper, module: str, fixture: str, method: str, url: str) -> dict:
+def _over_http(scraper, module: str, fixture: str, method: str, url: str | dict) -> dict:
     html = _page(fixture)
     response = Mock(text=html, content=html.encode(), status_code=200, raise_for_status=lambda: None)
     with patch(f"{module}.requests.get", return_value=response):
@@ -89,11 +88,8 @@ def misis():
 
 
 def daisy():
-    url = "https://daisyfamilyrescue.de/hund-massimo/"
-    service = fake_playwright_service(fake_page(_page("daisy_massimo")))
-    with patch("scrapers.daisy_family_rescue.dog_detail_scraper.get_playwright_service", return_value=service):
-        details = asyncio.run(DaisyFamilyRescueDogDetailScraper().async_extract_dog_details(url))
-    return _listed(url, "hund-massimo", "Massimo", details)
+    listed = {"external_id": "hund-massimo", "name": "Massimo", "adoption_url": "https://daisyfamilyrescue.de/hund-massimo/", "card": "Massimo 05/2020 • 65 cm • 25 kg"}
+    return _over_http(DaisyFamilyRescueScraper(), "scrapers.daisy_family_rescue.dogs_scraper", "daisy_massimo", "_fetch_dog", listed)
 
 
 def pets_in_turkey():
@@ -170,12 +166,3 @@ class TestScrapedDogContract:
 def test_age_stated_at_is_a_key_the_save_reads():
     """utils/birth_dates anchors the age at it (#561); it is not lost."""
     assert unknown_keys({"name": "Freya", "age_stated_at": "2026-05-01"}) == set()
-
-
-@pytest.mark.unit
-def test_daisy_keeps_its_page_properties_beside_the_steckbrief(stub_clock):
-    """The Steckbrief's properties are merged in, not swapped for the page's (#568)."""
-    properties = daisy()["properties"]
-
-    assert properties["language"] == "de"
-    assert "weight_kg" in properties

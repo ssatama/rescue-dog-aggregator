@@ -403,7 +403,7 @@ The validator also sets `properties.display_location`, one readable place
 ("Snetterton, Norfolk", "Baeza, Spain"), from whatever the rescue stores:
 Dogs Trust and Woof Project `location`, Tierschutzverein `Aufenthaltsort`
 (postcodes, and partner shelters mapped to their towns in `SHELTER_PLACES`),
-Daisy Family and REAN `current_location(_translated)`, Hunderettung Europa
+Daisy Family and REAN `current_location`, Hunderettung Europa
 `location` ("Romania", or the foster home's town). A value that can't be
 read as a place is left out. The dog page shows it, falling back to the
 rescue's own town. MISIs, Many Tears, Santer Paws, Animal Rescue Bosnia and
@@ -552,7 +552,7 @@ def update_stale_data_detection(self) -> None:
 | `rean`                      | Romania/UK | HTTP       | Two static pages, no dog pages  |
 | `woof_project`              | Cyprus     | HTTP       | One static listing page         |
 | `misis_rescue`              | Montenegro | Playwright | Pagination, scrolling           |
-| `daisy_family_rescue`       | Greece     | Playwright | Two-phase scraping              |
+| `daisy_family_rescue`       | Germany    | HTTP       | Listing, then a page per dog    |
 | `tierschutzverein_europa`   | Germany    | HTTP       | Translation layer               |
 | `theunderdog`               | Malta      | HTTP       | Standard WordPress              |
 | `pets_in_turkey`            | Turkey     | HTTP       | Standard HTML                   |
@@ -741,18 +741,24 @@ static Astro HTML (rebuilt December 2026, #807).
 
 ### 6. Daisy Family Rescue (`scrapers/daisy_family_rescue/`)
 
-**Organization:** Greek rescue with two-phase scraping.
+**Organization:** German rescue with dogs in North Macedonia and in German foster homes.
 
 **Files:**
 
-- `dogs_scraper.py` - Listing page scraper (Playwright)
-- `dog_detail_scraper.py` - Detail page scraper (Playwright)
+- `dogs_scraper.py` - Listing page, then a page per dog, both plain HTTP (#863)
 
 **Key Features:**
 
-- Separated listing and detail scrapers
-- Full Playwright for both phases
-- Greek text handling
+- The listing is one page. A card belongs to the last heading before it, and
+  only the "reserviert" section is left out, because the rescue rewords the
+  others. No dog links at all raises `ListingIncompleteError`.
+- Each Steckbrief line ("Alter: 01/2026") is its own text widget. The story is
+  the longer widgets, without the site's footer.
+- Story, traits and compatibility stay in German; the profile prompt reads
+  them. The breed goes to the registry as written, except that a "Schäferhund"
+  that isn't "Deutscher" becomes "Shepherd" (#571).
+- A birth date that is a typo on the dog's page ("01/2027", "07/20218") is
+  taken from its card on the listing.
 
 ---
 

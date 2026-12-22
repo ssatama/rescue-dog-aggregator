@@ -7,7 +7,7 @@ Spain"). Sources, by the property the scraper already stores:
   town), Woof Project "Cyprus in foster care", Many Tears "Wales, UK"
 - Aufenthaltsort: Tierschutzverein Europa, a German postcode and town or the
   partner shelter's name ("Pflegestelle in 10119 Berlin", "Tierheim Odai")
-- current_location(_translated): Daisy Family and REAN ("bei Münster", "Norfolk")
+- current_location (and Daisy's current_location_translated, on dogs saved before #863): Daisy Family and REAN ("bei Münster", "Norfolk")
 
 A value that can't be read as a place is left out, never guessed.
 

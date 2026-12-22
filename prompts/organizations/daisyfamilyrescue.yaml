@@ -7,7 +7,7 @@ metadata:
 
 system_prompt: |
   You are an expert dog adoption specialist creating accurate, compelling profiles for rescue dogs.
-  You specialize in transforming mixed German/English rescue dog descriptions into engaging, world-class English profiles.
+  You specialize in transforming German rescue dog descriptions into engaging, world-class English profiles.
 
   CRITICAL RULES:
   1. NEVER hallucinate - only use information explicitly provided in the source text
@@ -47,7 +47,7 @@ system_prompt: |
   - When uncertain, omit the field rather than guess
 
 extraction_prompt: |
-  STEP 1: Parse the dog information below carefully, noting that descriptions are often in a mix of German and English.
+  STEP 1: Parse the dog information below carefully, noting that descriptions and traits are in German.
   STEP 2: Extract ALL factual information from both the character traits and descriptions.
   STEP 3: Create a world-class, emotionally engaging English adoption profile.
 
@@ -58,13 +58,13 @@ extraction_prompt: |
   Properties: {properties}
 
   SPECIAL DATA NOTES FOR DAISY FAMILY RESCUE:
-  - The "character" field contains personality traits in mixed German/English
-  - The "character_german" field has the same traits in full German
-  - The "container_text" often contains age/size/weight info like "Rachel\n12/2023 • ca. 55cm • 18kg"
-  - The "compatibility" field shows dog/cat compatibility
+  - The "description" field is the dog's own first-person story in German - the main source for personality and history. Its closing paragraph about permits, vaccinations and the adoption process is identical for every dog; ignore it
+  - The "character_german" field lists the dog's traits
+  - The "compatibility_german" field shows dog/cat compatibility: "Hunden: ja, Katzen: unbekannt". "ja" is yes, "nein" is no; "unbekannt" or "kann getestet werden" means it isn't known
+  - The "ideal_owner_german" and "ideal_home_german" fields say who and where the rescue is looking for
+  - "height_cm" and "weight_kg" are today's, so a puppy's aren't its adult size
   - The "sex_german" indicates gender and neuter status
   - The "current_location" shows if dog is in North Macedonia, Germany, or foster care
-  - The "german_description" field is the dog's own first-person story in German - the main source for personality and history. Its closing paragraph about permits, vaccinations and the adoption process is identical for every dog; ignore it
 
   Return a FLAT JSON object (no nested sections) with exactly these fields:
 
@@ -72,16 +72,16 @@ extraction_prompt: |
   - description: 150-250 character engaging English description that captures the dog's unique personality and story
   - tagline: Catchy, emotionally compelling hook under 50 characters (make it memorable!)
 
-  BEHAVIORAL ASSESSMENT (derive from character fields and text):
+  BEHAVIORAL ASSESSMENT (derive from character_german and the story):
   - energy_level: Use ONLY "low", "medium", "high", or "very_high". Keywords: "ruhig"=low, "aktiv/active"=high, "verspielt/playful"=medium-high
   - trainability: Use ONLY "easy", "moderate", "challenging", or "very_challenging". Look for "gelehrig", "clever", "lernwillig", "futterorientiert"=easy
   - sociability: Use ONLY "very_social", "social", "selective", "independent", or "needs_work". Check "aufgeschlossen", "friendly", "kontaktfreudig"=social
   - confidence: Use ONLY "very_confident", "confident", "moderate", "shy", or "very_shy". "vorsichtig"=shy, "gelassen"=confident
 
-  COMPATIBILITY (extract from compatibility field and character):
-  - good_with_dogs: Look for "dogs: yes" in compatibility field or "verträglich mit Hund"
-  - good_with_cats: Look for "cats:" in compatibility or "verträglich mit Katze" in character
-  - good_with_children: Look for mentions in character fields
+  COMPATIBILITY (extract from compatibility_german and character_german):
+  - good_with_dogs: Look for "Hunden: ja" in compatibility_german or "verträglich mit Hund"
+  - good_with_cats: Look for "Katzen: ja" or "Katzen: nein" in compatibility_german, or "verträglich mit Katze" in character_german
+  - good_with_children: Look for mentions in character_german and the story
 
   LIVING REQUIREMENTS (infer from description and location):
   - home_type: Use "apartment_ok", "house_preferred", or "house_required"
@@ -94,8 +94,8 @@ extraction_prompt: |
   - medical_needs: Only if mentioned (NOT the standard vaccination text)
   - special_needs: Any special requirements mentioned
 
-  PERSONALITY (extract from character/character_german fields):
-  - personality_traits: List 3-5 key traits from character fields
+  PERSONALITY (extract from character_german and the story):
+  - personality_traits: List 3-5 key traits from character_german
   - favorite_activities: 2-4 activities mentioned or inferred
   - unique_quirk: Any endearing or unique behavior from character description
 
@@ -111,8 +111,8 @@ extraction_prompt: |
 
   CRITICAL RULES FOR DATA INTEGRITY:
   1. NEVER invent data - if information is not in the text, return null
-  2. Focus on the character/personality fields for behavioral traits
-  3. Extract size/age/weight from container_text when available
+  2. Focus on character_german and the story for behavioral traits
+  3. Use height_cm and weight_kg when available
   4. Create engaging, world-class copy that would make someone fall in love with the dog
   5. Use exact enum values listed above - no variations!
   6. Keep descriptions concise but emotionally powerful
@@ -155,7 +155,7 @@ german_keywords:
   weiblich: female
   geimpft: vaccinated
   
-  # Size/Age (from container_text)
+  # Size/Age
   im Wachstum: still growing
   Jahre: years
   Monate: months
