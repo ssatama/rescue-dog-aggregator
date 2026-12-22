@@ -16,13 +16,13 @@ USER_AGENT = "Mozilla/5.0 (compatible; RescueDogAggregator/1.0)"
 
 # "louis- 4 years old - in Romania", "Daphne 3/4 year old - in Romania", "Danny -1 year old - Newmarket"
 _TITLE_AGE = re.compile(
-    r"\b(?:\d+(?:\s*[.,/-]\s*\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+    r"(?:(?<![\d.,/])\d+(?:\s*[.,/–-]\s*\d+)?|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve))"
     r"\s*\+?\s*(?:weeks?|wks?|months?|mths?|years?|yrs?)\b(?:\s+old\b)?",
     re.IGNORECASE,
 )
-_TITLE_PART = re.compile(r"\s+[-–]\s*|\s*[-–]\s+|[()]")
+_TITLE_PART = re.compile(r"\s+[-–—]\s*|\s*[-–—]\s+|[()]")
 _TITLE_STATUS = re.compile(r"\b(?:reserved|on hold)\b", re.IGNORECASE)
-_BEFORE_AGE = re.compile(r"(?:\s+(?:is|now|aged?|around|about|approx\w*|nearly|almost|over)\b\.?)+$", re.IGNORECASE)
+_BEFORE_AGE = re.compile(r"(?:\s+(?:is|now|aged?|around|about|approx\w*|nearly|almost|just|under|over)\b\.?)+$", re.IGNORECASE)
 _STORY_AGE = re.compile(r"\d+(?:\.\d+)?\s+(?:months?|years?)\s+old\b", re.IGNORECASE)
 # How to apply follows the story; one page splits the first word: "p lease message us"
 _STORY_END = re.compile(r"p\s*lease\s+message\s+us|current\s+pets,", re.IGNORECASE)
@@ -77,15 +77,15 @@ def split_title(title: str) -> tuple[str, str | None, str | None]:
     The titles are typed by hand and the name is the dog's id, so notes around
     it are left out: "Lindsey - RESERVED - 5 yrs old" is still Lindsey.
     """
-    title = _TITLE_STATUS.sub("", title).strip(" -–")
+    title = _TITLE_STATUS.sub("", title).strip(" -–—")
     if age := _TITLE_AGE.search(title):
         before, after = title[: age.start()], title[age.end() :]
     else:
         before, _, after = title.partition(" - ")
-    names = [part.strip(" -–") for part in _TITLE_PART.split(before.replace(",", " - ").replace(":", " - "))]
+    names = [part.strip(" -–—") for part in _TITLE_PART.split(before.replace(",", " - ").replace(":", " - "))]
     name = _BEFORE_AGE.sub("", next(filter(None, names), ""))
     # Not a stray rest of the age: "(1 year) 6 months - Norfolk"
-    places = [re.sub(r"^in\s+", "", part.strip(" -–"), flags=re.IGNORECASE) for part in _TITLE_PART.split(after) if not re.search(r"\d", part)]
+    places = [re.sub(r"^in\s+", "", part.strip(" -–—"), flags=re.IGNORECASE) for part in _TITLE_PART.split(after) if not re.search(r"\d", part)]
     return name.title() if name.islower() or name.isupper() else name, age.group(0) if age else None, next(filter(None, places), None)
 
 
@@ -93,7 +93,7 @@ def age_text(stated: str | None) -> str | None:
     """ "4.5 years", "5 months": the wording stored so far, because a changed text restarts the dog's age (#561)."""
     if not stated:
         return None
-    stated = re.sub(r"(\d)\s*,\s*(\d)", r"\1.\2", stated)
+    stated = re.sub(r"(\d)\s*,\s*(\d)", r"\1.\2", stated).replace("–", "-")
     stated = re.sub(r"\s*\+?\s*\b(?:yrs?|years?)\b", " years", re.sub(r"\bmths?\b", "months", stated))
     years = extract_age_from_text(stated)
     if not years:
