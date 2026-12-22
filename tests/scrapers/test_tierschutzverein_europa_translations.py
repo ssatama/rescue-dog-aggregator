@@ -211,6 +211,7 @@ class TestNameNormalization:
             ("Bad Gyal", "Bad Gyal"),
             ("SNOW WHITE", "Snow White"),
             ("Jay-Jay Lovely", "Jay-Jay Lovely"),
+            ("Max - moritz", "Max - Moritz"),
             ("Max und Moritz", "Max und Moritz"),
             ("Becky - Vermittlungshilfe", "Becky"),
             ("Lanfear / Lanfi", "Lanfear / Lanfi"),

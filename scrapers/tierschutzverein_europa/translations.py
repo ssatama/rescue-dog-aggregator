@@ -277,8 +277,7 @@ def normalize_name(name: str | None) -> str | None:
 
     # Handle hyphenated names
     if "-" in name:
-        parts = name.split("-")
-        return "-".join(_capitalize_words(part) for part in parts)
+        return "".join(part if "-" in part else _capitalize_words(part) for part in re.split(r"(\s*-\s*)", name))
 
     # Handle apostrophes (like Mo'nique)
     if "'" in name:

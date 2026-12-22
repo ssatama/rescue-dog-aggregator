@@ -35,7 +35,9 @@ class TestUnifiedStandardizer:
             ("Under 6 months", ("Puppy", 0, 6)),
             ("5 days old", ("Puppy", 0, 2)),
             ("1 day", ("Puppy", 0, 2)),
+            ("10-14 days old", ("Puppy", 0, 2)),
             ("2 months and 5 days", ("Puppy", 2, 4)),
+            ("Adult, available in 10 days", ("Adult", 36, 96)),
         ],
     )
     def test_ages_below_a_limit_and_in_days(self, text, expected):

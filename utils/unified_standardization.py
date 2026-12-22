@@ -343,8 +343,8 @@ class UnifiedStandardizer:
             months = int(weeks / 4.3)  # Approximate conversion
             return "Puppy", months, min(months + 2, 12)
 
-        # Check for days pattern (e.g., "5 days old"), which "old" below would make a Senior
-        days_match = re.search(r"(?<!-)\b(\d+)\s*days?\b", age_text)
+        # An age in days ("5 days old"), which "old" below would make a Senior; not "5 days in foster"
+        days_match = re.fullmatch(r"\s*(?:\d+\s*(?:-|–|to)\s*)?(\d+)\s*days?(?:\s+old)?\s*\.?\s*", age_text)
         if days_match:
             months = int(int(days_match.group(1)) / 30.4)
             return "Puppy" if months < 12 else "Young", months, months + 2

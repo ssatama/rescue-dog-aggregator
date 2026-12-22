@@ -10,6 +10,7 @@ import requests
 from bs4 import BeautifulSoup, Tag
 
 from scrapers.base_scraper import BaseScraper, ListingIncompleteError
+from utils.dog_size import size_from_weight_kg
 from utils.shared_extraction_patterns import extract_age_from_text, extract_weight_from_text
 
 USER_AGENT = "Mozilla/5.0 (compatible; RescueDogAggregator/1.0)"
@@ -142,12 +143,6 @@ def size_from_story(story: str) -> str | None:
                 return size
             sizes.append(size)
     return sizes[0] if sizes else None
-
-
-def size_from_weight(weight_kg: float) -> str:
-    if weight_kg < 15:
-        return "Small"
-    return "Medium" if weight_kg < 30 else "Large"
 
 
 def medical_status(story: str) -> str | None:
@@ -323,7 +318,7 @@ class REANScraper(BaseScraper):
             "age_stated_at": updated_on(story),
             "breed": None,
             "sex": sex,
-            "size": size_from_story(story) or (size_from_weight(weight_kg) if weight_kg else None),
+            "size": size_from_story(story) or (size_from_weight_kg(weight_kg) if weight_kg else None),
             "properties": properties,
         }
         if photo:

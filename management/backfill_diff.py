@@ -27,6 +27,7 @@ COLUMNS = (
     "age_max_months",
     "sex",
     "status",
+    "adoption_url",
     "size",
     "standardized_size",
     "breed_type",
