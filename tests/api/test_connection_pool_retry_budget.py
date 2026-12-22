@@ -16,8 +16,10 @@ from psycopg2 import pool as psycopg2_pool
 from api.database.connection_pool import (
     POOL_ACQUIRE_RETRIES,
     POOL_ACQUIRE_RETRY_DELAY,
+    POOL_CONNECT_ATTEMPTS,
     POOL_CONNECT_TIMEOUT,
-    POOL_STALE_CONNECTION_RETRIES,
+    POOL_SIZE,
+    STATEMENT_TIMEOUT_MS,
     ConnectionPool,
     DatabaseUnreachableError,
     PoolExhaustedError,
@@ -73,7 +75,14 @@ class TestStaleConnectionsDoNotSpendTheExhaustionBudget:
             connection_pool._acquire_connection_with_retry()
 
         assert "stale" in str(exc_info.value)
-        assert connection_pool._pool.getconn.call_count == POOL_STALE_CONNECTION_RETRIES
+        assert connection_pool._pool.getconn.call_count == POOL_SIZE + 1
+
+    def test_a_postgres_restart_costs_no_request(self, stub_clock):
+        """Every pooled connection is dead and the first new one is dropped too (#854)."""
+        healthy = healthy_connection()
+        connection_pool = make_pool([*[stale_connection() for _ in range(POOL_SIZE)], CONNECT_FAILED, healthy])
+
+        assert connection_pool._acquire_connection_with_retry() is healthy
 
 
 @pytest.mark.unit
@@ -133,7 +142,7 @@ class TestAFailedConnectIsRetried:
             connection_pool._acquire_connection_with_retry()
 
         assert exc_info.value.__cause__ is CONNECT_FAILED
-        assert connection_pool._pool.getconn.call_count == POOL_STALE_CONNECTION_RETRIES
+        assert connection_pool._pool.getconn.call_count == POOL_CONNECT_ATTEMPTS
 
     def test_a_permanent_connect_error_is_not_retried(self, stub_clock):
         bad_password = psycopg2.OperationalError('connection to server failed: FATAL:  password authentication failed for user "api"')
@@ -156,3 +165,4 @@ def test_a_new_connection_gives_up_after_the_connect_timeout():
         connection_pool._create_pool()
 
     assert threaded_pool.call_args.kwargs["connect_timeout"] == POOL_CONNECT_TIMEOUT
+    assert threaded_pool.call_args.kwargs["options"] == f"-c statement_timeout={STATEMENT_TIMEOUT_MS}"

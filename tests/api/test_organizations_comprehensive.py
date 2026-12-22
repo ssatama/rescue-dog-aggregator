@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 import psycopg2
 import pytest
 
-from api.dependencies import get_db_cursor
+from api.dependencies import get_pooled_db_cursor
 from api.main import app
 
 
@@ -48,7 +48,7 @@ class TestOrganizationsJSONParsing:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_invalid_social_media
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_invalid_social_media
 
             try:
                 response = client.get("/api/organizations/")
@@ -91,7 +91,7 @@ class TestOrganizationsJSONParsing:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_invalid_ships_to
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_invalid_ships_to
 
             try:
                 response = client.get("/api/organizations/")
@@ -134,7 +134,7 @@ class TestOrganizationsJSONParsing:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_invalid_service_regions
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_invalid_service_regions
 
             try:
                 response = client.get("/api/organizations/")
@@ -177,7 +177,7 @@ class TestOrganizationsJSONParsing:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_valid_json
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_valid_json
 
             try:
                 response = client.get("/api/organizations/")
@@ -209,7 +209,7 @@ class TestOrganizationsDatabaseErrors:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_query_error
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_query_error
 
             try:
                 response = client.get("/api/organizations/")
@@ -228,7 +228,7 @@ class TestOrganizationsDatabaseErrors:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_query_error
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_query_error
 
             try:
                 response = client.get("/api/organizations/1")
@@ -247,7 +247,7 @@ class TestOrganizationsDatabaseErrors:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_query_error
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_query_error
 
             try:
                 response = client.get("/api/organizations/1/recent-dogs")
@@ -266,7 +266,7 @@ class TestOrganizationsDatabaseErrors:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_query_error
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_query_error
 
             try:
                 response = client.get("/api/organizations/1/statistics")
@@ -311,7 +311,7 @@ class TestOrganizationRecentDogsEndpoint:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_recent_dogs
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_recent_dogs
 
             try:
                 response = client.get("/api/organizations/1/recent-dogs")
@@ -348,7 +348,7 @@ class TestOrganizationRecentDogsEndpoint:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_recent_dogs_limit
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_recent_dogs_limit
 
             try:
                 response = client.get("/api/organizations/1/recent-dogs?limit=1")
@@ -369,7 +369,7 @@ class TestOrganizationRecentDogsEndpoint:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_no_recent_dogs
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_no_recent_dogs
 
             try:
                 response = client.get("/api/organizations/1/recent-dogs")
@@ -421,7 +421,7 @@ class TestOrganizationStatisticsEndpoint:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_statistics
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_statistics
 
             try:
                 response = client.get("/api/organizations/1/statistics")
@@ -453,7 +453,7 @@ class TestOrganizationStatisticsEndpoint:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_no_statistics
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_no_statistics
 
             try:
                 response = client.get("/api/organizations/1/statistics")
@@ -479,7 +479,7 @@ class TestOrganizationStatisticsEndpoint:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_no_org
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_no_org
 
             try:
                 response = client.get("/api/organizations/999999/statistics")
@@ -528,7 +528,7 @@ class TestOrganizationDetailEdgeCases:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_detail_json
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_detail_json
 
             try:
                 response = client.get("/api/organizations/1")
@@ -573,7 +573,7 @@ class TestOrganizationDetailEdgeCases:
             yield mock_cursor
 
         with patch.object(app, "dependency_overrides", {}):
-            app.dependency_overrides[get_db_cursor] = mock_db_cursor_mixed_json
+            app.dependency_overrides[get_pooled_db_cursor] = mock_db_cursor_mixed_json
 
             try:
                 response = client.get("/api/organizations/1")

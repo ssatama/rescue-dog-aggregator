@@ -11,18 +11,18 @@ from api.database import initialize_pool
 from api.database.connection_pool import POOL_SIZE, ConnectionPool
 from api.dependencies import POOLED_CURSOR, get_pooled_db_cursor
 from api.main import app
-from api.routes import animals, enhanced_animals, search, swipe
+from api.routes import animals, enhanced_animals, monitoring, organizations, search, swipe
 
 
 def _pooled_routes() -> list[APIRoute]:
-    routes = [r for module in (animals, enhanced_animals, search, swipe) for r in module.router.routes if isinstance(r, APIRoute)]
+    routes = [r for module in (app, animals.router, enhanced_animals.router, monitoring.router, organizations.router, search.router, swipe.router) for r in module.routes if isinstance(r, APIRoute)]
     return [r for r in routes if any(d.call is get_pooled_db_cursor for d in r.dependant.dependencies)]
 
 
 @pytest.mark.unit
 def test_every_pooled_route_shares_the_limit_and_leaves_the_event_loop_free():
     routes = _pooled_routes()
-    assert len(routes) > 15
+    assert len(routes) > 25
 
     for route in routes:
         # psycopg2 blocks, so an `async def` route would stop every other request

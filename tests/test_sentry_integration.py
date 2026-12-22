@@ -45,6 +45,7 @@ class TestSentryConfiguration:
 
                 assert call_kwargs["environment"] == "production"
                 assert call_kwargs["send_default_pii"] is False
+                assert call_kwargs["include_local_variables"] is False
 
     def test_sentry_sampling_rates_for_low_traffic(self) -> None:
         from api.monitoring import init_sentry

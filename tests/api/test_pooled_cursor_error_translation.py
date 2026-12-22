@@ -150,3 +150,24 @@ class TestPoolErrorsAreStillTranslated:
 
         assert exc_info.value.status_code == 500
         assert exc_info.value.detail["code"] == "UNKNOWN_ERROR"
+        assert "socket gone" not in str(exc_info.value.detail)
+
+    def test_one_pool_failure_is_one_sentry_event(self, caplog, monkeypatch):
+        """Sentry turns every ERROR log line into an event, and reports the 503 itself (#854)."""
+        from psycopg2.pool import PoolError
+
+        from api.database import get_connection_pool
+        from api.database.connection_pool import ConnectionPool
+
+        pool = get_connection_pool()
+        full = MagicMock()
+        full.getconn.side_effect = PoolError("connection pool exhausted")
+        monkeypatch.setattr(pool, "_pool", full, raising=False)
+        monkeypatch.setattr(ConnectionPool, "_initialized", True)
+
+        with caplog.at_level("WARNING"), pytest.raises(HTTPException) as exc_info:
+            next(get_pooled_db_cursor())
+
+        assert exc_info.value.status_code == 503
+        assert isinstance(exc_info.value.__cause__, PoolExhaustedError)
+        assert [r for r in caplog.records if r.levelname == "ERROR"] == []

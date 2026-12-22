@@ -96,6 +96,7 @@ def init_sentry(app_environment: str) -> None:
         traces_sample_rate=0.1,  # 10% sampling to reduce span volume
         attach_stacktrace=True,
         send_default_pii=False,
+        include_local_variables=False,  # local variables can hold connection strings
         before_send=scrub_sensitive_data,
         before_send_transaction=filter_transactions,
         release=os.getenv("SENTRY_RELEASE", "unknown"),
