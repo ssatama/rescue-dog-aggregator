@@ -3,10 +3,10 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import sentry_sdk
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query
 from psycopg2.extras import RealDictCursor
 
-from api.dependencies import get_pooled_db_cursor
+from api.dependencies import POOLED_CURSOR
 from api.exceptions import handle_database_error
 from api.monitoring import track_slow_query
 from api.services.animal_service import age_category_condition
@@ -106,7 +106,7 @@ def apply_filters_to_query(query_parts, params, filter_country, size, age, exclu
 
 
 @router.get("/swipe")
-async def get_swipe_stack(
+def get_swipe_stack(
     country: str | None = Query(
         None,
         description="Filter by country code (e.g., 'GB', 'US') - DEPRECATED, use adoptable_to_country",
@@ -126,7 +126,7 @@ async def get_swipe_stack(
     limit: int = Query(20, ge=1, le=50, description="Number of dogs to return (default: 20, max: 50)"),
     offset: int = Query(0, ge=0, description="Offset for pagination"),
     randomize: bool = Query(False, description="Randomize the order of dogs returned"),
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ) -> dict[str, Any]:
     """
     Get a stack of dogs for the swipe feature.
@@ -408,8 +408,8 @@ async def get_swipe_stack(
 
 
 @router.get("/available-countries")
-async def get_available_countries(
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+def get_available_countries(
+    cursor: RealDictCursor = POOLED_CURSOR,
 ) -> list[dict[str, Any]]:
     """
     Get list of all countries that dogs can be adopted to, with dog counts.

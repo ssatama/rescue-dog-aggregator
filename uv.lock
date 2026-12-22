@@ -2161,7 +2161,7 @@ requires-dist = [
     { name = "boto3", specifier = ">=1.43.71" },
     { name = "cachetools", specifier = ">=7.1.7" },
     { name = "click", specifier = ">=8.4.2" },
-    { name = "fastapi", specifier = ">=0.141.1" },
+    { name = "fastapi", specifier = ">=0.168.1" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "langdetect", specifier = "==1.0.9" },

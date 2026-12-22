@@ -16,10 +16,10 @@ Following CLAUDE.md principles:
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from psycopg2.extras import RealDictCursor
 
-from api.dependencies import get_pooled_db_cursor
+from api.dependencies import POOLED_CURSOR
 from api.exceptions import InvalidInputError, NotFoundError, handle_database_error
 from api.models.enhanced_animal import (
     AttributesRequest,
@@ -40,7 +40,7 @@ router = APIRouter(tags=["enhanced"])
     summary="Get enhanced data for single animal",
     description="Returns full LLM-generated enhanced data including description, tagline, and attributes",
 )
-async def get_enhanced_animal(animal_id: int, cursor: RealDictCursor = Depends(get_pooled_db_cursor)) -> EnhancedAnimalResponse:
+def get_enhanced_animal(animal_id: int, cursor: RealDictCursor = POOLED_CURSOR) -> EnhancedAnimalResponse:
     """
     Get enhanced data for a single animal.
 
@@ -72,9 +72,9 @@ async def get_enhanced_animal(animal_id: int, cursor: RealDictCursor = Depends(g
     summary="Get detail page content (optimized)",
     description="Ultra-fast endpoint for fetching description + tagline for detail pages",
 )
-async def get_detail_content(
+def get_detail_content(
     animal_ids: list[int] = Query(..., min_length=1, max_length=100),
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ) -> list[DetailContentResponse]:
     """
     Optimized endpoint for dog detail pages.
@@ -108,7 +108,7 @@ async def get_detail_content(
     summary="Bulk fetch enhanced data",
     description="Retrieve enhanced data for multiple animals (max 100)",
 )
-async def get_bulk_enhanced(request: BulkEnhancedRequest, cursor: RealDictCursor = Depends(get_pooled_db_cursor)) -> list[EnhancedAnimalResponse]:
+def get_bulk_enhanced(request: BulkEnhancedRequest, cursor: RealDictCursor = POOLED_CURSOR) -> list[EnhancedAnimalResponse]:
     """
     Bulk retrieval of enhanced animal data.
 
@@ -137,7 +137,7 @@ async def get_bulk_enhanced(request: BulkEnhancedRequest, cursor: RealDictCursor
     summary="Get specific attributes",
     description="Fetch only specific enhanced attributes for filtering",
 )
-async def get_attributes(request: AttributesRequest, cursor: RealDictCursor = Depends(get_pooled_db_cursor)) -> AttributesResponse:
+def get_attributes(request: AttributesRequest, cursor: RealDictCursor = POOLED_CURSOR) -> AttributesResponse:
     """
     Fetch specific attributes for one or more animals.
 
@@ -168,9 +168,9 @@ async def get_attributes(request: AttributesRequest, cursor: RealDictCursor = De
     summary="Get enhanced data statistics",
     description="Statistics about LLM data coverage and quality",
 )
-async def get_enhanced_stats(
+def get_enhanced_stats(
     organization_id: int | None = Query(None, ge=1),
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ) -> dict[str, Any]:
     """
     Get statistics about enhanced data coverage.
@@ -234,8 +234,8 @@ async def get_enhanced_stats(
     summary="Get service metrics",
     description="Get comprehensive metrics for monitoring and observability",
 )
-async def get_enhanced_metrics(
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+def get_enhanced_metrics(
+    cursor: RealDictCursor = POOLED_CURSOR,
 ) -> dict[str, Any]:
     """
     Get comprehensive metrics for the enhanced animals service.

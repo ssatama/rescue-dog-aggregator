@@ -97,6 +97,13 @@ Runs tab does. Repo docs once claimed "Tue/Thu/Sat 6am" and caused a false
 15:00 UTC), and never while one is running: a merge redeploys the cron
 service.
 
+**Requests queue for one of 5 database connections** (#850). Routes take their
+cursor with `POOLED_CURSOR` and are plain `def`. Until December 2026 they were
+`async def` around blocking queries, so queries ran one at a time while each
+waiting request held a connection, and about 50 at once emptied the pool
+(503 `POOL_EXHAUSTED`). A bigger pool doesn't help: in a load test 5
+connections beat 10 and 20. `DB_POOL_SIZE` changes it.
+
 **The API's DB pool retries a dropped new connection** (#624). A handshake
 the server drops ("server closed the connection unexpectedly") on
 `postgres.railway.internal` shows up a few times a week without a Postgres

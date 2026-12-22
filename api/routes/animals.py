@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 from psycopg2.extras import RealDictCursor
 from pydantic import ValidationError
 
-from api.dependencies import get_pooled_db_cursor
+from api.dependencies import POOLED_CURSOR
 from api.exceptions import APIException, InvalidInputError, handle_database_error, handle_validation_error
 from api.models.dog import Animal
 from api.models.requests import AnimalFilterCountRequest, AnimalFilterRequest
@@ -23,9 +23,9 @@ router = APIRouter(tags=["animals"])
 
 
 @router.get("/", response_model=list[Animal])
-async def get_animals(
+def get_animals(
     filters: AnimalFilterRequest = Depends(),
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """Get all animals with filtering, pagination, and location support."""
     try:
@@ -61,9 +61,9 @@ async def get_animals(
 
 # --- Meta Endpoints ---
 @router.get("/meta/breeds", response_model=list[str])
-async def get_distinct_breeds(
+def get_distinct_breeds(
     breed_group: str | None = Query(None),
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """Get distinct standardized breeds, optionally filtered by breed group."""
     try:
@@ -81,8 +81,8 @@ async def get_distinct_breeds(
 
 
 @router.get("/meta/breed_groups", response_model=list[str])
-async def get_distinct_breed_groups(
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+def get_distinct_breed_groups(
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """Get distinct breed groups."""
     try:
@@ -105,8 +105,8 @@ async def get_distinct_breed_groups(
     response_model=list[str],
     summary="Get Distinct Location Countries",
 )
-async def get_distinct_location_countries(
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+def get_distinct_location_countries(
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """The countries the browsable dogs are in (#702)."""
     try:
@@ -144,8 +144,8 @@ async def get_distinct_location_countries(
     response_model=list[str],
     summary="Get Distinct Available-To Countries",
 )
-async def get_distinct_available_countries(
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+def get_distinct_available_countries(
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """Countries active rescues rehome to: their ships_to, the rule the dog
     cards' "Adoptable to you" uses (#539)."""
@@ -182,9 +182,9 @@ async def get_distinct_available_countries(
     response_model=list[str],
     summary="Get Distinct Available-To Regions for a Country",
 )
-async def get_distinct_available_regions(
+def get_distinct_available_regions(
     country: str = Query(..., description="Country to get regions for"),  # Make country required
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """Get a distinct list of regions within a specific country organizations can adopt to."""
     try:
@@ -219,8 +219,8 @@ async def get_distinct_available_regions(
 
 # --- Breed Statistics Endpoint ---
 @router.get("/breeds/stats", response_model=BreedStatsResponse, summary="Get Breed Statistics")
-async def get_breed_stats(
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+def get_breed_stats(
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """
     Get breed statistics including total dogs, unique breeds, breed groups distribution,
@@ -250,8 +250,8 @@ async def get_breed_stats(
 
 # --- Country Statistics Endpoint ---
 @router.get("/stats/by-country", summary="Get Country Statistics")
-async def get_stats_by_country(
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+def get_stats_by_country(
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """
     Get dog counts grouped by the country each dog is in, for country hub pages (#702).
@@ -298,12 +298,12 @@ async def get_stats_by_country(
 
 
 @router.get("/breeds/with-images")
-async def get_breeds_with_images(
+def get_breeds_with_images(
     breed_type: str = Query(None, description="Filter by breed type (mixed, purebred, crossbreed)"),
     breed_group: str = Query(None, description="Filter by breed group"),
     min_count: int = Query(0, ge=0, description="Minimum number of dogs per breed"),
     limit: int = Query(10, ge=1, le=50, description="Maximum number of breeds to return"),
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """
     Get breeds with sample dog images for the breeds overview page.
@@ -331,10 +331,10 @@ async def get_breeds_with_images(
 
 
 @router.get("/breeds/suggestions", response_model=list[str])
-async def get_breed_suggestions(
+def get_breed_suggestions(
     q: str = Query(..., min_length=1, max_length=100, description="Breed query"),
     limit: int = Query(5, ge=1, le=10, description="Maximum number of suggestions"),
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """Get breed suggestions with fuzzy matching support."""
     try:
@@ -397,9 +397,9 @@ async def get_breed_suggestions(
 
 # --- Filter Counts Meta Endpoint ---
 @router.get("/meta/filter_counts", response_model=FilterCountsResponse)
-async def get_filter_counts(
+def get_filter_counts(
     filters: AnimalFilterCountRequest = Depends(),
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """
     Get dynamic counts for each filter option based on current filter context.
@@ -430,8 +430,8 @@ async def get_filter_counts(
 
 # --- Statistics Endpoint ---
 @router.get("/statistics", summary="Get aggregated statistics")
-async def get_statistics(
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+def get_statistics(
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """Get aggregated statistics about available dogs and organizations."""
     try:
@@ -454,11 +454,11 @@ async def get_statistics(
 
 # --- Random Animal Endpoint ---
 @router.get("/random", response_model=list[Animal], summary="Get Random Animals")
-async def get_random_animals(
+def get_random_animals(
     limit: int = Query(3, ge=1, le=10, description="Number of random animals to return"),
     # Removed animal_type query parameter as we always want dogs
     status: str | None = Query("available", description="Animal status"),
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """Get random available dogs for featured section."""
     try:
@@ -493,9 +493,9 @@ async def get_random_animals(
 
 
 @router.get("/batch", response_model=list[Animal], summary="Batch Fetch Animals by IDs")
-async def get_animals_batch(
+def get_animals_batch(
     ids: list[int] = Query(..., min_length=1, max_length=100, description="Animal IDs to fetch (max 100)"),
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """Batch fetch animals by IDs. Used by favorites page to avoid N+1 requests."""
     if any(aid <= 0 for aid in ids):
@@ -519,7 +519,7 @@ async def get_animals_batch(
 
 # --- Single Animal Detail (New Slug-Based Route) ---
 @router.get("/{animal_slug}", response_model=Animal)
-async def get_animal_by_slug(animal_slug: str, cursor: RealDictCursor = Depends(get_pooled_db_cursor)):
+def get_animal_by_slug(animal_slug: str, cursor: RealDictCursor = POOLED_CURSOR):
     """Get a specific animal by slug, with legacy ID redirect support."""
     try:
         animal_service = AnimalService(cursor)
@@ -564,11 +564,11 @@ async def get_animal_by_slug(animal_slug: str, cursor: RealDictCursor = Depends(
 
 
 @router.get("/{animal_slug}/neighbors", response_model=NeighborsResponse)
-async def get_animal_neighbors(
+def get_animal_neighbors(
     animal_slug: str,
     request: Request,
     filters: AnimalFilterRequest = Depends(),
-    cursor: RealDictCursor = Depends(get_pooled_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """Previous and next dog for prev/next on the dog page (#490), in the list's
     order and under the same filters, instead of downloading 300 dogs.
@@ -586,7 +586,7 @@ async def get_animal_neighbors(
 
 # --- Legacy ID Route (Explicit Redirect) ---
 @router.get("/id/{animal_id}", response_model=Animal)
-async def get_animal_by_id_legacy(animal_id: int, cursor: RealDictCursor = Depends(get_pooled_db_cursor)):
+def get_animal_by_id_legacy(animal_id: int, cursor: RealDictCursor = POOLED_CURSOR):
     """Legacy endpoint - redirects to slug URL."""
     try:
         animal_service = AnimalService(cursor)
