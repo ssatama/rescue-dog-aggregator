@@ -6,7 +6,9 @@ Response models for API endpoints.
 This module contains Pydantic models for API response structures.
 """
 
-from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 
 class FilterOption(BaseModel):
@@ -179,6 +181,20 @@ class BreedStatsResponse(BaseModel):
     other_breeds: list[OtherBreed] = Field(default_factory=list, description="Breeds below the threshold, which have no page (mixes excluded)")
     purebred_count: int = Field(default=0, description="Number of purebred dogs", ge=0)
     crossbreed_count: int = Field(default=0, description="Number of crossbreed dogs", ge=0)
+
+
+class SitemapDog(BaseModel):
+    """A dog as the website's sitemaps need it."""
+
+    id: int
+    slug: str
+    name: str
+    breed: str | None = None
+    primary_image_url: HttpUrl | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    profile_description: str | None = Field(None, description="The AI-written story")
+    description: str | None = Field(None, description="The rescue's own text, only when there is no AI-written story")
 
 
 class DogNeighbor(BaseModel):

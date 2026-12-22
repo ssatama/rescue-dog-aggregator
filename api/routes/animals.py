@@ -11,7 +11,7 @@ from api.dependencies import POOLED_CURSOR
 from api.exceptions import APIException, InvalidInputError, handle_database_error, handle_validation_error
 from api.models.dog import Animal
 from api.models.requests import AnimalFilterCountRequest, AnimalFilterRequest
-from api.models.responses import BreedStatsResponse, FilterCountsResponse, NeighborsResponse
+from api.models.responses import BreedStatsResponse, FilterCountsResponse, NeighborsResponse, SitemapDog
 from api.services import AnimalService
 from api.services.animal_service import list_images_sql
 from api.utils.availability import publicly_available
@@ -30,10 +30,6 @@ def get_animals(
     """Get all animals with filtering, pagination, and location support."""
     try:
         animal_service = AnimalService(cursor)
-
-        # Use specialized sitemap filtering when requested for SEO optimization
-        if filters.sitemap_quality_filter:
-            return animal_service.get_animals_for_sitemap(filters)
 
         return animal_service.get_animals(filters)
 
@@ -57,6 +53,15 @@ def get_animals(
                 detail="Internal server error in get_animals",
                 error_code="INTERNAL_ERROR",
             )
+
+
+@router.get("/sitemap", response_model=list[SitemapDog])
+def get_sitemap_dogs(cursor: RealDictCursor = POOLED_CURSOR):
+    """Every listed dog, with only the fields the website's sitemaps need."""
+    try:
+        return AnimalService(cursor).get_sitemap_dogs()
+    except psycopg2.Error as db_err:
+        handle_database_error(db_err, "get_sitemap_dogs")
 
 
 # --- Meta Endpoints ---
