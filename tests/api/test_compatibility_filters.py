@@ -162,9 +162,8 @@ class TestCompatibilityFilterSQLConditions:
     def test_count_conditions_include_compatibility(self):
         service = self._get_service_with_mock_cursor()
         filters = AnimalFilterCountRequest(good_with_kids=True, status="all")
-        conditions, params = service._build_count_base_conditions(filters)
-        condition_str = " ".join(conditions)
-        assert "good_with_children" in condition_str
+        _, where, params = service._matching_dogs(filters)
+        assert "good_with_children" in where
         assert ["yes", "older_children"] in params
 
 

@@ -1570,41 +1570,26 @@ class AnimalService:
             FilterCountsResponse with counts for each available option
         """
         try:
-            response = FilterCountsResponse()
-
-            # Build base query conditions for context
-            base_conditions, base_params = self._build_count_base_conditions(filters)
-
-            response.total = self._count_matching(filters)
-
-            # Get size counts
-            response.size_options = self._get_size_counts(base_conditions, base_params, filters)
-
-            # Get age counts
-            response.age_options = self._get_age_counts(base_conditions, base_params, filters)
-
-            # Get sex counts
-            response.sex_options = self._get_sex_counts(base_conditions, base_params, filters)
-
-            # Get breed counts (limit to top breeds to avoid overwhelming response)
-            response.breed_options = self._get_primary_breed_counts(base_conditions, base_params, filters)
-
-            # Get organization counts
-            response.organization_options = self._get_organization_counts(base_conditions, base_params, filters)
-
-            # Get location country counts
-            response.location_country_options = self._get_location_country_counts(base_conditions, base_params, filters)
-
-            # Get available country counts
-            response.available_country_options = self._get_available_country_counts(base_conditions, base_params, filters)
-
-            # Get available region counts (if country is selected)
-            if filters.available_to_country:
-                response.available_region_options = self._get_available_region_counts(base_conditions, base_params, filters)
-
-            response.lifestyle = self._get_lifestyle_counts(filters)
-
-            return response
+            return FilterCountsResponse(
+                total=self._count_matching(filters),
+                size_options=self._get_size_counts(filters),
+                age_options=self._get_age_counts(filters),
+                sex_options=self._option_counts(filters, {"sex"}, "a.sex"),
+                # Any breed filter names one breed, so picking another replaces it.
+                # Only the top breeds, to keep the response small
+                breed_options=self._option_counts(filters, {"primary_breed", "standardized_breed", "breed"}, "a.primary_breed", order="count DESC, value LIMIT 50"),
+                organization_options=self._option_counts(filters, {"organization_id"}, "o.id::text", label="o.name", order="label"),
+                location_country_options=self._option_counts(filters, {"location_country"}, "a.properties->>'location_country'"),
+                # Where each rescue rehomes to (ships_to), the rule the dog cards use (#539)
+                available_country_options=self._option_counts(
+                    filters,
+                    {"available_to_country", "available_to_region"},
+                    "c.country",
+                    join="CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(o.ships_to, '[]'::jsonb)) AS c(country)",
+                ),
+                available_region_options=self._get_available_region_counts(filters),
+                lifestyle=self._get_lifestyle_counts(filters),
+            )
 
         except Exception as e:
             logger.error(f"Error in get_filter_counts: {e}")
@@ -1614,22 +1599,46 @@ class AnimalService:
                 error_code="INTERNAL_ERROR",
             )
 
-    def _count_matching(self, filters: AnimalFilterCountRequest) -> int:
-        """Dogs matching every filter, counted with the list's own WHERE clause so
-        the catalog's "N dogs match" can never disagree with the list."""
-        shared = {key: value for key, value in filters.model_dump().items() if key in AnimalFilterRequest.model_fields}
+    def _matching_dogs(self, filters: AnimalFilterCountRequest, leave_out: set[str] | frozenset[str] = frozenset()) -> tuple[str, str, list[Any]]:
+        """FROM, WHERE and params for the dogs matching every filter not in
+        ``leave_out``. It is the list's own WHERE clause, so a count can never
+        disagree with the list it leads to."""
+        shared = {key: value for key, value in filters.model_dump().items() if key in AnimalFilterRequest.model_fields and key not in leave_out}
         joins, conditions, params = self._build_filter_clause(AnimalFilterRequest(**shared))
+        source = f"FROM animals a LEFT JOIN organizations o ON a.organization_id = o.id {joins}"
+        return source, " AND ".join(conditions), params
+
+    def _count_matching(self, filters: AnimalFilterCountRequest) -> int:
+        """Dogs matching every filter: the catalog's "N dogs match"."""
+        source, where, params = self._matching_dogs(filters)
+        self.cursor.execute(f"SELECT COUNT(DISTINCT a.id) AS total {source} WHERE {where}", params)
+        return self.cursor.fetchone()["total"]
+
+    def _option_counts(
+        self,
+        filters: AnimalFilterCountRequest,
+        leave_out: set[str],
+        value: str,
+        label: str | None = None,
+        join: str = "",
+        order: str = "value",
+    ) -> list[FilterOption]:
+        """How many dogs each ``value`` would show if picked: every other filter
+        applies, and the option's own (``leave_out``) doesn't, so the
+        alternatives to the current choice stay visible. ``value``, ``label``,
+        ``join`` and ``order`` are SQL, never user input."""
+        source, where, params = self._matching_dogs(filters, leave_out)
         self.cursor.execute(
             f"""
-            SELECT COUNT(DISTINCT a.id) AS total
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            {joins}
-            WHERE {" AND ".join(conditions)}
+            SELECT {value} AS value, {label or value} AS label, COUNT(DISTINCT a.id) AS count
+            {source} {join}
+            WHERE {where} AND {value} <> ''
+            GROUP BY 1, 2
+            ORDER BY {order}
             """,
             params,
         )
-        return self.cursor.fetchone()["total"]
+        return [FilterOption(**row) for row in self.cursor.fetchall()]
 
     @staticmethod
     def _lifestyle_conditions(
@@ -1669,8 +1678,7 @@ class AnimalService:
         the information at all, each given every other active filter (the
         other lifestyle filters included, but never the option's own)."""
         lifestyle_fields = {*COMPATIBILITY_FILTERS, "experience_level", "energy_level", "energy"}
-        shared = {key: value for key, value in filters.model_dump().items() if key in AnimalFilterRequest.model_fields and key not in lifestyle_fields}
-        joins, conditions, params = self._build_filter_clause(AnimalFilterRequest(**shared))
+        source, where, params = self._matching_dogs(filters, lifestyle_fields)
         active = self._lifestyle_conditions(filters)
 
         # (option, dimension it belongs to, (SQL, params) that match, SQL for "has the information")
@@ -1692,411 +1700,42 @@ class AnimalService:
         self.cursor.execute(
             f"""
             SELECT {", ".join(selects)}
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            {joins}
-            WHERE {" AND ".join(conditions)}
+            {source}
+            WHERE {where}
             """,
             select_params + params,
         )
         row = self.cursor.fetchone()
         return LifestyleCounts(**{name: LifestyleCount(count=row[name], known=row[f"{name}_known"]) for name, *_ in options})
 
-    def _build_count_base_conditions(self, filters: AnimalFilterCountRequest) -> tuple[list[str], list[Any]]:
-        """Build base WHERE conditions for filter counting queries."""
-        conditions = [
-            "a.animal_type = %s",
-            "a.active = true",
-            "o.active = TRUE",
-        ]
-        params = [filters.animal_type]
+    def _get_size_counts(self, filters: AnimalFilterCountRequest) -> list[FilterOption]:
+        # Tiny folds into Small, and the scale decides the order
+        size = "CASE WHEN a.standardized_size = 'Tiny' THEN 'Small' ELSE a.standardized_size END"
+        counts = {option.value: option.count for option in self._option_counts(filters, {"standardized_size", "size"}, size)}
+        return [FilterOption(value=value, label=label, count=counts[value]) for value, label in SIZE_SCALE_LABELS.items() if value in counts]
 
-        # Add status filter
-        if filters.status and filters.status != "all":
-            if hasattr(filters.status, "value"):
-                conditions.append("a.status = %s")
-                params.append(filters.status.value)
-            else:
-                conditions.append("a.status = %s")
-                params.append(filters.status)
-
-        # Add confidence filter
-        confidence_levels = filters.get_confidence_levels()
-        if confidence_levels:
-            if len(confidence_levels) == 1:
-                conditions.append("a.availability_confidence = %s")
-                params.append(confidence_levels[0])
-            else:
-                placeholders = ",".join(["%s"] * len(confidence_levels))
-                conditions.append(f"a.availability_confidence IN ({placeholders})")
-                params.extend(confidence_levels)
-
-        if filters.search:
-            conditions.append(search_condition(filters.search, params))
-
-        # Add other filters (excluding the one we're counting)
-        if filters.breed:
-            conditions.append("a.breed = %s")
-            params.append(filters.breed)
-
-        if filters.standardized_breed:
-            conditions.append("a.standardized_breed = %s")
-            params.append(filters.standardized_breed)
-
-        if filters.breed_group:
-            conditions.append("a.breed_group = %s")
-            params.append(filters.breed_group)
-
-        if filters.primary_breed:
-            conditions.append("a.primary_breed = %s")
-            params.append(filters.primary_breed)
-
-        if filters.breed_type:
-            conditions.append("a.breed_type = %s")
-            params.append(filters.breed_type)
-
-        if filters.location_country:
-            conditions.append("a.properties->>'location_country' = %s")
-            params.append(filters.location_country)
-
-        if filters.organization_id:
-            conditions.append("a.organization_id = %s")
-            params.append(filters.organization_id)
-
-        # Profiler-based filters (LLM-enriched dog_profiler_data JSONB)
-        if filters.home_type:
-            conditions.append("a.dog_profiler_data->>'home_type' = %s")
-            params.append(filters.home_type)
-
-        self._apply_lifestyle_filters(filters, conditions, params)
-
-        return conditions, params
-
-    def _get_size_counts(
-        self,
-        base_conditions: list[str],
-        base_params: list[Any],
-        filters: AnimalFilterCountRequest,
-    ) -> list[FilterOption]:
-        """Get counts for each size option, excluding current size filter."""
-        conditions = base_conditions.copy()
-        params = base_params.copy()
-
-        # Don't include current size filter in the count query
-        # Add other non-size filters
-        if filters.sex:
-            conditions.append("a.sex = %s")
-            params.append(filters.sex)
-
-        if filters.age_category:
-            age_condition = age_category_condition(filters.age_category, filters.age_known)
-            if age_condition:
-                conditions.append(age_condition)
-
-        # Tiny folds into Small, so the scale's own order decides the order
-        query = f"""
-            SELECT CASE WHEN a.standardized_size = 'Tiny' THEN 'Small' ELSE a.standardized_size END AS size,
-                   COUNT(*) as count
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            WHERE {" AND ".join(conditions)}
-              AND a.standardized_size IS NOT NULL
-            GROUP BY 1
-        """
-
-        self.cursor.execute(query, params)
-        counts = {row["size"]: row["count"] for row in self.cursor.fetchall()}
-
-        return [FilterOption(value=size, label=SIZE_SCALE_LABELS[size], count=counts[size]) for size in ("Small", "Medium", "Large", "XLarge") if counts.get(size, 0) > 0]
-
-    def _get_age_counts(
-        self,
-        base_conditions: list[str],
-        base_params: list[Any],
-        filters: AnimalFilterCountRequest,
-    ) -> list[FilterOption]:
-        """Get counts for each age category, excluding current age filter."""
-        conditions = base_conditions.copy()
-        params = base_params.copy()
-
-        # Add other non-age filters
-        if filters.sex:
-            conditions.append("a.sex = %s")
-            params.append(filters.sex)
-
-        if filters.standardized_size:
-            conditions.append("a.standardized_size = ANY(%s)")
-            params.append(size_scale_values(filters.standardized_size))
-
-        # One aggregate per bucket rather than a CASE: a dog whose estimated age
-        # range straddles a boundary belongs to both adjacent buckets, which a
-        # single-assignment CASE cannot express.
-        selects = ",\n                ".join(f'COUNT(*) FILTER (WHERE {age_category_condition(category, filters.age_known)}) AS "{category}"' for category in AGE_CATEGORIES)
-
-        query = f"""
-            SELECT
-                {selects}
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            WHERE {" AND ".join(conditions)}
-        """
-
-        self.cursor.execute(query, params)
+    def _get_age_counts(self, filters: AnimalFilterCountRequest) -> list[FilterOption]:
+        # One aggregate per category, not a GROUP BY: a dog with no recorded age
+        # can match every category
+        source, where, params = self._matching_dogs(filters, {"age_category"})
+        selects = ", ".join(f'COUNT(DISTINCT a.id) FILTER (WHERE {age_category_condition(category, filters.age_known)}) AS "{category}"' for category in AGE_CATEGORIES)
+        self.cursor.execute(f"SELECT {selects} {source} WHERE {where}", params)
         row = self.cursor.fetchone()
-
-        if not row:
-            return []
-
         return [FilterOption(value=category, label=category, count=row[category]) for category in AGE_CATEGORIES if row[category] > 0]
 
-    def _get_sex_counts(
-        self,
-        base_conditions: list[str],
-        base_params: list[Any],
-        filters: AnimalFilterCountRequest,
-    ) -> list[FilterOption]:
-        """Get counts for each sex option, excluding current sex filter."""
-        conditions = base_conditions.copy()
-        params = base_params.copy()
-
-        # Add other non-sex filters
-        if filters.standardized_size:
-            conditions.append("a.standardized_size = ANY(%s)")
-            params.append(size_scale_values(filters.standardized_size))
-
-        if filters.age_category:
-            age_condition = age_category_condition(filters.age_category, filters.age_known)
-            if age_condition:
-                conditions.append(age_condition)
-
-        query = f"""
-            SELECT a.sex, COUNT(*) as count
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            WHERE {" AND ".join(conditions)}
-              AND a.sex IS NOT NULL
-            GROUP BY a.sex
-            HAVING COUNT(*) > 0
-            ORDER BY a.sex
-        """
-
-        self.cursor.execute(query, params)
-        results = self.cursor.fetchall()
-
-        return [FilterOption(value=row["sex"], label=row["sex"], count=row["count"]) for row in results if row["count"] > 0]
-
-    def _get_organization_counts(
-        self,
-        base_conditions: list[str],
-        base_params: list[Any],
-        filters: AnimalFilterCountRequest,
-    ) -> list[FilterOption]:
-        """Get counts for each organization, excluding current organization filter."""
-        conditions = base_conditions.copy()
-        params = base_params.copy()
-
-        # Add other non-organization filters
-        if filters.sex:
-            conditions.append("a.sex = %s")
-            params.append(filters.sex)
-
-        if filters.standardized_size:
-            conditions.append("a.standardized_size = ANY(%s)")
-            params.append(size_scale_values(filters.standardized_size))
-
-        if filters.age_category:
-            age_condition = age_category_condition(filters.age_category, filters.age_known)
-            if age_condition:
-                conditions.append(age_condition)
-
-        query = f"""
-            SELECT o.id, o.name, COUNT(*) as count
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            WHERE {" AND ".join(conditions)}
-            GROUP BY o.id, o.name
-            HAVING COUNT(*) > 0
-            ORDER BY o.name ASC
-        """
-
-        self.cursor.execute(query, params)
-        results = self.cursor.fetchall()
-
-        return [FilterOption(value=str(row["id"]), label=row["name"], count=row["count"]) for row in results if row["count"] > 0]
-
-    def _get_location_country_counts(
-        self,
-        base_conditions: list[str],
-        base_params: list[Any],
-        filters: AnimalFilterCountRequest,
-    ) -> list[FilterOption]:
-        """Get counts for each location country, excluding current location country filter."""
-        conditions = base_conditions.copy()
-        params = base_params.copy()
-
-        # Add other non-location filters
-        if filters.sex:
-            conditions.append("a.sex = %s")
-            params.append(filters.sex)
-
-        if filters.standardized_size:
-            conditions.append("a.standardized_size = ANY(%s)")
-            params.append(size_scale_values(filters.standardized_size))
-
-        if filters.age_category:
-            age_condition = age_category_condition(filters.age_category, filters.age_known)
-            if age_condition:
-                conditions.append(age_condition)
-
-        query = f"""
-            SELECT a.properties->>'location_country' AS country, COUNT(*) as count
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            WHERE {" AND ".join(conditions)}
-              AND a.properties->>'location_country' IS NOT NULL
-            GROUP BY a.properties->>'location_country'
-            ORDER BY a.properties->>'location_country' ASC
-        """
-
-        self.cursor.execute(query, params)
-        results = self.cursor.fetchall()
-
-        return [FilterOption(value=row["country"], label=row["country"], count=row["count"]) for row in results if row["count"] > 0]
-
-    def _get_available_country_counts(
-        self,
-        base_conditions: list[str],
-        base_params: list[Any],
-        filters: AnimalFilterCountRequest,
-    ) -> list[FilterOption]:
-        """Get counts for each available-to country, excluding current available country filter."""
-        conditions = base_conditions.copy()
-        params = base_params.copy()
-
-        # Add other non-available-country filters
-        if filters.sex:
-            conditions.append("a.sex = %s")
-            params.append(filters.sex)
-
-        if filters.standardized_size:
-            conditions.append("a.standardized_size = ANY(%s)")
-            params.append(size_scale_values(filters.standardized_size))
-
-        if filters.age_category:
-            age_condition = age_category_condition(filters.age_category, filters.age_known)
-            if age_condition:
-                conditions.append(age_condition)
-
-        # Where each rescue rehomes to (ships_to), the rule the dog cards use (#539)
-        query = f"""
-            SELECT c.country, COUNT(DISTINCT a.id) as count
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(o.ships_to, '[]'::jsonb)) AS c(country)
-            WHERE {" AND ".join(conditions)}
-              AND c.country != ''
-            GROUP BY c.country
-            ORDER BY c.country ASC
-        """
-
-        self.cursor.execute(query, params)
-        results = self.cursor.fetchall()
-
-        return [FilterOption(value=row["country"], label=row["country"], count=row["count"]) for row in results if row["count"] > 0]
-
-    def _get_available_region_counts(
-        self,
-        base_conditions: list[str],
-        base_params: list[Any],
-        filters: AnimalFilterCountRequest,
-    ) -> list[FilterOption]:
-        """Get counts for each available-to region for the selected country."""
-        conditions = base_conditions.copy()
-        params = base_params.copy()
-
-        # Regions of a country the rescue rehomes to, as the list filters (#539)
-        conditions.append("o.ships_to ? %s AND sr.country = %s")
-        params.extend([filters.available_to_country, filters.available_to_country])
-
-        # Add other non-region filters
-        if filters.sex:
-            conditions.append("a.sex = %s")
-            params.append(filters.sex)
-
-        if filters.standardized_size:
-            conditions.append("a.standardized_size = ANY(%s)")
-            params.append(size_scale_values(filters.standardized_size))
-
-        if filters.age_category:
-            age_condition = age_category_condition(filters.age_category, filters.age_known)
-            if age_condition:
-                conditions.append(age_condition)
-
-        query = f"""
-            SELECT sr.region, COUNT(DISTINCT a.id) as count
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            JOIN service_regions sr ON a.organization_id = sr.organization_id
-            WHERE {" AND ".join(conditions)}
-              AND sr.region IS NOT NULL
-              AND sr.region != ''
+    def _get_available_region_counts(self, filters: AnimalFilterCountRequest) -> list[FilterOption]:
+        """Regions of the chosen country; none without one."""
+        if not filters.available_to_country:
+            return []
+        source, where, params = self._matching_dogs(filters, {"available_to_region"})
+        self.cursor.execute(
+            f"""
+            SELECT sr.region AS value, sr.region AS label, COUNT(DISTINCT a.id) AS count
+            {source} JOIN service_regions sr ON a.organization_id = sr.organization_id
+            WHERE {where} AND sr.country = %s AND sr.region <> ''
             GROUP BY sr.region
-            HAVING COUNT(DISTINCT a.id) > 0
-            ORDER BY sr.region ASC
-        """
-
-        self.cursor.execute(query, params)
-        results = self.cursor.fetchall()
-
-        return [FilterOption(value=row["region"], label=row["region"], count=row["count"]) for row in results if row["count"] > 0]
-
-    def _get_primary_breed_counts(
-        self,
-        base_conditions: list[str],
-        base_params: list[Any],
-        filters: AnimalFilterCountRequest,
-    ) -> list[FilterOption]:
-        """Get counts for primary breeds, excluding current primary_breed filter."""
-        conditions = base_conditions.copy()
-        params = base_params.copy()
-
-        # Add other non-primary-breed filters
-        if filters.sex:
-            conditions.append("a.sex = %s")
-            params.append(filters.sex)
-
-        if filters.standardized_size:
-            conditions.append("a.standardized_size = ANY(%s)")
-            params.append(size_scale_values(filters.standardized_size))
-
-        if filters.age_category:
-            age_condition = age_category_condition(filters.age_category, filters.age_known)
-            if age_condition:
-                conditions.append(age_condition)
-
-        # Note: excluding current primary_breed filter to show counts without that filter
-        query = f"""
-            SELECT a.primary_breed, COUNT(DISTINCT a.id) as count
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            WHERE {" AND ".join(conditions)}
-              AND a.primary_breed IS NOT NULL
-              AND a.primary_breed != ''
-            GROUP BY a.primary_breed
-            HAVING COUNT(DISTINCT a.id) > 0
-            ORDER BY count DESC, a.primary_breed ASC
-            LIMIT 50
-        """
-
-        self.cursor.execute(query, params)
-        results = self.cursor.fetchall()
-
-        return [
-            FilterOption(
-                value=row["primary_breed"],
-                label=row["primary_breed"],
-                count=row["count"],
-            )
-            for row in results
-            if row["count"] > 0
-        ]
+            ORDER BY sr.region
+            """,
+            [*params, filters.available_to_country],
+        )
+        return [FilterOption(**row) for row in self.cursor.fetchall()]
