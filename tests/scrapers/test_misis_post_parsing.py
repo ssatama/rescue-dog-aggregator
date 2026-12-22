@@ -329,6 +329,9 @@ def test_weights_as_the_rescue_writes_them(fact, kg):
         (["currently 6kg, at full size 30kg"], 6.0, "Large"),
         # No adult weight: today's, and only from the fact that gives it
         (["around 12 kg and should get a couple of kilos due to muscle mass gains"], 12.0, "Medium"),
+        (["12 kg and should gain another 2-3 kg due to muscle mass gains"], 12.0, "Medium"),
+        (["28 kg, should lose 3-4 kg"], 28.0, "Large"),
+        (["27kg, will be happy with small dogs over 5kg"], 27.0, "Large"),
         (["7kg", "should not live with dogs over 30 kg"], 7.0, "Small"),
         (["mixed breed"], None, None),
     ],

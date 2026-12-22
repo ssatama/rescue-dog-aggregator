@@ -20,12 +20,12 @@ _HEIGHT = re.compile(_NUMBER + r"\s*cm", re.IGNORECASE)
 _SIZE_WORD = r"(mittelgro(?:ß|ss)|klein|gro(?:ß|ss))"  # mittelgroß first: it contains groß
 _SIZES = {"klein": "Small", "mittelgroß": "Medium", "groß": "Large"}
 # The rescue's word for the adult: "klein bleibend", "mittelgroßwerdend", "wird groß"
-_ADULT_SIZE_WORD = re.compile(_SIZE_WORD + r"\s*(?:bleibend|werdend)|wird\s+" + _SIZE_WORD, re.IGNORECASE)
+_ADULT_SIZE_WORD = re.compile(r"(?<!cm )" + _SIZE_WORD + r"\s*(?:bleibend|werdend)|wird\s+" + _SIZE_WORD, re.IGNORECASE)
 _NOT_GROWN = re.compile(r"nicht\s+(?:\w+\s+)?ausgewachsen", re.IGNORECASE)
 # The adult's height follows ("Endgröße ca. 40 cm", "ausgewachsen ca. 50 cm")
 # or, except after Endgröße, comes before ("55 cm (wenn ausgewachsen)", "ca. 50–60 cm werdend")
 _FINAL_SIZE = re.compile(r"endgr(?:ö|oe|o)(?:ß|ss)e", re.IGNORECASE)
-_ADULT_HEIGHT = re.compile(_FINAL_SIZE.pattern + r"|\bausgewachsen|kaum noch|cm\s*werdend", re.IGNORECASE)
+_ADULT_HEIGHT = re.compile(_FINAL_SIZE.pattern + r"|\bausgewachsen|kaum noch|cm\s*(?:gro(?:ß|ss)\s*)?werdend", re.IGNORECASE)
 # \bwachsen keeps "ausgewachsen" (fully grown) out
 _GROWING = re.compile(r"wachstum|wächst|\bwachsen|werdend", re.IGNORECASE)
 
@@ -49,6 +49,13 @@ def _height_cm(text: str) -> float | None:
     return None
 
 
+def _last_height_cm(text: str) -> float | None:
+    """The last height in the text; a range counts by its middle."""
+    matches = [*_HEIGHT_RANGE.finditer(text), *_HEIGHT.finditer(text)]
+    # A range ends where its second height does, and comes first here
+    return _height_cm(max(matches, key=lambda match: match.end()).group(0)) if matches else None
+
+
 def size_from_height_text(height_text: str | None, age_months: int | None = None) -> str | None:
     """Adult size from a German page's height ("Ungefähre Größe", "Schulterhöhe"), by shoulder height.
 
@@ -67,11 +74,12 @@ def size_from_height_text(height_text: str | None, age_months: int | None = None
     not_grown = _NOT_GROWN.search(height_text)
     text = _NOT_GROWN.sub(" ", height_text)
     adult = _ADULT_HEIGHT.search(text)
-    adult_height = _height_cm(text[adult.end() :]) if adult else None
-    if adult and adult_height is None and _FINAL_SIZE.fullmatch(adult.group(0)):
+    after = _height_cm(text[adult.end() :]) if adult else None
+    if adult and after is None and _FINAL_SIZE.fullmatch(adult.group(0)):
         adult = None  # "Endgröße unbekannt" gives no adult height
     growing = not_grown or _GROWING.search(text) or (age_months is not None and age_months < ADULT_FROM_MONTHS)
-    height = adult_height or _height_cm(text)
+    # The adult's height may follow today's: "aktuell 35 cm (ca. 50 cm werdend)"
+    height = (after or _last_height_cm(text[: adult.end()])) if adult else _height_cm(text)
     if growing and not adult:
         return "Large" if height is not None and height >= LARGE_FROM_CM else None  # it won't shrink
     if height is not None:

@@ -215,6 +215,12 @@ class TestTranslationFunctions:
             ("ca. 35 cm, wächst noch (mittel bis groß)", 36, None),
             ("35 cm, 6 kg", 4, None),
             ("50 cm", 6, None),
+            # The adult's height after today's
+            ("aktuell ca. 35 cm (ca. 50 cm werdend)", 5, "Medium"),
+            ("aktuell 30 cm, ca. 60 cm werdend", 5, "Large"),
+            ("45 cm (ca. 60 cm ausgewachsen)", 5, "Large"),
+            ("35 cm (ca. 50-55 cm werdend)", 5, "Medium"),
+            ("ca. 45 cm groß werdend", 5, "Medium"),
             ("ca. 63 cm", 8, "Large"),  # already Large: it won't shrink (#860)
             ("ca. 60 cm, im Wachstum", 8, "Large"),
             ("mittelgroß", 11, None),

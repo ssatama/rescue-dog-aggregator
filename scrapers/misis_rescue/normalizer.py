@@ -405,7 +405,7 @@ def normalize_size(weight_text: str | None) -> str | None:
 
 _KG_NUMBER = r"(\d+(?:[.,]\d+)?)"
 # Not a number cut out of a date or a decimal; "approx.22 kg" is a whole one
-_WEIGHT = re.compile(r"(?<!\d)(?<!\d[/.,])" + _KG_NUMBER + r"\s*(?:[-–/]\s*" + _KG_NUMBER + r"\s*)?(?:kgs?|kilos?|kilograms?)\b")
+_WEIGHT = re.compile(r"(?<!\d)(?<!\d[/.,])(?<!\d\s,)" + _KG_NUMBER + r"\s*(?:[-–/]\s*" + _KG_NUMBER + r"\s*)?(?:kgs?|kilos?|kilograms?)\b")
 # "20-22kg when she's fully grown", "around 15kg as a fully grown dog", "20 kg at full size"
 _WHEN_GROWN = re.compile(r"\s*(?:kg\s*)?(?:(?:when|once|as|at)\b[^,.;]{0,20})?\bfull(?:y[\s-]+grown|[\s-]+(?:size|grown))\b")
 # "should be around 15kg", "expected to weigh up to 20 kg", "will grow to be around 22kg"
@@ -449,4 +449,6 @@ def adult_weight_kg(text: str | None) -> float | None:
             return weight
     starts = [0, *(match.end() for match, _ in weights)]
     expected = [weight for (match, weight), start in zip(weights, starts) if _EXPECTED.search(text, start, match.start())]
-    return expected[-1] if expected else weights[0][1]
+    # A lower number is about something else: "should lose 3-4 kg", "small dogs over 5kg"
+    today = weights[0][1]
+    return next((weight for weight in reversed(expected) if weight >= today), today)
