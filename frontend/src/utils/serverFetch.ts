@@ -32,7 +32,8 @@ const RUNTIME_ATTEMPTS = 2;
 const isPrerendering = (): boolean =>
   process.env.NEXT_PHASE === "phase-production-build";
 
-// The GitHub Actions build runs with no API at all, and has to render anyway.
+// The GitHub Actions build reads the production API like any other, but a PR
+// must not fail because that API is briefly down, so it renders without data.
 // Everywhere else a page whose data fails must fail its render (#675).
 export const buildsWithoutApi = (): boolean =>
   process.env.GITHUB_ACTIONS === "true" && isPrerendering();
