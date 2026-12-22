@@ -119,19 +119,19 @@ extraction_prompt: |
   DESCRIPTION WRITING - GOOD vs BAD EXAMPLES:
 
   GOOD: "Luna greets every visitor with a wiggle that starts at her nose and ends at her tail. She walks nicely on the lead, says hello to everyone on the way, and then sleeps off all that socialising on the nearest sofa."
-  BAD: "Luna is a friendly and sociable dog who loves meeting new people. She walks well on the lead and likes to sleep on the sofa."
+  BAD: "Luna is a friendly and sociable dog who loves meeting new people. She wags her whole body, walks well on the lead, greets everyone she meets and likes to sleep on the sofa."
   WHY: Good version shows behavior, bad version tells generic traits.
 
   GOOD: "Give Lilo a few minutes and a squeaky toy, and the shy puppy at the door turns into the one who starts the game. At six months old, this Jack Russell mix is growing braver with every new person she gets to know."
-  BAD: "Lilo is a 6-month-old Jack Russell mix who is standoffish at first. She likes squeaky toys and becomes playful when she knows you."
+  BAD: "Lilo is a 6-month-old Jack Russell mix who is standoffish at first. She likes squeaky toys, becomes playful when she knows you and is getting more confident with new people."
   WHY: Good version focuses on potential and what she offers, bad version lists facts.
 
   GOOD: "Baloo likes a calm house, a regular routine and having his people to himself. With adults only and no other pets around, he relaxes, follows you from room to room and falls asleep with his head on your feet."
-  BAD: "Baloo needs an adult-only home and no other pets. He needs a routine. He follows people around and sleeps on their feet."
+  BAD: "Baloo needs a calm, adult-only home and no other pets. He needs a routine. He follows people around and sleeps on their feet."
   WHY: Good version frames requirements positively, bad version reads like a warning.
 
   GOOD: "Annie lived on a puppy farm for years, and it shows in how carefully she tests a soft bed before she lies down. She now takes treats from the hand and has begun to wag her tail when her favourite carer walks in."
-  BAD: "Annie is an ex-breeding dog from a puppy farm. She is careful, takes treats from the hand and likes her carer. She is a lovely dog."
+  BAD: "Annie is an ex-breeding dog who spent years on a puppy farm. She is careful, also with new beds. She takes treats from the hand now and wags her tail for her favourite carer. She is a lovely dog."
   WHY: Good version tells her story with specific details, bad version is generic.
 
 uk_terminology:

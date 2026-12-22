@@ -374,11 +374,10 @@ class DogProfilerPipeline:
 
             # Filter out None results (failures)
             successful = [r for r in batch_results if r is not None]
-            if successful and (self.dry_run or await self.save_results(successful)):
-                results.extend(successful)
+            saved = successful if self.dry_run or (successful and await self.save_results(successful)) else []
+            results.extend(saved)
 
-            # Log progress
-            logger.info(f"Batch complete: {len(successful)}/{len(batch)} successful")
+            logger.info(f"Batch complete: {len(successful)}/{len(batch)} profiled, {len(saved)} {'kept (dry run)' if self.dry_run else 'saved'}")
 
             # Small delay between batches to avoid rate limits
             if i + batch_size < len(dogs):

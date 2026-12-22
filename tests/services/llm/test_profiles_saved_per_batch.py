@@ -7,11 +7,13 @@ import psycopg2
 import pytest
 
 from config import DB_CONFIG
+from scrapers.base_scraper import BaseScraper
 from services.connection_pool import ConnectionPoolService
 from services.llm.config import get_llm_config
 from services.llm.database_updater import DatabaseUpdater
 from services.llm.dog_profiler import DogProfilerPipeline
 from services.llm.statistics_tracker import StatisticsTracker
+from utils.config_models import OrganizationMetadata
 
 DOGS = [{"id": 9000 + i} for i in range(1, 13)]  # seeded by conftest.manage_test_data
 
@@ -62,6 +64,30 @@ class TestSavePerBatch:
         updater = self._updater([])
         assert asyncio.run(_pipeline(updater, process_dog=AsyncMock(return_value=None)).process_batch(DOGS)) == []
         updater.save_results.assert_not_awaited()
+
+
+@pytest.mark.unit
+def test_a_scrape_saves_profiles_through_its_own_pool():
+    """Without the pool, saving falls back to one direct connection for the whole run."""
+
+    class Scraper(BaseScraper):
+        def collect_data(self):
+            return []
+
+    with patch("scrapers.base_scraper.ConfigLoader") as loader:
+        config = loader.return_value.load_config.return_value
+        config.metadata = OrganizationMetadata()
+        config.get_scraper_config_dict.return_value = {"rate_limit_delay": 0, "max_retries": 1, "timeout": 10, "enable_llm_profiling": True, "llm_organization_id": 27}
+        scraper = Scraper(config_id="test")
+    database = Mock()
+    scraper.attach(27, database_service=database, session_manager=Mock())
+
+    with patch("services.llm.dog_profiler.DogProfilerPipeline") as pipeline:
+        pipeline.return_value.process_batch = AsyncMock(return_value=[])
+        pipeline.return_value.record_failed_runs.return_value = {}
+        scraper.llm_handler.enrich_animals([{"id": 1, "data": {"name": "Buddy"}, "action": "create"}])
+
+    assert pipeline.call_args.kwargs["connection_pool"] is database.connection_pool
 
 
 @pytest.mark.database

@@ -114,9 +114,9 @@ extraction_prompt: |
   4. Create hope from hardship
   5. BE CONCISE - under 240 characters is mandatory
   6. Example transformations:
-     - Basic: "Dia was left in a cardboard box in front of our shelter. She is smart and playful and likes to carry toys around"
+     - Basic: "Dia was left in a cardboard box in front of our shelter. She is smart and playful, learns quickly, likes to carry toys around and wants people to throw them"
      - World-class: "Dia arrived at the shelter gate in a cardboard box. She has grown into a smart, playful dog who learns quickly and carries her toys from place to place, hoping that somebody will throw one for her."
-     - Basic: "Boss was suffering from a severe infection in his back right leg. He is healthy now, loves people and likes to run"
+     - Basic: "Boss was suffering from a severe infection in his back right leg. It hurt him to walk. He is healthy now, runs around the yard on all four legs and is always the first to greet visitors"
      - World-class: "When Boss was found, a severe infection in his back leg made every step hurt. The leg has healed, and he now uses all four to run across the yard and be the first to greet whoever comes in."
 
 rescue_context:
