@@ -1,6 +1,7 @@
 """Tests for services.revalidation_client: retries, a loud final failure, and never raising."""
 
 import logging
+import threading
 from unittest.mock import patch
 
 import httpx
@@ -18,7 +19,7 @@ def _answer(status: int) -> httpx.Response:
 
 @pytest.fixture
 def post(monkeypatch):
-    monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
+    monkeypatch.setenv("REVALIDATION_TOKEN", "secret\n")
     monkeypatch.delenv("FRONTEND_URL", raising=False)
     with patch.object(revalidation_client.httpx, "post", return_value=_answer(200)) as mock:
         yield mock
@@ -92,6 +93,11 @@ class TestInvalidateSync:
 
 @pytest.mark.unit
 @pytest.mark.asyncio
-async def test_the_async_version_does_the_same(post):
+async def test_the_async_version_does_the_same_without_blocking_the_loop(post):
+    threads = []
+    post.side_effect = lambda *a, **k: threads.append(threading.current_thread()) or _answer(200)
+
     await invalidate(tags=["animals"], paths=["/x"])
+
+    assert len(threads) == 1 and threads[0] is not threading.current_thread()
     assert post.call_args.kwargs["json"] == {"tags": ["animals"], "paths": ["/x"]}

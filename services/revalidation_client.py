@@ -30,7 +30,8 @@ _RETRY_WAITS_SECONDS: Final = (2.0, 5.0)
 
 def invalidate_sync(tags: Iterable[str] = (), paths: Iterable[str] = ()) -> None:
     """Expire the frontend pages with these tags or paths."""
-    token = os.getenv("REVALIDATION_TOKEN")
+    # A trailing newline would make httpx quote the token in its error
+    token = os.getenv("REVALIDATION_TOKEN", "").strip()
     if not token:
         level = logging.ERROR if ENVIRONMENT == "production" else logging.WARNING
         logger.log(level, "REVALIDATION_TOKEN not set; skipping cache invalidation")
