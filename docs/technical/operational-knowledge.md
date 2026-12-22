@@ -69,13 +69,22 @@ Restoring, with `pg_restore` from the same folder:
 - **To a laptop** (tested 2026-12-22 with a production dump):
   `pg_restore --clean --if-exists --no-owner --no-acl -d rescue_dogs <file>`.
   It replaces what is in that database.
-- **To production** (not tested, and only with the maintainer's go-ahead):
+- **To production** (steps rehearsed on a local database, never run for
+  real; only with the maintainer's go-ahead):
   1. Make sure no cron run is active or due soon.
   2. Restore the file to a laptop first and check the row counts.
   3. Open the tunnel and take a fresh dump of production as it is now.
-  4. `pg_restore --clean --if-exists --single-transaction -h localhost -p 54329 -U postgres -d railway <file>`.
-     Leave out `--no-acl`, or `claude_ro` loses its access. The single
-     transaction means a failure changes nothing.
+  4. Restore through a SQL file, in one transaction, so a failure changes
+     nothing. `pg_restore` 17 writes a setting that Postgres 16 doesn't know,
+     which is why it can't restore directly. Don't add `--no-acl`, or
+     `claude_ro` loses its access, and don't pipe the steps together: a cut-off
+     stream could commit.
+
+     ```bash
+     pg_restore --clean --if-exists -f restore.sql <file> &&
+     sed -i '' '/^SET transaction_timeout = 0;$/d' restore.sql &&
+     psql -X --single-transaction -v ON_ERROR_STOP=1 -h localhost -p 54329 -U postgres -d railway -f restore.sql
+     ```
   5. Everything scraped since the dump is gone until the next cron run.
      Purge the site's cache afterwards, or dog pages keep the old data.
 
