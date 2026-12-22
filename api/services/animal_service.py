@@ -8,7 +8,6 @@ abstracting away database details and providing a clean API for routes.
 """
 
 import logging
-import re
 from typing import Any
 
 from psycopg2.extras import RealDictCursor
@@ -16,7 +15,7 @@ from psycopg2.extras import RealDictCursor
 from api.exceptions import APIException
 from api.models.dog import Animal, StandardizedSize
 from api.models.requests import AnimalFilterCountRequest, AnimalFilterRequest
-from api.models.responses import FilterCountsResponse, FilterOption, LifestyleCount, LifestyleCounts
+from api.models.responses import FilterCountsResponse, FilterOption, LifestyleCount, LifestyleCounts, SitemapDog
 from api.services.search_service import search_condition
 from api.utils.availability import publicly_available
 from api.utils.json_parser import build_organization_object, parse_json_field, parse_optional_json_field
@@ -202,12 +201,8 @@ class AnimalService:
             List of animals with their images
         """
         try:
-            # Apply server-side limit enforcement (max 1000 for security)
-            # unless internal bypass is set (for sitemap/export)
-            original_limit = filters.limit
-            if not getattr(filters, "internal_bypass_limit", False) and filters.limit > 1000:
-                filters.limit = 1000
-                logger.info(f"Capped limit from {original_limit} to 1000 for security")
+            # No caller gets more than 1000 dogs at once
+            filters.limit = min(filters.limit, 1000)
 
             # Handle recent_with_fallback curation type specially
             if filters.curation_type == "recent_with_fallback":
@@ -236,134 +231,25 @@ class AnimalService:
                 error_code="INTERNAL_ERROR",
             )
 
-    def get_animals_for_sitemap(self, filters: AnimalFilterRequest) -> list[Animal]:
-        """
-        Get animals filtered for sitemap generation with meaningful descriptions.
-
-        This method applies quality filtering to only include animals with
-        substantial descriptions (>200 characters) to improve SEO performance
-        and Google crawl budget usage.
-
-        Args:
-            filters: Filter criteria for animals (sitemap_quality_filter should be True)
-
-        Returns:
-            List of animals with meaningful descriptions for sitemap inclusion
-        """
-        try:
-            # Override limit for sitemap generation to include all dogs
-            # Sitemaps need to include all available dogs for proper SEO
-            original_limit = filters.limit
-            filters.limit = 50000  # Google sitemap limit per file
-            filters.internal_bypass_limit = True  # Bypass the 1000 limit cap
-
-            # Get all animals matching base criteria
-            animals = self.get_animals(filters)
-
-            # Restore original limit
-            filters.limit = original_limit
-            filters.internal_bypass_limit = False
-
-            # Apply description quality filtering if requested
-            if filters.sitemap_quality_filter:
-                return self._filter_by_description_quality(animals)
-
-            return animals
-
-        except Exception as e:
-            logger.error(f"Error in get_animals_for_sitemap: {e}")
-            raise APIException(
-                status_code=500,
-                detail="Failed to fetch animals for sitemap",
-                error_code="INTERNAL_ERROR",
-            )
-
-    def _filter_by_description_quality(self, animals: list[Animal]) -> list[Animal]:
-        """
-        Filter animals by description quality for sitemap inclusion.
-
-        Only includes animals with meaningful descriptions (>200 characters)
-        to improve SEO performance and avoid wasting Google crawl budget on
-        low-quality content.
-
-        Quality criteria:
-        - Description must exist and be non-null
-        - Description must be longer than 200 characters (plain text)
-        - Excludes common fallback patterns
-
-        Args:
-            animals: List of animals to filter
-
-        Returns:
-            Filtered list containing only animals with quality descriptions
-        """
-        quality_animals = []
-
-        for animal in animals:
-            # Get description from properties
-            description = None
-            if hasattr(animal, "properties") and animal.properties:
-                description = animal.properties.get("description")  # the one story key (#568, #572)
-
-            # Skip if no description
-            if not description or not isinstance(description, str):
-                continue
-
-            # Calculate plain text length (strip HTML if present)
-            plain_text = self._strip_html_tags(description.strip())
-
-            # Skip if too short
-            if len(plain_text) < 200:
-                continue
-
-            # Skip if contains fallback patterns
-            if self._is_fallback_content(plain_text):
-                continue
-
-            quality_animals.append(animal)
-
-        logger.info(f"Filtered {len(animals)} animals to {len(quality_animals)} with quality descriptions for sitemap")
-        return quality_animals
-
-    def _strip_html_tags(self, text: str) -> str:
-        """
-        Remove HTML tags from text for length calculation.
-
-        Args:
-            text: Text that may contain HTML
-
-        Returns:
-            Plain text with HTML tags removed
-        """
-        return re.sub(r"<[^>]+>", "", text)
-
-    def _is_fallback_content(self, text: str) -> bool:
-        """
-        Check if text contains common fallback content patterns.
-
-        Args:
-            text: Plain text description
-
-        Returns:
-            True if text appears to be generic fallback content
-        """
-        # Convert to lowercase for pattern matching
-        text_lower = text.lower()
-
-        # Common fallback patterns to exclude
-        fallback_patterns = [
-            "looking for a loving forever home",
-            "contact the rescue organization to learn more",
-            "contact [organization] to learn more",
-            "wonderful dog's personality, needs, and how you can provide",
-            "ready to fly",
-        ]
-
-        # Check if text contains multiple fallback patterns (likely generated)
-        pattern_count = sum(1 for pattern in fallback_patterns if pattern in text_lower)
-
-        # If 2+ patterns match, likely fallback content
-        return pattern_count >= 2
+    def get_sitemap_dogs(self) -> list[SitemapDog]:
+        """Every dog the unfiltered list shows, newest first, with only what the
+        sitemaps and the build's choice of prerendered pages need."""
+        joins, conditions, params = self._build_filter_clause(AnimalFilterRequest())
+        self.cursor.execute(
+            f"""
+            SELECT a.id, a.slug, a.name, a.breed, a.primary_image_url, a.created_at, a.updated_at,
+                   NULLIF(a.dog_profiler_data->>'description', '') AS profile_description,
+                   CASE WHEN NULLIF(a.dog_profiler_data->>'description', '') IS NULL
+                        THEN a.properties->>'description' END AS description
+            FROM animals a
+            LEFT JOIN organizations o ON a.organization_id = o.id
+            {joins}
+            WHERE {" AND ".join(conditions)}
+            {order_clause("newest")}
+            """,
+            params,
+        )
+        return [SitemapDog(**{**row, "primary_image_url": _normalize_url(row["primary_image_url"])}) for row in self.cursor.fetchall()]
 
     def _get_animals_with_fallback(self, filters: AnimalFilterRequest) -> list[Animal]:
         """

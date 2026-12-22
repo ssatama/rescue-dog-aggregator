@@ -27,9 +27,6 @@ class AnimalFilterRequest(BaseModel):
     limit: int = Field(default=20, ge=1, le=10000, description="Number of results to return")
     offset: int = Field(default=0, ge=0, description="Number of results to skip")
 
-    # Internal flags (not exposed to external API)
-    internal_bypass_limit: bool = Field(default=False, exclude=True)
-
     # Search and basic filters
     search: str | None = Field(default=None, description="Search in animal names and descriptions")
     animal_type: str = Field(default="dog", description="Type of animal to filter by")
@@ -126,12 +123,6 @@ class AnimalFilterRequest(BaseModel):
     sort: str | None = Field(
         default="newest",
         description=("Sort order: 'recommended' (mixes rescues), 'newest', 'oldest' (waiting longest), 'age-asc' (youngest), 'age-desc' (oldest dogs), 'name-asc', 'name-desc'"),
-    )
-
-    # SEO/Sitemap filtering
-    sitemap_quality_filter: bool = Field(
-        default=False,
-        description="Filter for sitemap generation: only include animals with meaningful descriptions",
     )
 
     @field_validator("curation_type")
