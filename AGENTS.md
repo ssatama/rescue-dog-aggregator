@@ -133,7 +133,7 @@ docs/
 - Linting/formatting clean (ruff, ESLint)
 - No new type errors
 - Test count stable or increasing
-- **No JSX/TSX duplicate files** (enforced by pre-commit)
+- **No JSX/TSX duplicate files** (`cd frontend && pnpm check:duplicates`)
 - **Database isolation in tests** (global conftest.py fixture)
 
 ### Pre-Commit Validation (MANDATORY)
@@ -305,8 +305,8 @@ animals: columns include id, name, breed, standardized_breed, properties(JSONB),
          dog_profiler_data(JSONB), status, availability_confidence, slug, blur_data_url
 organizations: columns include id, name, slug, config_id, active, ships_to(JSONB),
                website_url, country, city, social_media(JSONB)
--- GIN indexes on JSONB columns for performance
--- See docs/technical/architecture.md for complete schema
+-- animals has no GIN index: a filter on its JSONB columns scans the table
+-- See database/schema.sql, explained in docs/reference/database-schema.md
 ```
 
 ## Emergency Commands
@@ -321,7 +321,7 @@ psql -d rescue_dogs -c "SELECT COUNT(*) FROM animals WHERE active = true;"
 cd frontend && rm -rf node_modules .next && pnpm install && pnpm build
 
 # Python environment rebuild
-rm -rf .venv && uv sync
+rm -rf .venv && uv sync --python 3.12
 
 # Single test
 uv run pytest tests/api/test_swipe_endpoint.py::test_name -v
@@ -331,11 +331,11 @@ pnpm jest --testNamePattern="PersonalityTraits" --watchAll=false
 ## API Endpoints
 
 - `/api/animals`: CRUD + filtering, search, stats, breeds
-- `/api/swipe`: Tinder-like discovery interface
+- `/api/dogs/swipe`: Tinder-like discovery interface
 - `/api/llm`: Enrichment coverage stats (admin-key gated; enrichment itself runs in the cron)
 - `/api/organizations`: Org management, metrics, stats
-- `/api/monitoring`: Health checks, scraper status, metrics
-- `/api/sentry-test`: Error tracking debug endpoints
+- `/api/monitoring`: Scraper status, metrics (admin key). The health check is `/health`
+- `/api/sentry-test`: Error tracking debug endpoints (not in production)
 
 ## LLM Integration
 
@@ -371,5 +371,4 @@ imports it; do not duplicate content between them.
 - Setup: `docs/guides/installation.md`
 - Deployment: `docs/guides/deployment.md`
 - Testing: `docs/guides/testing.md`
-- Troubleshooting: `docs/troubleshooting.md`
 - Operational runbooks: the `ops-commands` skill
