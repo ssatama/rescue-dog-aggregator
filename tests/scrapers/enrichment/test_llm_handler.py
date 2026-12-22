@@ -113,30 +113,19 @@ class TestLLMEnrichmentHandlerEnrichment:
             result = handler.enrich_animals(animals)
             assert result is False
 
-    def test_enrich_animals_calls_alert_on_exception(self):
+    def test_a_crash_reaches_sentry_with_its_stack(self):
+        """Not through the failed-profiles alert, whose open issue would hide a new bug (#855)."""
         mock_config = Mock()
         mock_config.get_scraper_config_dict.return_value = {"enable_llm_profiling": True}
-        mock_alert = Mock()
+        alert = Mock()
+        handler = LLMEnrichmentHandler(organization_id=1, organization_name="Test Org", org_config=mock_config, alert_callback=alert)
+        crash = Exception("Pipeline error")
 
-        handler = LLMEnrichmentHandler(
-            organization_id=1,
-            organization_name="Test Org",
-            org_config=mock_config,
-            alert_callback=mock_alert,
-        )
+        with patch.object(handler, "_process_enrichment_batch", side_effect=crash), patch("scrapers.enrichment.llm_handler.capture_scraper_error") as capture:
+            assert handler.enrich_animals([{"id": 1, "data": {"name": "Buddy"}, "action": "create"}]) is False
 
-        animals = [{"id": 1, "data": {"name": "Buddy"}, "action": "create"}]
-
-        with patch.object(handler, "_process_enrichment_batch", side_effect=Exception("Pipeline error")):
-            result = handler.enrich_animals(animals)
-
-            assert result is False
-            mock_alert.assert_called_once()
-            call_args = mock_alert.call_args
-            assert call_args.kwargs["org_name"] == "Test Org"
-            assert call_args.kwargs["batch_size"] == 1
-            assert call_args.kwargs["failed_count"] == 1
-            assert "Pipeline error" in call_args.kwargs["error_message"]
+        capture.assert_called_once_with(crash, org_name="Test Org", org_id=1, phase="llm_enrichment")
+        alert.assert_not_called()
 
 
 @pytest.mark.unit

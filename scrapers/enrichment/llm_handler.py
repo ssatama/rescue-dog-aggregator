@@ -8,6 +8,7 @@ from typing import Any
 import sentry_sdk
 
 from scrapers.constants import MAX_PROFILE_FAILED_RUNS
+from scrapers.sentry_integration import capture_scraper_error
 
 
 class LLMEnrichmentHandler:
@@ -92,13 +93,8 @@ class LLMEnrichmentHandler:
                 sentry_sdk.capture_exception(e, scope=scope)
             return False
         except Exception as e:
-            # One Sentry event: the alert below, with the error in it
-            self.logger.warning(f"Error during LLM enrichment post-processing: {e}", exc_info=True)
-            self._alert_failure(
-                batch_size=len(animals_for_enrichment),
-                failed_count=len(animals_for_enrichment),
-                error_message=repr(e),
-            )
+            # With its stack: a crash here is a bug, not a dog whose profile failed
+            capture_scraper_error(e, org_name=self.organization_name, org_id=self.organization_id, phase="llm_enrichment")
             return False
 
     def _process_enrichment_batch(self, animals_for_enrichment: list[dict[str, Any]], llm_org_id: int) -> bool:

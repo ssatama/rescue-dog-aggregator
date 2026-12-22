@@ -297,6 +297,19 @@ def alert_partial_failure(
     )
 
 
+def alert_detail_pages_failed(org_name: str, attempted: int, failed_urls: list[str], org_id: int | None = None, scrape_log_id: int | None = None) -> None:
+    """ERROR: too many of a run's dog pages failed, so new dogs stop arriving."""
+    _send_alert(
+        "detail_pages_failed",
+        f"{org_name}: {len(failed_urls)} of {attempted} detail pages failed",
+        "error",
+        org_name,
+        org_id,
+        {"attempted": attempted, "failed": len(failed_urls), "failed_urls": failed_urls[:20]},
+        scrape_log_id=scrape_log_id,
+    )
+
+
 def alert_dogs_not_saved(
     org_name: str,
     dogs_collected: int,

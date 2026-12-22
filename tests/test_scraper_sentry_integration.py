@@ -427,6 +427,7 @@ class TestOneIssuePerProblemAndRescue:
         [
             ("zero_dogs_found", lambda s, org: s.alert_zero_dogs_found("Rescue", org_id=org)),
             ("partial_failure", lambda s, org: s.alert_partial_failure("Rescue", dogs_found=5, historical_average=100.0, org_id=org)),
+            ("detail_pages_failed", lambda s, org: s.alert_detail_pages_failed("Rescue", attempted=9, failed_urls=["https://example.org/1"], org_id=org)),
             ("dogs_not_saved", lambda s, org: s.alert_dogs_not_saved("Rescue", dogs_collected=9, rejected={"no_image": 2}, save_errors=1, org_id=org)),
             ("llm_enrichment_failure", lambda s, org: s.alert_llm_enrichment_failure("Rescue", batch_size=9, failed_count=2, org_id=org)),
         ],

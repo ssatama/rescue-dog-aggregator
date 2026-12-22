@@ -7,6 +7,7 @@ from datetime import datetime
 
 from scrapers.scrape_stats import ScrapeStats
 from scrapers.sentry_integration import (
+    alert_detail_pages_failed,
     alert_dogs_not_saved,
     alert_partial_failure,
     capture_scraper_error,
@@ -180,12 +181,12 @@ class RunReporting:
         if len(self.detail_failures) / attempted <= self.LOSS_ALERT_RATE:
             return
         try:
-            capture_scraper_error(
-                error=RuntimeError(f"{len(self.detail_failures)} of {attempted} detail pages failed, e.g. {self.detail_failures[: self.LOST_IDS_LOG_CAP]}"),
+            alert_detail_pages_failed(
                 org_name=self.get_organization_name(),
+                attempted=attempted,
+                failed_urls=self.detail_failures,
                 org_id=self.organization_id,
                 scrape_log_id=getattr(self, "scrape_log_id", None),
-                phase="detail_pages",
             )
         except Exception as e:
             self.logger.error(f"Failed to emit detail-failure Sentry alert: {e}")
@@ -355,8 +356,7 @@ class RunReporting:
         against the historical average.
 
         Zero-dogs case is handled separately by alert_zero_dogs_found earlier
-        in run(), so we skip when animals_found is 0. Missing baseline also
-        skips — we can't call it a drop without one. Sentry transport errors
+        in run(), so we skip when animals_found is 0. Sentry transport errors
         are swallowed: observability plumbing must never abort a scrape
         mid-flight, or stale detection and the run's warning completion with
         its metrics never happen.
@@ -368,6 +368,8 @@ class RunReporting:
 
         historical_avg = self.session_manager.get_historical_average_dogs_found()
         if historical_avg is None or historical_avg <= 0:
+            # A new rescue below the absolute minimum: this ERROR line is its Sentry event
+            self.logger.error(f"{self.get_organization_name()}: only {animals_found} dogs found, and no earlier runs to compare with")
             return
 
         try:
