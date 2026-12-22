@@ -14,6 +14,8 @@ _STALE_UPDATE_SQL = """
         WHERE organization_id = %(org)s
         AND (last_seen_at IS NULL OR last_seen_at < %(session)s)
         AND status NOT IN ('adopted', 'reserved')
+        -- A retired dog has nothing left to change
+        AND (active OR status <> 'unknown')
     )
     UPDATE animals
     SET consecutive_scrapes_missing = consecutive_scrapes_missing + 1,

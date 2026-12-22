@@ -1,11 +1,7 @@
-"""
-Secure scraper loader with validated imports and dependency injection.
-Follows CLAUDE.md principles: immutable data, pure functions, dependency injection.
-"""
+"""Loads a rescue's scraper and attaches the services it needs."""
 
 import importlib
 import logging
-import sys
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -37,119 +33,11 @@ class ScraperModuleInfo:
 
 
 class SecureScraperLoader:
-    """Secure scraper loader with import validation."""
-
-    # Whitelist of allowed scraper modules
-    ALLOWED_MODULES: set[str] = {
-        "scrapers.pets_turkey.dogs_scraper",
-        "scrapers.happy_tails.dogs_scraper",
-        "scrapers.base_scraper",
-        "scrapers.animalrescuebosnia.animalrescuebosnia_scraper",
-        "scrapers.daisy_family_rescue.dogs_scraper",
-        "scrapers.misis_rescue.scraper",
-        "scrapers.pets_in_turkey.dogs_scraper",
-        "scrapers.pets_in_turkey.petsinturkey_scraper",
-        "scrapers.rean.dogs_scraper",
-        "scrapers.theunderdog.theunderdog_scraper",
-        "scrapers.tierschutzverein_europa.dogs_scraper",
-        "scrapers.woof_project.dogs_scraper",
-        "scrapers.galgosdelsol.galgosdelsol_scraper",
-        "scrapers.santerpawsbulgarianrescue.santerpawsbulgarianrescue_scraper",
-        "scrapers.manytearsrescue.manytearsrescue_scraper",
-        "scrapers.dogstrust.dogstrust_scraper",
-        "scrapers.furryrescueitaly.furryrescueitaly_scraper",
-        "scrapers.hunderettung_europa.dogs_scraper",
-        # Add new modules here as needed
-    }
-
-    def __init__(self, allowed_modules: set[str] | None = None):
-        """Initialize with optional custom allowed modules."""
-        self.allowed_modules = allowed_modules or self.ALLOWED_MODULES
-        self._module_cache: dict[str, type] = {}
-
-    def validate_module_path(self, module_path: str) -> bool:
-        """Validate module path against whitelist."""
-        if not module_path:
-            return False
-
-        if module_path not in self.allowed_modules:
-            logger.warning(f"Module not in whitelist: {module_path}")
-            return False
-
-        return True
-
-    def validate_class_name(self, class_name: str) -> bool:
-        """Validate class name format."""
-        if not class_name:
-            return False
-
-        if not class_name.isidentifier():
-            logger.warning(f"Invalid class name format: {class_name}")
-            return False
-
-        # Additional validation: class name should end with "Scraper"
-        if not class_name.endswith("Scraper"):
-            logger.warning(f"Class name should end with 'Scraper': {class_name}")
-            return False
-
-        return True
+    """Loads a scraper class named in configs/organizations/ and wires up its services."""
 
     def load_scraper_class(self, module_info: ScraperModuleInfo) -> type[ScraperProtocol]:
-        """Load and validate scraper class."""
-        # Check cache first
-        cache_key = f"{module_info.module_path}.{module_info.class_name}"
-        if cache_key in self._module_cache:
-            return self._module_cache[cache_key]
-
-        # Validate module path
-        if not self.validate_module_path(module_info.module_path):
-            raise SecurityError(f"Module not allowed: {module_info.module_path}")
-
-        # Validate class name
-        if not self.validate_class_name(module_info.class_name):
-            raise ValueError(f"Invalid class name: {module_info.class_name}")
-
-        try:
-            # Ensure project root is in Python path before importing
-            self._ensure_project_path()
-
-            # Import module
-            module = importlib.import_module(module_info.module_path)
-
-            # Get class
-            if not hasattr(module, module_info.class_name):
-                raise AttributeError(f"Class '{module_info.class_name}' not found in module '{module_info.module_path}'")
-
-            scraper_class = getattr(module, module_info.class_name)
-
-            # Validate class implements expected interface
-            if not self._validate_scraper_interface(scraper_class):
-                raise TypeError(f"Class '{module_info.class_name}' does not implement expected scraper interface")
-
-            # Cache the class
-            self._module_cache[cache_key] = scraper_class
-
-            logger.info(f"Successfully loaded scraper: {module_info.class_name} from {module_info.module_path}")
-            return scraper_class
-
-        except ImportError as e:
-            logger.error(f"Failed to import module '{module_info.module_path}': {e}")
-            raise
-        except AttributeError as e:
-            logger.error(f"Class '{module_info.class_name}' not found in module '{module_info.module_path}': {e}")
-            raise
-
-    def _validate_scraper_interface(self, scraper_class: type) -> bool:
-        """Validate that class implements expected scraper interface."""
-        # Check if class has required methods
-        required_methods = ["__init__", "run"]
-
-        for method_name in required_methods:
-            if not hasattr(scraper_class, method_name):
-                logger.warning(f"Scraper class missing required method: {method_name}")
-                return False
-
-        return True
+        """Import the module and return its scraper class."""
+        return getattr(importlib.import_module(module_info.module_path), module_info.class_name)
 
     def create_scraper_instance(self, module_info: ScraperModuleInfo, config_id: str) -> ScraperProtocol:
         """Create scraper instance with dependency injection."""
@@ -206,31 +94,3 @@ class SecureScraperLoader:
         if not result or not result.success:
             raise RuntimeError(f"Organization sync failed for {org_config.id}: {getattr(result, 'error', None) or 'no result'}")
         return result.organization_id
-
-    def clear_cache(self):
-        """Clear module cache (for testing)."""
-        self._module_cache.clear()
-
-    def _ensure_project_path(self):
-        """Ensure project root is in Python path for module imports."""
-        import os
-
-        # Calculate project root relative to this file
-        current_file = os.path.abspath(__file__)
-        utils_dir = os.path.dirname(current_file)
-        project_root = os.path.dirname(utils_dir)
-
-        # Always ensure project root is at the beginning of sys.path for proper import resolution
-        if project_root in sys.path:
-            # Remove it from its current position
-            sys.path.remove(project_root)
-
-        # Insert at the beginning
-        sys.path.insert(0, project_root)
-        logger.debug(f"Ensured project root is at beginning of Python path: {project_root}")
-
-
-class SecurityError(Exception):
-    """Raised when security validation fails."""
-
-    pass

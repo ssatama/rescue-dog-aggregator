@@ -55,32 +55,6 @@ class ConfigScraperRunner:
             "error": result.error,
         }
 
-    def run_all_enabled_scrapers(self) -> dict[str, Any]:
-        """Run all enabled scrapers.
-
-        Returns:
-            Dictionary with batch run results
-        """
-        result = self._secure_runner.run_all_enabled_scrapers()
-        return {
-            "success": result.success,
-            "total_orgs": result.total_orgs,
-            "successful": result.successful,
-            "failed": result.failed,
-            "results": [
-                {
-                    "config_id": r.config_id,
-                    "success": r.success,
-                    "organization": r.organization,
-                    "animals_found": r.animals_found,
-                    "error": r.error,
-                }
-                for r in result.results
-            ],
-            "sync_results": result.sync_results,
-            "error": result.error,
-        }
-
     def get_scraper_status(self, config_id: str) -> dict[str, Any]:
         """Get status information for a scraper.
 

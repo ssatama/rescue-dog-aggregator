@@ -38,7 +38,6 @@ dev = [
     "pytest-mock>=3.15.1",
     "pytest-xdist>=3.8.0",
     "ruff>=0.16.3",
-    "mypy>=2.2.0",
     "types-requests>=2.33.0.20260712",
     "ipython>=9.16.1",
     "watchdog>=6.0.0",
@@ -72,7 +71,6 @@ exclude = [
     "build",
     "dist",
     "__pycache__",
-    ".mypy_cache",
     ".pytest_cache",
     ".coverage",
     "htmlcov",
@@ -92,9 +90,3 @@ quote-style = "double"
 [tool.ruff.lint.isort]
 known-first-party = ["api", "scrapers", "services", "utils", "database", "tests"]
 
-[tool.mypy]
-python_version = "3.12"
-warn_return_any = true
-warn_unused_ignores = true
-disallow_untyped_defs = false
-ignore_missing_imports = true

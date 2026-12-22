@@ -47,7 +47,7 @@ def _gallery_sources(animal_data: dict[str, Any]) -> list[str]:
 MAX_GALLERY_PHOTOS = 8
 MIN_GALLERY_SIDE = 300
 # Matches the R2 client's connection pool (max_pool_connections=5)
-GALLERY_UPLOAD_WORKERS = 5
+PHOTO_UPLOAD_WORKERS = 5
 # A paced rescue's new photos per run, one at a time at its request rate: the
 # rest are fetched on later runs. Hunderettung Europa's site went down after
 # its first run fetched ~1,000 photos five at a time (2026-10-01).
@@ -156,15 +156,7 @@ class ImageProcessingService:
             paced, fetched = self._fetch_paced(list(pending.items()), pace, organization_name)
             uploaded.update(paced)
         elif pending:
-            with ThreadPoolExecutor(max_workers=GALLERY_UPLOAD_WORKERS) as pool:
-                futures = {pool.submit(self.r2_service.upload_image_with_size, source, name, organization_name): source for source, name in pending.items()}
-                for future in as_completed(futures):
-                    try:
-                        uploaded[futures[future]] = future.result()
-                    except Exception as e:
-                        # One photo's failure must not cost the rest of the run
-                        self.logger.warning(f"Gallery photo {futures[future]} failed: {e}")
-                        uploaded[futures[future]] = None
+            uploaded = self._fetch_in_parallel(pending, organization_name)
         photos = {**known, **uploaded}
         for animal in animals_data:
             sources = _gallery_sources(animal)
@@ -199,14 +191,14 @@ class ImageProcessingService:
             try:
                 photo = self.r2_service.upload_image_with_size(source, name, organization_name)
             except Exception as e:
-                self.logger.warning(f"Gallery photo {source} failed: {e}")
+                self.logger.warning(f"Photo {source} failed: {e}")
                 photo = None
             results[source] = photo
             fetched += 1
             # A dead link (UNUSABLE_PHOTO) answered; only no answer counts
             failures = failures + 1 if photo is None else 0
             if failures >= PACED_FAILURES_IN_A_ROW:
-                self.logger.warning(f"🖼️ {failures} gallery photos failed in a row; leaving the rest for a later run")
+                self.logger.warning(f"🖼️ {failures} photos failed in a row; leaving the rest for a later run")
                 break
         return results, fetched
 
@@ -308,8 +300,7 @@ class ImageProcessingService:
         """
         self.logger.info(f"📤 Uploading primary image to R2 for {processed_data.get('name', 'unknown')}")
 
-        # Use circuit breaker upload to prevent excessive failures
-        r2_url, success = self.r2_service.upload_image_with_circuit_breaker(
+        r2_url, success = self.r2_service.upload_image_from_url(
             original_url,
             processed_data.get("name", "unknown"),
             organization_name,
@@ -399,114 +390,53 @@ class ImageProcessingService:
         self,
         animals_data: list[dict[str, Any]],
         organization_name: str,
-        batch_size: int = 5,
-        use_concurrent: bool = True,
         connect: Connect | None = None,
         counts: "ScrapeStats | None" = None,
+        pace: Callable[[], None] | None = None,
     ) -> list[dict[str, Any]]:
-        """Process multiple animal images in batches with deduplication for better performance.
+        """Put every dog's main photo on R2, each source URL once (in place).
 
-        Args:
-            animals_data: List of animal data dictionaries with primary_image_url
-            organization_name: Organization name for R2 path
-            batch_size: Number of images to upload per batch
-            use_concurrent: Whether to use concurrent uploads
-            connect: Opens a database connection, held only to look up photos already stored
-            counts: Optional run stats whose images_uploaded, images_reused and
-                images_failed counts (per animal) are added to
-
-        Returns:
-            Updated list of animal data with uploaded image URLs
+        A photo that fails keeps its source URL, and the next run tries again.
+        `connect` opens a database connection, held only to look up photos
+        already stored; `counts` gets the run's per-dog photo counts; `pace` is
+        the scraper's request clock, as in batch_process_galleries.
         """
-        # Collect all original URLs for deduplication check
-        all_original_urls = []
-        animal_url_indices = {}  # Map original URL to list of animal indices
-
-        for i, animal in enumerate(animals_data):
-            if animal.get("primary_image_url"):
-                original_url = animal["primary_image_url"]
-                if self._validate_image_url(original_url):
-                    all_original_urls.append(original_url)
-                    if original_url not in animal_url_indices:
-                        animal_url_indices[original_url] = []
-                    animal_url_indices[original_url].append(i)
-
-        if not all_original_urls:
-            self.logger.info("No images to process in batch")
+        dogs_by_url: dict[str, list[dict[str, Any]]] = {}
+        for animal in animals_data:
+            url = animal.get("primary_image_url")
+            if url and self._validate_image_url(url):
+                dogs_by_url.setdefault(url, []).append(animal)
+        if not dogs_by_url:
             return animals_data
 
-        # Query database for existing image mappings (deduplication)
-        existing_mappings = {}
-        if connect:
-            existing_mappings = self._get_existing_image_mappings(all_original_urls, connect)
-            if existing_mappings:
-                self.logger.info(f"♻️ Found {len(existing_mappings)} existing R2 images to reuse")
+        stored = self._get_existing_image_mappings(list(dogs_by_url), connect) if connect else {}
+        new = {url: dogs[0].get("name") or "unknown" for url, dogs in dogs_by_url.items() if url not in stored}
+        photos: dict[str, dict[str, Any] | None] = {}
+        if new and self.r2_service.prepare_for_parallel_uploads():
+            photos = self._fetch_paced(list(new.items()), pace, organization_name)[0] if pace else self._fetch_in_parallel(new, organization_name)
 
-        # Separate images into reusable and new uploads
-        images_to_upload = []
-        reused_count = 0
-        uploaded_count = 0
-        failed_count = 0
-
-        for original_url in set(all_original_urls):  # Use set to avoid duplicate processing
-            if original_url in existing_mappings:
-                # Reuse existing R2 URL for all animals with this original URL
-                r2_url = existing_mappings[original_url]
-                for animal_idx in animal_url_indices[original_url]:
-                    animals_data[animal_idx]["primary_image_url"] = r2_url
-                    animals_data[animal_idx]["original_image_url"] = original_url
-                    reused_count += 1
-                    self.logger.debug(f"♻️ Reusing R2 image for {animals_data[animal_idx].get('name', 'unknown')}")
-            else:
-                # Need to upload this image (only once even if multiple animals use it)
-                first_animal_idx = animal_url_indices[original_url][0]
-                animal_name = animals_data[first_animal_idx].get("name", "unknown")
-                images_to_upload.append((original_url, animal_name, organization_name))
-
-        # Log deduplication stats
-        total_images = len(all_original_urls)
-        unique_images = len(set(all_original_urls))
-        self.logger.info(f"📦 Batch processing {total_images} images: {unique_images} unique, {reused_count} reused, {len(images_to_upload)} to upload")
-
-        # Only upload if there are new images
-        if images_to_upload:
-            # Choose upload strategy based on configuration
-            if use_concurrent and len(images_to_upload) > 3:
-                # Use concurrent upload for better performance
-                results, stats = self.r2_service.concurrent_upload_images_with_stats(
-                    images_to_upload,
-                    max_workers=3,
-                    throttle_ms=200,
-                    adaptive_throttle=True,
-                )
-                self.logger.info(f"✅ Concurrent upload complete: {stats['successful']}/{stats['total']} successful ({stats['success_rate']:.1f}%) in {stats['total_time']:.1f}s")
-            else:
-                # Use batch upload with adaptive delays
-                results, stats = self.r2_service.batch_upload_images_with_stats(images_to_upload, batch_size=batch_size, adaptive_delay=True)
-                self.logger.info(f"✅ Batch upload complete: {stats['successful']}/{stats['total']} successful ({stats['success_rate']:.1f}%) in {stats['total_time']:.1f}s")
-
-            # Update animal data with newly uploaded URLs
-            for i, (uploaded_url, success) in enumerate(results):
-                if i < len(images_to_upload):
-                    original_url = images_to_upload[i][0]
-
-                    # Update all animals that use this original URL
-                    if original_url in animal_url_indices:
-                        for animal_idx in animal_url_indices[original_url]:
-                            if success and uploaded_url:
-                                animals_data[animal_idx]["primary_image_url"] = uploaded_url
-                                animals_data[animal_idx]["original_image_url"] = original_url
-                                uploaded_count += 1
-                            else:
-                                failed_count += 1
-                                # Keep original URL on failure
-                                animals_data[animal_idx]["original_image_url"] = original_url
-        else:
-            self.logger.info("✨ All images already exist in R2, no uploads needed!")
+        uploaded = {url: photo["url"] for url, photo in photos.items() if photo}
+        for url, dogs in dogs_by_url.items():
+            for animal in dogs:
+                animal["original_image_url"] = url
+                animal["primary_image_url"] = stored.get(url) or uploaded.get(url) or url
 
         if counts is not None:
-            counts.images_uploaded += uploaded_count
-            counts.images_reused += reused_count
-            counts.images_failed += failed_count
-
+            counts.images_reused += sum(len(dogs_by_url[url]) for url in stored)
+            counts.images_uploaded += sum(len(dogs_by_url[url]) for url in uploaded)
+            counts.images_failed += sum(len(dogs_by_url[url]) for url in new.keys() - uploaded.keys())
         return animals_data
+
+    def _fetch_in_parallel(self, pending: dict[str, str], organization_name: str) -> dict[str, dict[str, Any] | None]:
+        """Every photo (source URL -> dog name) at once, PHOTO_UPLOAD_WORKERS at a time."""
+        results: dict[str, dict[str, Any] | None] = {}
+        with ThreadPoolExecutor(max_workers=PHOTO_UPLOAD_WORKERS) as pool:
+            futures = {pool.submit(self.r2_service.upload_image_with_size, source, name, organization_name): source for source, name in pending.items()}
+            for future in as_completed(futures):
+                try:
+                    results[futures[future]] = future.result()
+                except Exception as e:
+                    # One photo's failure must not cost the rest of the run
+                    self.logger.warning(f"Photo {futures[future]} failed: {e}")
+                    results[futures[future]] = None
+        return results

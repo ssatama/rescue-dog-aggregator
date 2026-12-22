@@ -6,7 +6,7 @@ Consolidates all BaseScraper + DatabaseService integration tests:
 - test_basescraper_database_integration_complete.py
 """
 
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pytest
 
@@ -28,14 +28,6 @@ class TestBaseScraperWithDatabaseService:
 
         return MockScraperWithService
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_save_animal_delegates_to_database_service_for_new_animal(self, mock_scraper_with_service):
         """Test that save_animal uses injected DatabaseService to create new animals."""
         mock_db_service = Mock(spec=DatabaseService)
@@ -59,14 +51,6 @@ class TestBaseScraperWithDatabaseService:
         assert animal_id == 123
         assert action == "added"
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_save_animal_delegates_to_database_service_for_existing_animal(self, mock_scraper_with_service):
         """Test that save_animal uses injected DatabaseService to update existing animals."""
         mock_db_service = Mock(spec=DatabaseService)
@@ -94,14 +78,6 @@ class TestBaseScraperWithDatabaseService:
         assert animal_id == 456
         assert action == "updated"
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_save_animal_returns_error_without_database_service(self, mock_scraper_with_service):
         """Test that save_animal returns error tuple when no DatabaseService is injected."""
         scraper = mock_scraper_with_service(organization_id=1)
@@ -117,14 +93,6 @@ class TestBaseScraperWithDatabaseService:
         assert animal_id is None
         assert action == "error"
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_save_animal_logs_service_unavailable_without_database_service(self, mock_scraper_with_service, caplog):
         """Test that save_animal logs warning when no DatabaseService is available."""
         scraper = mock_scraper_with_service(organization_id=1)
@@ -153,14 +121,6 @@ class TestBaseScraperCompleteIntegration:
 
         return MockScraperWithService
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_all_database_methods_use_service(self, mock_scraper_with_service):
         """Test that all database methods use injected DatabaseService."""
         mock_db_service = Mock(spec=DatabaseService)
@@ -207,14 +167,6 @@ class TestBaseScraperCompleteIntegration:
         mock_db_service.complete_scrape_log.assert_called_with(456, "completed", 10, 5, 3, None, None, None, None)
         assert result is True
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_a_scraper_without_the_service_refuses_rather_than_degrades(self, mock_scraper_with_service):
         """Without a DatabaseService there is nothing a scrape can accomplish.
 

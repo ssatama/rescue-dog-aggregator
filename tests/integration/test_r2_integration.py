@@ -1,10 +1,16 @@
 import os
 import sys
+from io import BytesIO
 from unittest.mock import Mock, patch
 
 import pytest
+from PIL import Image
 
 from utils.r2_service import R2Service
+
+_buffer = BytesIO()
+Image.new("RGB", (640, 480)).save(_buffer, format="JPEG")
+JPEG = _buffer.getvalue()
 
 # Add project root to path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -39,7 +45,7 @@ class TestR2Integration:
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.headers = {"content-type": "image/jpeg"}
-        mock_response.content = b"fake_image_data"
+        mock_response.content = JPEG
         mock_response.raise_for_status = Mock()  # Mock this method to avoid exceptions
         mock_requests.return_value = mock_response
 
@@ -132,7 +138,7 @@ class TestR2Integration:
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.headers = {"content-type": "image/jpeg"}
-        mock_response.content = b"fake_image_data"
+        mock_response.content = JPEG
         mock_response.raise_for_status = Mock()
         mock_requests.return_value = mock_response
 

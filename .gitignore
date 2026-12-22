@@ -94,7 +94,6 @@ experimental_test_*.py
 !/.mcp.json
 .gemini/
 .serena/
-.mypy_cache/
 
 # === Deployment ===
 .vercel

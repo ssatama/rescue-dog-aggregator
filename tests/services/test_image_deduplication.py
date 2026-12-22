@@ -1,252 +1,116 @@
-"""Test image deduplication functionality in ImageProcessingService."""
+"""Main photos: each source URL reaches R2 once, and one already there isn't fetched again."""
 
-import logging
 from unittest.mock import MagicMock, Mock
 
 import pytest
 
-from services.image_processing_service import ImageProcessingService
+from services.image_processing_service import PACED_FAILURES_IN_A_ROW, ImageProcessingService
+
+SITE = "https://rescue.example"
+CDN = "https://images.rescuedogs.me/org"
 
 
-@pytest.mark.external
-@pytest.mark.integration
+def _dog(name: str, photo: str) -> dict:
+    return {"name": name, "primary_image_url": photo}
+
+
+def _connect(stored: dict[str, str]) -> MagicMock:
+    connect = MagicMock()
+    connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value.fetchall.return_value = list(stored.items())
+    return connect
+
+
+@pytest.fixture
+def r2():
+    service = Mock()
+    service.upload_image_with_size.side_effect = lambda url, name, org: {"url": f"{CDN}/{url.rsplit('/', 1)[-1]}", "original_url": url}
+    return service
+
+
+@pytest.fixture
+def images(r2):
+    return ImageProcessingService(r2_service=r2)
+
+
+def _fetched(r2) -> list[str]:
+    return sorted(call.args[0] for call in r2.upload_image_with_size.call_args_list)
+
+
 @pytest.mark.unit
-class TestImageDeduplication:
-    """Test deduplication of images to avoid re-uploading existing R2 images."""
+class TestMainPhotos:
+    def test_a_photo_already_on_r2_is_reused(self, images, r2):
+        dogs = [_dog("Old", f"{SITE}/old.jpg"), _dog("New", f"{SITE}/new.jpg")]
 
-    @pytest.fixture
-    def mock_r2_service(self):
-        """Create mock R2 service."""
-        mock_r2 = Mock()
-        mock_r2.batch_upload_images_with_stats.return_value = (
-            [("https://images.rescuedogs.me/org/dog1.jpg", True)],
-            {"successful": 1, "total": 1, "success_rate": 100.0, "total_time": 1.0},
-        )
-        mock_r2.concurrent_upload_images_with_stats.return_value = (
-            [("https://images.rescuedogs.me/org/dog1.jpg", True)],
-            {"successful": 1, "total": 1, "success_rate": 100.0, "total_time": 1.0},
-        )
-        return mock_r2
+        images.batch_process_images(dogs, "org", connect=_connect({f"{SITE}/old.jpg": f"{CDN}/stored.jpg"}))
 
-    @pytest.fixture
-    def mock_database_connection(self):
-        """Create mock database connection with cursor."""
-        mock_cursor = Mock()
-        connect = MagicMock()
-        connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value = mock_cursor
-        return connect, mock_cursor
-
-    @pytest.fixture
-    def image_service(self, mock_r2_service):
-        """Create ImageProcessingService with mocked dependencies."""
-        service = ImageProcessingService(r2_service=mock_r2_service)
-        return service
-
-    def test_deduplication_reuses_existing_r2_images(self, image_service, mock_database_connection):
-        """Test that existing R2 images are reused instead of re-uploaded."""
-        connect, mock_cursor = mock_database_connection
-
-        # Mock database query to return existing mapping
-        mock_cursor.fetchall.return_value = [
-            (
-                "https://example.com/dog1.jpg",
-                "https://images.rescuedogs.me/org/existing1.jpg",
-            ),
-            (
-                "https://example.com/dog2.jpg",
-                "https://images.rescuedogs.me/org/existing2.jpg",
-            ),
+        assert _fetched(r2) == [f"{SITE}/new.jpg"]
+        assert [(d["primary_image_url"], d["original_image_url"]) for d in dogs] == [
+            (f"{CDN}/stored.jpg", f"{SITE}/old.jpg"),
+            (f"{CDN}/new.jpg", f"{SITE}/new.jpg"),
         ]
 
-        animals_data = [
-            {"name": "Dog1", "primary_image_url": "https://example.com/dog1.jpg"},
-            {"name": "Dog2", "primary_image_url": "https://example.com/dog2.jpg"},
-            {
-                "name": "Dog3",
-                "primary_image_url": "https://example.com/dog3.jpg",
-            },  # New image
-        ]
+    def test_dogs_sharing_a_photo_share_one_upload(self, images, r2):
+        dogs = [_dog(name, f"{SITE}/litter.jpg") for name in ("A", "B", "C")]
 
-        result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
+        images.batch_process_images(dogs, "org", connect=_connect({}))
 
-        # Verify database was queried for existing mappings
-        mock_cursor.execute.assert_called_once()
-        query = mock_cursor.execute.call_args[0][0]
-        assert "SELECT DISTINCT original_image_url, primary_image_url" in query
-        assert "WHERE original_image_url IN" in query  # Updated to match new IN clause instead of ANY()
+        assert _fetched(r2) == [f"{SITE}/litter.jpg"]
+        assert {d["primary_image_url"] for d in dogs} == {f"{CDN}/litter.jpg"}
 
-        # Verify existing images were reused
-        assert result[0]["primary_image_url"] == "https://images.rescuedogs.me/org/existing1.jpg"
-        assert result[0]["original_image_url"] == "https://example.com/dog1.jpg"
-        assert result[1]["primary_image_url"] == "https://images.rescuedogs.me/org/existing2.jpg"
-        assert result[1]["original_image_url"] == "https://example.com/dog2.jpg"
+    def test_without_a_database_everything_is_uploaded(self, images, r2):
+        images.batch_process_images([_dog("A", f"{SITE}/a.jpg"), _dog("B", f"{SITE}/b.jpg")], "org")
 
-        # Verify only new image was uploaded
-        image_service.r2_service.batch_upload_images_with_stats.assert_called_once()
-        upload_args = image_service.r2_service.batch_upload_images_with_stats.call_args[0][0]
-        assert len(upload_args) == 1  # Only Dog3
-        assert upload_args[0][0] == "https://example.com/dog3.jpg"
+        assert _fetched(r2) == [f"{SITE}/a.jpg", f"{SITE}/b.jpg"]
 
-    def test_deduplication_handles_duplicate_urls_in_batch(self, image_service, mock_database_connection):
-        """Test that duplicate URLs within the same batch are handled correctly."""
-        connect, mock_cursor = mock_database_connection
+    def test_data_urls_and_r2_urls_are_left_alone(self, images, r2):
+        dogs = [_dog("Data", "data:image/png;base64,abc"), _dog("Stored", f"{CDN}/x.jpg"), {"name": "None"}]
 
-        # No existing mappings
-        mock_cursor.fetchall.return_value = []
+        assert images.batch_process_images(dogs, "org", connect=_connect({})) == dogs
+        r2.upload_image_with_size.assert_not_called()
+        assert not any("original_image_url" in d for d in dogs)
 
-        # Multiple animals with same image URL
-        animals_data = [
-            {"name": "Dog1", "primary_image_url": "https://example.com/same.jpg"},
-            {"name": "Dog2", "primary_image_url": "https://example.com/same.jpg"},
-            {"name": "Dog3", "primary_image_url": "https://example.com/same.jpg"},
-        ]
+    def test_one_failing_photo_keeps_its_source_url_and_costs_the_others_nothing(self, images, r2):
+        def upload(url, name, org):
+            if url.endswith("a.jpg"):
+                raise RuntimeError("boom")
+            return {"url": f"{CDN}/b.jpg"}
 
-        # Mock R2 upload
-        image_service.r2_service.batch_upload_images_with_stats.return_value = (
-            [("https://images.rescuedogs.me/org/same.jpg", True)],
-            {"successful": 1, "total": 1, "success_rate": 100.0, "total_time": 1.0},
-        )
+        r2.upload_image_with_size.side_effect = upload
+        dogs = [_dog("A", f"{SITE}/a.jpg"), _dog("B", f"{SITE}/b.jpg")]
 
-        result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
+        images.batch_process_images(dogs, "org")
 
-        # Verify only one upload for the duplicate URL
-        image_service.r2_service.batch_upload_images_with_stats.assert_called_once()
-        upload_args = image_service.r2_service.batch_upload_images_with_stats.call_args[0][0]
-        assert len(upload_args) == 1  # Only one upload despite 3 animals
+        assert [d["primary_image_url"] for d in dogs] == [f"{SITE}/a.jpg", f"{CDN}/b.jpg"]
+        assert dogs[0]["original_image_url"] == f"{SITE}/a.jpg"
 
-        # All animals should get the same R2 URL
-        assert all(animal["primary_image_url"] == "https://images.rescuedogs.me/org/same.jpg" for animal in result)
-        assert all(animal["original_image_url"] == "https://example.com/same.jpg" for animal in result)
+    def test_without_r2_the_source_urls_stay(self, images, r2):
+        r2.prepare_for_parallel_uploads.return_value = False
+        dogs = [_dog("A", f"{SITE}/a.jpg")]
 
-    def test_deduplication_works_without_database(self, image_service):
-        """Test that batch processing works when no database connection is provided."""
-        animals_data = [
-            {"name": "Dog1", "primary_image_url": "https://example.com/dog1.jpg"},
-            {"name": "Dog2", "primary_image_url": "https://example.com/dog2.jpg"},
-        ]
+        images.batch_process_images(dogs, "org")
 
-        # Mock R2 upload
-        image_service.r2_service.batch_upload_images_with_stats.return_value = (
-            [
-                ("https://images.rescuedogs.me/org/dog1.jpg", True),
-                ("https://images.rescuedogs.me/org/dog2.jpg", True),
-            ],
-            {"successful": 2, "total": 2, "success_rate": 100.0, "total_time": 1.0},
-        )
+        assert dogs[0]["primary_image_url"] == f"{SITE}/a.jpg"
+        r2.upload_image_with_size.assert_not_called()
 
-        _result = image_service.batch_process_images(animals_data, "test_org", connect=None)
 
-        # All images should be uploaded (no deduplication without database)
-        image_service.r2_service.batch_upload_images_with_stats.assert_called_once()
-        upload_args = image_service.r2_service.batch_upload_images_with_stats.call_args[0][0]
-        assert len(upload_args) == 2
+@pytest.mark.unit
+class TestPacedMainPhotos:
+    """A rescue that asks for pacing gets its main photos fetched one request slot at a time."""
 
-    def test_deduplication_skips_invalid_urls(self, image_service, mock_database_connection):
-        """Test that invalid URLs are skipped during deduplication."""
-        connect, mock_cursor = mock_database_connection
-        mock_cursor.fetchall.return_value = []
+    def test_every_download_waits_for_its_slot(self, images, r2):
+        order = Mock()
+        order.attach_mock(r2.upload_image_with_size, "fetch")
 
-        animals_data = [
-            {
-                "name": "Dog1",
-                "primary_image_url": "data:image/png;base64,abc123",
-            },  # Data URL
-            {
-                "name": "Dog2",
-                "primary_image_url": "https://images.rescuedogs.me/existing.jpg",
-            },  # Already R2
-            {
-                "name": "Dog3",
-                "primary_image_url": "https://example.com/valid.jpg",
-            },  # Valid
-        ]
+        images.batch_process_images([_dog(n, f"{SITE}/{n}.jpg") for n in "abc"], "org", pace=order.pace)
 
-        _result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
+        assert [call[0] for call in order.mock_calls] == ["pace", "fetch"] * 3
 
-        # Only valid non-R2 URL should be uploaded
-        image_service.r2_service.batch_upload_images_with_stats.assert_called_once()
-        upload_args = image_service.r2_service.batch_upload_images_with_stats.call_args[0][0]
-        assert len(upload_args) == 1
-        assert upload_args[0][0] == "https://example.com/valid.jpg"
+    def test_a_site_that_refuses_us_isnt_asked_for_the_rest(self, images, r2):
+        r2.upload_image_with_size.side_effect = None
+        r2.upload_image_with_size.return_value = None
+        dogs = [_dog(str(n), f"{SITE}/{n}.jpg") for n in range(10)]
 
-    def test_deduplication_logs_statistics(self, image_service, mock_database_connection, caplog):
-        """Test that deduplication logs helpful statistics."""
-        connect, mock_cursor = mock_database_connection
+        images.batch_process_images(dogs, "org", pace=Mock())
 
-        # Mock existing mapping for one image
-        mock_cursor.fetchall.return_value = [
-            (
-                "https://example.com/dog1.jpg",
-                "https://images.rescuedogs.me/org/existing1.jpg",
-            ),
-        ]
-
-        animals_data = [
-            {
-                "name": "Dog1",
-                "primary_image_url": "https://example.com/dog1.jpg",
-            },  # Existing
-            {
-                "name": "Dog2",
-                "primary_image_url": "https://example.com/dog1.jpg",
-            },  # Duplicate
-            {
-                "name": "Dog3",
-                "primary_image_url": "https://example.com/dog2.jpg",
-            },  # New
-        ]
-
-        with caplog.at_level(logging.INFO, logger="services.image_processing_service"):
-            _result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
-
-        # Check for deduplication statistics in logs
-        assert "Found 1 existing R2 images to reuse" in caplog.text
-        assert "Batch processing 3 images: 2 unique, 2 reused, 1 to upload" in caplog.text
-
-    def test_deduplication_handles_empty_batch(self, image_service, mock_database_connection):
-        """Test that empty batch is handled gracefully."""
-        connect, mock_cursor = mock_database_connection
-
-        animals_data = []
-
-        result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
-
-        # Should return empty list without errors
-        assert result == []
-        mock_cursor.execute.assert_not_called()
-        image_service.r2_service.batch_upload_images_with_stats.assert_not_called()
-
-    def test_deduplication_all_images_exist(self, image_service, mock_database_connection, caplog):
-        """Test when all images already exist in R2."""
-        connect, mock_cursor = mock_database_connection
-
-        # All images have existing mappings
-        mock_cursor.fetchall.return_value = [
-            (
-                "https://example.com/dog1.jpg",
-                "https://images.rescuedogs.me/org/existing1.jpg",
-            ),
-            (
-                "https://example.com/dog2.jpg",
-                "https://images.rescuedogs.me/org/existing2.jpg",
-            ),
-        ]
-
-        animals_data = [
-            {"name": "Dog1", "primary_image_url": "https://example.com/dog1.jpg"},
-            {"name": "Dog2", "primary_image_url": "https://example.com/dog2.jpg"},
-        ]
-
-        with caplog.at_level(logging.INFO, logger="services.image_processing_service"):
-            result = image_service.batch_process_images(animals_data, "test_org", connect=connect)
-
-        # No uploads should occur
-        image_service.r2_service.batch_upload_images_with_stats.assert_not_called()
-        image_service.r2_service.concurrent_upload_images_with_stats.assert_not_called()
-
-        # Should log that no uploads are needed
-        assert "All images already exist in R2, no uploads needed!" in caplog.text
-
-        # All animals should have reused URLs
-        assert result[0]["primary_image_url"] == "https://images.rescuedogs.me/org/existing1.jpg"
-        assert result[1]["primary_image_url"] == "https://images.rescuedogs.me/org/existing2.jpg"
+        assert r2.upload_image_with_size.call_count == PACED_FAILURES_IN_A_ROW
+        assert all(d["original_image_url"] == d["primary_image_url"] for d in dogs)

@@ -94,6 +94,12 @@ class TestAgainstTheDatabase:
         assert retired == [False, False, True]
         assert self._dog(pool, 9001) == (0, "high", "available", True)
 
+    def test_a_retired_dog_is_left_alone_by_later_runs(self, pool, run):
+        for _ in range(5):
+            run("ext-9001")
+
+        assert self._dog(pool, 9003) == (3, "low", "unknown", False)
+
     def test_a_saved_dog_is_seen_and_live_again(self, pool, run):
         """Its cached page still says "no longer listed", so a dog that came back is noted for a purge."""
         for _ in range(3):

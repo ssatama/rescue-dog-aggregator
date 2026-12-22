@@ -63,18 +63,9 @@ class ConfigManager:
             invalidate_sync(tags=["organizations", "organizations-enhanced"])
         return result
 
-    def run_scraper(self, config_id: str, sync_first: bool = True):
-        """Run a specific scraper.
-
-        Args:
-            config_id: Organization config ID
-            sync_first: Whether to sync organizations before running
-        """
-        return self.cli.run_scraper(config_id, sync_first)
-
-    def run_all_scrapers(self, sync_first: bool = True):
-        """Run all enabled scrapers."""
-        return self.cli.run_all_scrapers(sync_first)
+    def run_scraper(self, config_id: str):
+        """Run one scraper."""
+        return self.cli.run_scraper(config_id)
 
     def validate_configs(self):
         """Validate all configuration files."""
@@ -209,19 +200,6 @@ def main():
     # Run command
     run_parser = subparsers.add_parser("run", help="Run scraper for organization")
     run_parser.add_argument("config_id", help="Organization config ID")
-    run_parser.add_argument(
-        "--no-sync",
-        action="store_true",
-        help="Don't sync organization to database first",
-    )
-
-    # Run-all command
-    run_all_parser = subparsers.add_parser("run-all", help="Run all enabled scrapers")
-    run_all_parser.add_argument(
-        "--no-sync",
-        action="store_true",
-        help="Don't sync organizations to database first",
-    )
 
     # Validate command
     subparsers.add_parser("validate", help="Validate configuration files")
@@ -247,9 +225,7 @@ def main():
     elif args.command == "sync":
         manager.sync_organizations(dry_run=args.dry_run)
     elif args.command == "run":
-        manager.run_scraper(args.config_id, sync_first=not args.no_sync)
-    elif args.command == "run-all":
-        manager.run_all_scrapers(sync_first=not args.no_sync)
+        manager.run_scraper(args.config_id)
     elif args.command == "validate":
         manager.validate_configs()
     elif args.command == "profile":

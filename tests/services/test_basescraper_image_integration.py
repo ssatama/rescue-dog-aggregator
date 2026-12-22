@@ -4,7 +4,7 @@ Test ImageProcessingService integration with BaseScraper.
 Ensures that dependency injection works correctly and ImageProcessingService is used when provided.
 """
 
-from unittest.mock import MagicMock, Mock, patch
+from unittest.mock import MagicMock, Mock
 
 import pytest
 
@@ -26,14 +26,6 @@ class TestBaseScraperWithImageProcessingService:
 
         return MockScraperWithService
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_basescraper_uses_injected_image_processing_service(self, mock_scraper_with_service):
         """Test that BaseScraper uses injected ImageProcessingService for image operations."""
         # Create mock image processing service
@@ -73,14 +65,6 @@ class TestBaseScraperWithImageProcessingService:
         assert args[2] is mock_db_service.connection
         assert args[3] == "Organization ID 1"  # organization_name
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_basescraper_save_animal_images_removed(self, mock_scraper_with_service):
         """Test that save_animal_images method has been removed from BaseScraper."""
         scraper = mock_scraper_with_service(organization_id=1)
@@ -88,14 +72,6 @@ class TestBaseScraperWithImageProcessingService:
         # save_animal_images method no longer exists
         assert not hasattr(scraper, "save_animal_images")
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_basescraper_falls_back_to_legacy_without_service(self, mock_scraper_with_service):
         """Test that BaseScraper works properly without ImageProcessingService injection."""
         # Create scraper without service injection
@@ -118,14 +94,6 @@ class TestBaseScraperWithImageProcessingService:
         result = scraper.save_animal(animal_data)
         assert result == (123, "added")
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_basescraper_constructor_accepts_image_service(self, mock_scraper_with_service):
         """Test that BaseScraper constructor properly accepts ImageProcessingService."""
         mock_image_service = Mock(spec=ImageProcessingService)
@@ -139,14 +107,6 @@ class TestBaseScraperWithImageProcessingService:
         scraper_no_service = mock_scraper_with_service(organization_id=1)
         assert scraper_no_service.image_processing_service is None
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_basescraper_logs_service_usage(self, mock_scraper_with_service, caplog):
         """Test that BaseScraper properly logs when ImageProcessingService is unavailable."""
         # Create scraper without service injection

@@ -163,7 +163,7 @@ class TestSingleScraperResultMapping:
 
         cron.run_single_scraper(runner, "rean")
 
-        runner.run_scraper.assert_called_once_with("rean", sync_first=True)
+        runner.run_scraper.assert_called_once_with("rean")
 
 
 @pytest.mark.unit

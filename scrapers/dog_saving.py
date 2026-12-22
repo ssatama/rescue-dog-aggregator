@@ -5,10 +5,7 @@ from datetime import datetime
 from typing import Any
 
 from scrapers.constants import (
-    CONCURRENT_UPLOAD_THRESHOLD,
     MAX_PROFILE_FAILED_RUNS,
-    MAX_R2_FAILURE_RATE,
-    SMALL_BATCH_THRESHOLD,
 )
 from scrapers.contract import unknown_keys
 from scrapers.scrape_stats import ScrapeStats
@@ -176,38 +173,29 @@ class DogSaving:
             self.logger.warning(f"Skipping invalid animal: {animal_data.get('name', 'Unknown')} - {reason}")
             stats.reject(animal_data.get("external_id"), reason)
 
-        # ALWAYS use batch image processing for ALL scrapers when ImageProcessingService is available
-        # This ensures consistent batch uploading behavior across all organizations
         if self.image_processing_service and valid:
-            # Check R2 health before batch processing
-            health = self.r2_service.get_health_status()
-            if health.get("failure_rate", 0) < MAX_R2_FAILURE_RATE:  # Only batch process if failure rate is reasonable
-                self.logger.info(f"🚀 Using batch image processing for {len(valid)} animals")
-                try:
-                    # Use smaller batch size for small datasets, adaptive for larger ones
-                    batch_size = min(SMALL_BATCH_THRESHOLD, len(valid)) if len(valid) <= SMALL_BATCH_THRESHOLD else self.r2_service.get_adaptive_batch_size()
-                    valid = self.image_processing_service.batch_process_images(
-                        valid,
-                        self.organization_name,
-                        batch_size=batch_size,
-                        use_concurrent=len(valid) > CONCURRENT_UPLOAD_THRESHOLD,
-                        connect=self.database_service.connection,
-                        counts=stats,
-                    )
-                except Exception as e:
-                    self.logger.warning(f"Batch image processing failed; per-animal processing will handle images: {e}")
+            pace = self.wait_for_request_slot if getattr(self, "pace_photo_downloads", False) else None
+            try:
+                valid = self.image_processing_service.batch_process_images(
+                    valid,
+                    self.organization_name,
+                    connect=self.database_service.connection,
+                    counts=stats,
+                    pace=pace,
+                )
+            except Exception as e:
+                self.logger.warning(f"Batch image processing failed; per-animal processing will handle images: {e}")
 
-                # Galleries after heroes, so each hero's source URL is known. A failure
-                # here leaves every dog's stored gallery as it is.
-                try:
-                    stored_images = self.database_service.get_images_by_external_id(self.organization_id) if self.database_service else {}
-                    pace = self.wait_for_request_slot if getattr(self, "pace_photo_downloads", False) else None
-                    fetched, stored, left = self.image_processing_service.batch_process_galleries(valid, stored_images, self.organization_name, pace=pace)
-                    if fetched or left:
-                        later = f"; {left} left for later runs" if left else ""
-                        self.logger.info(f"🖼️ Gallery photos: fetched {fetched}, stored {stored}{later}")
-                except Exception as e:
-                    self.logger.warning(f"Gallery processing failed; keeping stored galleries: {e}")
+            # Galleries after heroes, so each hero's source URL is known. A failure
+            # here leaves every dog's stored gallery as it is.
+            try:
+                stored_images = self.database_service.get_images_by_external_id(self.organization_id) if self.database_service else {}
+                fetched, stored, left = self.image_processing_service.batch_process_galleries(valid, stored_images, self.organization_name, pace=pace)
+                if fetched or left:
+                    later = f"; {left} left for later runs" if left else ""
+                    self.logger.info(f"🖼️ Gallery photos: fetched {fetched}, stored {stored}{later}")
+            except Exception as e:
+                self.logger.warning(f"Gallery processing failed; keeping stored galleries: {e}")
 
         if not self.session_manager:
             self._log_service_unavailable("SessionManager", "mark animal as seen disabled")

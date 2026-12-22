@@ -189,12 +189,8 @@ class TestRejectionReason:
 @pytest.mark.unit
 class TestImageCounts:
     def test_uploaded_reused_and_failed_are_counted_per_dog(self):
-        def upload(images, **kwargs):
-            results = [("https://images.rescuedogs.me/org/new.jpg", True) if url.endswith("new.jpg") else (None, False) for url, _, _ in images]
-            return results, {"successful": 1, "total": len(images), "success_rate": 50.0, "total_time": 0.1}
-
         r2 = Mock()
-        r2.batch_upload_images_with_stats.side_effect = upload
+        r2.upload_image_with_size.side_effect = lambda url, name, org: {"url": "https://images.rescuedogs.me/org/new.jpg"} if url.endswith("new.jpg") else None
         service = ImageProcessingService(r2_service=r2)
         connect = MagicMock()
         cursor = connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
@@ -207,6 +203,6 @@ class TestImageCounts:
         counts = ScrapeStats()
 
         with patch.object(service, "_validate_image_url", return_value=True):
-            service.batch_process_images(dogs, "org", use_concurrent=False, connect=connect, counts=counts)
+            service.batch_process_images(dogs, "org", connect=connect, counts=counts)
 
         assert (counts.images_uploaded, counts.images_reused, counts.images_failed) == (1, 1, 1)

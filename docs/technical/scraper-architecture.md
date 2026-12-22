@@ -887,7 +887,7 @@ Site quirks and the first-run incident: `docs/technical/operational-knowledge.md
 
 **Location:** `utils/secure_config_scraper_runner.py`
 
-Orchestrates batch scraper execution with safety features:
+Runs one scraper. The cron (`management/railway_scraper_cron.py`) calls it for each rescue:
 
 ```python
 from utils.secure_config_scraper_runner import (
@@ -903,18 +903,14 @@ runner = SecureConfigScraperRunner()
 scrapers = runner.list_available_scrapers()
 
 # Run single scraper
-result = runner.run_scraper("dogstrust", sync_first=True)
-
-# Run all enabled scrapers
-batch_result = runner.run_all_enabled_scrapers()
+result = runner.run_scraper("dogstrust")
 ```
 
 **Features:**
 
 - Config validation before execution
-- Database sync before scraping
+- Syncs the organization from its config before scraping
 - Error isolation per organization
-- Batch result aggregation
 
 ---
 

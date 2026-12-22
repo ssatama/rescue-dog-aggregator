@@ -37,22 +37,6 @@ class TestErrorResilience:
 
         return TestScraper(organization_id=1, database_service=database_service)
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "test-cloud",
-            "CLOUDINARY_API_KEY": "test-key",
-            "CLOUDINARY_API_SECRET": "test-secret",
-        },
-    )
     @patch("utils.r2_service.requests.get")
     def test_image_download_timeout_handling(self, mock_requests):
         """Test handling of image download timeouts."""
@@ -70,14 +54,6 @@ class TestErrorResilience:
         # Updated: Should return original URL as fallback, not None
         assert url == "https://example.com/slow-image.jpg"
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_partial_data_handling(self, mock_scraper, database_service):
         """Test system handles incomplete animal data gracefully."""
         # Test with minimal required data
@@ -99,14 +75,6 @@ class TestErrorResilience:
         assert saved.get("age_text") is None  # present, and explicitly empty
         assert "sex" not in saved  # never invented
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    )
     def test_malformed_image_url_handling(self, mock_scraper, database_service):
         """Test handling of malformed or invalid image URLs."""
         malformed_data = {
@@ -127,14 +95,6 @@ class TestErrorResilience:
         assert saved["name"] == "Test Dog"
         assert saved["primary_image_url"] == "not-a-valid-url"
 
-    @patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "test-cloud",
-            "CLOUDINARY_API_KEY": "test-key",
-            "CLOUDINARY_API_SECRET": "test-secret",
-        },
-    )
     @patch("utils.r2_service.requests.get")
     def test_invalid_image_content_handling(self, mock_requests):
         """Test handling of invalid image content."""
