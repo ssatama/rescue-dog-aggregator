@@ -269,43 +269,31 @@ class TestREAN:
         return REANScraper()
 
     @pytest.fixture
-    def playwright_fails(self):
-        """The browser can't load the page."""
-        service = Mock()
-        service.get_browser.side_effect = RuntimeError("Timeout 60000ms exceeded")
-        with (
-            patch("scrapers.rean.dogs_scraper.get_playwright_service", return_value=service),
-            patch("scrapers.rean.dogs_scraper.PlaywrightOptions"),
-        ):
-            yield
+    def pages(self):
+        return {name: (LISTINGS.parent / "rean" / f"{name}.html").read_bytes() for name in ("romania", "uk_foster")}
 
-    def test_the_requests_fallback_runs_outside_the_playwright_loop(self, scraper, playwright_fails):
-        with (
-            patch.object(scraper, "scrape_page", return_value="<html><body></body></html>"),
-            patch.object(scraper, "_extract_images_with_browser_playwright", new=AsyncMock(return_value=[])) as images,
-        ):
-            assert scraper.extract_dogs_with_images_unified("https://rean.org.uk/dogs-in-romania", "romania") == []
+    def _collect(self, scraper, *answers):
+        """The two pages answer in turn: a body, or an error."""
+        responses = [answer if isinstance(answer, Exception) else Mock(content=answer) for answer in answers]
+        with patch("scrapers.rean.dogs_scraper.requests.get", side_effect=responses):
+            return scraper.collect_data()
 
-        images.assert_awaited_once()  # its own asyncio.run, not nested in the failed one
-
-    def test_a_page_that_fails_both_ways_raises(self, scraper, playwright_fails):
-        with (
-            patch.object(scraper, "scrape_page", return_value=None),
-            patch.object(scraper, "handle_scraper_failure") as handle_failure,
-            pytest.raises(ListingIncompleteError, match="failed to load"),
-        ):
-            scraper.collect_data()
+    def test_a_page_that_never_loads_raises(self, scraper):
+        scraper.max_retries = 1
+        with patch.object(scraper, "handle_scraper_failure") as handle_failure, pytest.raises(ListingIncompleteError, match="failed to load"):
+            self._collect(scraper, requests.Timeout("read timed out"), requests.Timeout("read timed out"))
 
         handle_failure.assert_not_called()  # BaseScraper completes the run, once (#557)
 
-    def test_a_failing_second_page_raises_instead_of_keeping_the_first(self, scraper):
-        first = [{"name": "Athena"}]
-        with (
-            patch.object(scraper, "extract_dogs_with_images_unified", side_effect=[first, ListingIncompleteError("uk_foster")]),
-            patch.object(scraper, "standardize_animal_data", side_effect=lambda dog, page_type: {**dog, "external_id": "rean-athena"}),
-            pytest.raises(ListingIncompleteError),
-        ):
-            scraper.scrape_animals()
+    @pytest.mark.parametrize("body", [b"<html><body><h1>Something went wrong</h1></body></html>", b""], ids=["error-page", "empty"])
+    def test_a_second_page_without_dogs_raises_instead_of_keeping_the_first(self, scraper, pages, body):
+        """The UK page holds too few dogs for the partial-scrape guard to miss them (#861)."""
+        with pytest.raises(ListingIncompleteError, match="uk_foster page .* has no dogs"):
+            self._collect(scraper, pages["romania"], body)
+
+    def test_a_page_that_loads_on_the_second_try_is_kept(self, scraper, pages):
+        scraper.skip_existing_animals = False
+        assert len(self._collect(scraper, requests.ConnectionError("reset"), pages["romania"], pages["uk_foster"])) == 13
 
 
 @pytest.mark.unit

@@ -110,7 +110,7 @@ management/             # CLI tools (19 scripts)
 | ---------------------------- | -------- | -------------------- |
 | Dogs Trust                   | UK       | Playwright           |
 | Many Tears Rescue            | UK       | Playwright           |
-| REAN                         | UK       | Playwright           |
+| REAN                         | UK       | HTTP                 |
 | Woof Project                 | Cyprus   | HTTP                 |
 | MISIs Animal Rescue          | Serbia   | Playwright           |
 | Daisy Family Rescue          | Germany  | Playwright           |

@@ -549,7 +549,7 @@ def update_stale_data_detection(self) -> None:
 | --------------------------- | ---------- | ---------- | ------------------------------- |
 | `dogstrust`                 | UK/Ireland | Playwright | JavaScript-rendered, pagination |
 | `manytearsrescue`           | UK         | Playwright | High volume, batch processing   |
-| `rean`                      | Romania/UK | Playwright | Multi-page, lazy-loaded images  |
+| `rean`                      | Romania/UK | HTTP       | Two static pages, no dog pages  |
 | `woof_project`              | Cyprus     | HTTP       | One static listing page         |
 | `misis_rescue`              | Montenegro | Playwright | Pagination, scrolling           |
 | `daisy_family_rescue`       | Greece     | Playwright | Two-phase scraping              |
@@ -632,31 +632,26 @@ def get_animal_list(self, max_pages_to_scrape: int = None) -> List[Dict]:
 
 **Organization:** Rescuing European Animals in Need - Romania/UK rescue.
 
-**Scraping Strategy:** Multi-page Playwright with scrolling for lazy-loaded images
+**Scraping Strategy:** Two GoDaddy pages over plain HTTP, `/dogs-%26-puppies-in-romania`
+and `/dogs-in-foster-in-the-uk`. Dogs have no page of their own. The lazy-loaded
+photos are in the HTML too, in `data-srclazy`, so no browser is needed (#861).
 
-| Phase      | Technology | Reason                          |
-| ---------- | ---------- | ------------------------------- |
-| Both pages | Playwright | wsimg.com CDN lazy-loads images |
+- Each dog is one block. The builder numbers its parts alike: `CONTENT_HEADLINE2`,
+  `CONTENT_IMAGE2` and `CONTENT_DESCRIPTION2` belong together. Some dogs are
+  titled with `CONTENT_SECTION_TITLE` instead. Headings without a `data-aid` are
+  hidden copies, often of another dog's title.
+- The title gives the name, age and place ("Freddie - 4.5 years old - Norfolk").
+  The story ends where "Please message us" starts; a neighbour's sentence can
+  sit in the text after that.
+- "(Updated 1.4.26)" is when the age was written, so ages count from it
+  (`age_stated_at`).
+- A size counts only when the words describe the dog ("a large dog", "medium
+  once fully grown"), else the weight decides, else there is none. "A big
+  garden" and "little girl" say nothing about size.
+- A page that fails or has no dogs ends the run as an error: the UK page holds
+  too few dogs for the partial-scrape guard to notice.
 
-**Key Methods:**
-
-```python
-def scrape_animals(self) -> List[Dict]:
-    """
-    Scrapes two pages with progressive scrolling:
-    - /dogs-%26-puppies-in-romania
-    - /dogs-in-foster-in-the-uk
-    """
-```
-
-**Special Features:**
-
-- Progressive scrolling for lazy-loaded images
-- `_clean_wsimg_url()` - Removes CDN transformation parameters for R2
-- `_detect_image_offset()` - Corrects for header images
-- `extract_description_for_about_section()` - Cleans contact info from descriptions
-
-**External ID Pattern:** `rean-romania-lucky-abc123` (hashed)
+**External ID Pattern:** `rean-{romania|uk_foster}-{name}`
 
 ---
 
