@@ -22,6 +22,7 @@ copy, fork or listing that offers a "Download" button is not ours.
 
 `.mcp.json` points the `rescuedogs` server at the hosted endpoint, so nothing
 is installed or built locally. Its tools mirror the API, so a change to an
-endpoint it calls (`/api/animals`, `/api/enhanced_animals`,
-`/api/organizations`, `/api/animals/breeds`, `/api/animals/meta`) needs a
-matching change in the MCP repo; its contract tests run against the live API.
+endpoint it calls (`/api/animals/`, `/api/animals/{slug}`,
+`/api/animals/breeds/stats`, `/api/animals/statistics`,
+`/api/animals/meta/filter_counts`, `/api/organizations/`) needs a matching
+change in the MCP repo; its contract tests run against the live API.

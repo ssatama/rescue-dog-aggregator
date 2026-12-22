@@ -127,7 +127,6 @@ Galgos del Sol (Spain) and Furry Rescue Italy have scrapers but are disabled.
 
 ```
 /api/animals           # Browse and filter dogs
-/api/enhanced_animals  # AI-enriched data, semantic search
 /api/swipe            # Tinder-like discovery interface
 /api/organizations    # Organization management
 /api/llm              # Enrichment, translation, batch processing
