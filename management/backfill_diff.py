@@ -1,7 +1,7 @@
 """Compare what a scrape would write with what is stored. Pure; no I/O.
 
 Used by `backfill_commands.py plan`. The scraped side comes from
-services.database_service.update_columns, the same values update_animal
+services.database_service.scraped_columns, the same values update_animal
 writes, so the diff shows what a forced re-scrape would change.
 """
 
@@ -129,7 +129,7 @@ def needs_reprofile(changes: dict[str, tuple[Any, Any]]) -> bool:
 def build_plan(org: str, scraped: list[dict[str, Any]], rejected: list[dict[str, str]], stored: list[dict[str, Any]]) -> dict[str, Any]:
     """The diff for one organization.
 
-    scraped: dicts from update_columns plus external_id and image_source.
+    scraped: dicts from scraped_columns plus external_id and image_source.
     rejected: {"external_id", "reason"} for dogs the validator refused.
     stored: production rows for the org's available dogs and every scraped external_id.
     """

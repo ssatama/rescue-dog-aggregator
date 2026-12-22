@@ -26,9 +26,6 @@ from api.dependencies import (  # noqa: E402
 )
 from api.main import app  # noqa: E402
 
-# Import database pool to initialize it
-from utils.db_connection import DatabaseConfig  # noqa: E402
-
 # --- Clock stubbing ---
 # Captured before any test can stub time.sleep, so fixtures that genuinely need to
 # wait (database retry backoff) keep working while tests do not.
@@ -120,17 +117,9 @@ def initialize_database_pool(request):
         initialize_pool(max_retries=3)
         print("[conftest] API database connection pool initialized successfully.")
 
-        # Also initialize the utils.db_connection pool for backward compatibility
-        test_db_config = DatabaseConfig(
-            host=TEST_DB_HOST,
-            user=TEST_DB_USER,
-            database=TEST_DB_NAME,
-            password=TEST_DB_PASSWORD,
-            port=5432,
-        )
-        from utils.db_connection import initialize_database_pool as init_utils_pool
+        from utils.db_connection import get_database_pool
 
-        utils_pool = init_utils_pool(test_db_config)
+        utils_pool = get_database_pool()
         print("[conftest] Utils database connection pool initialized successfully.")
 
     except Exception as e:
@@ -142,7 +131,7 @@ def initialize_database_pool(request):
     # Cleanup: Close utils pool only - api pool managed per module
     if utils_pool:
         print("[conftest] Closing utils database connection pool...")
-        utils_pool.close_all_connections()
+        utils_pool.close_all()
         print("[conftest] Database connection pools cleanup completed.")
 
         # Restore original config
@@ -150,6 +139,14 @@ def initialize_database_pool(request):
 
 
 # ---
+
+
+@pytest.fixture
+def pool():
+    """The real connection pool scrapers use, on the test database."""
+    from utils.db_connection import get_database_pool
+
+    return get_database_pool()
 
 
 # --- Dependency Override Functions ---

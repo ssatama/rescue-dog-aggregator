@@ -187,19 +187,6 @@ class ConfigManager:
 
 def main():
     """Main CLI entry point."""
-    # Initialize database pool first
-    from utils.db_connection import (
-        create_database_config_from_env,
-        initialize_database_pool,
-    )
-
-    try:
-        db_config = create_database_config_from_env()
-        initialize_database_pool(db_config)
-    except Exception as e:
-        print(f"❌ Failed to initialize database: {e}")
-        return 1
-
     parser = argparse.ArgumentParser(description="Manage config-driven scrapers")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 

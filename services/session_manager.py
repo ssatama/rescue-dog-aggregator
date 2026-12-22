@@ -1,23 +1,9 @@
-"""
-SessionManager - Extracted from BaseScraper for Single Responsibility.
-
-Handles all session management and stale data detection including:
-- Session lifecycle (start/end tracking)
-- Stale data detection algorithms
-- Animal availability confidence management
-- Skip existing animals logic
-
-Following CLAUDE.md principles:
-- Pure functions, no mutations
-- Early returns, no nested conditionals
-- Immutable data patterns
-- Clear error handling
-"""
+"""Which dogs a rescue still lists: scrape sessions, stale detection and partial-failure checks."""
 
 import logging
 from datetime import datetime
 
-import psycopg2
+from services.connection_pool import ConnectionPoolService
 
 # Ages out animals not seen in the current scrape. The CASEs read the value
 # before the increment, so >= 2 retires a dog on its third miss. `retired`
@@ -74,27 +60,15 @@ class SessionManager:
 
     def __init__(
         self,
-        db_config: dict[str, str],
+        connection_pool: ConnectionPoolService,
         organization_id: int,
         skip_existing_animals: bool = False,
         logger: logging.Logger | None = None,
-        connection_pool=None,
     ):
-        """Initialize SessionManager with configuration.
-
-        Args:
-            db_config: Database connection configuration
-            organization_id: Organization ID for session tracking
-            skip_existing_animals: Whether to skip existing animals
-            logger: Optional logger instance
-            connection_pool: Optional ConnectionPoolService for pooled connections
-        """
-        self.db_config = db_config
+        self.connection_pool = connection_pool
         self.organization_id = organization_id
         self.skip_existing_animals = skip_existing_animals
         self.logger = logger or logging.getLogger(__name__)
-        self.connection_pool = connection_pool
-        self.conn = None
         self.current_scrape_session: datetime | None = None
         self.found_external_ids: set[str] = set()
         # Animals that were inactive and are live again this run. Their
@@ -104,38 +78,6 @@ class SessionManager:
         # The reverse: animals stale detection retired this run. Their cached
         # pages still offer a live, indexable listing until purged (#735).
         self.retired_animal_ids: list[int] = []
-
-    def connect(self) -> bool:
-        """Establish database connection.
-
-        Returns:
-            True if connection successful, False otherwise
-        """
-        try:
-            # Build connection parameters, handling empty password
-            conn_params = {
-                "host": self.db_config["host"],
-                "user": self.db_config["user"],
-                "database": self.db_config["database"],
-            }
-
-            # Only add password if it's not empty
-            if self.db_config.get("password"):
-                conn_params["password"] = self.db_config["password"]
-
-            self.conn = psycopg2.connect(**conn_params)
-            self.logger.info(f"SessionManager connected to database: {self.db_config['database']}")
-            return True
-        except Exception as e:
-            self.logger.error(f"SessionManager database connection error: {e}")
-            return False
-
-    def close(self) -> None:
-        """Close database connection."""
-        if self.conn:
-            self.conn.close()
-            self.conn = None
-            self.logger.info("SessionManager database connection closed")
 
     def start_scrape_session(self) -> bool:
         """Start a new scrape session for tracking stale data.
@@ -215,68 +157,29 @@ class SessionManager:
             self.logger.warning("No active scrape session when marking animal as seen")
             return False
 
-        # Use connection pool if available
-        if self.connection_pool:
-            try:
-                with self.connection_pool.get_connection_context() as conn:
-                    cursor = conn.cursor()
-                    cursor.execute(
-                        """
-                        WITH previous AS (
-                            SELECT active FROM animals WHERE id = %s
-                        )
-                        UPDATE animals
-                        SET last_seen_at = %s,
-                            consecutive_scrapes_missing = 0,
-                            availability_confidence = 'high',
-                            active = true
-                        FROM previous
-                        WHERE animals.id = %s
-                        RETURNING previous.active AS was_active
-                        """,
-                        (animal_id, self.current_scrape_session, animal_id),
-                    )
-                    self._record_if_reactivated(cursor, animal_id)
-                    conn.commit()
-                    cursor.close()
-                    return True
-            except Exception as e:
-                self.logger.error(f"Error marking animal as seen: {e}")
-                return False
-
-        # Fallback to direct connection
-        if not self.conn:
-            # Try to establish connection before failing
-            if not self.connect():
-                self.logger.error("No database connection available for marking animal as seen")
-                return False
-
         try:
-            cursor = self.conn.cursor()
-            cursor.execute(
-                """
-                WITH previous AS (
-                    SELECT active FROM animals WHERE id = %s
+            with self.connection_pool.get_connection_context() as conn, conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    WITH previous AS (
+                        SELECT active FROM animals WHERE id = %s
+                    )
+                    UPDATE animals
+                    SET last_seen_at = %s,
+                        consecutive_scrapes_missing = 0,
+                        availability_confidence = 'high',
+                        active = true
+                    FROM previous
+                    WHERE animals.id = %s
+                    RETURNING previous.active AS was_active
+                    """,
+                    (animal_id, self.current_scrape_session, animal_id),
                 )
-                UPDATE animals
-                SET last_seen_at = %s,
-                    consecutive_scrapes_missing = 0,
-                    availability_confidence = 'high',
-                    active = true
-                FROM previous
-                WHERE animals.id = %s
-                RETURNING previous.active AS was_active
-                """,
-                (animal_id, self.current_scrape_session, animal_id),
-            )
-            self._record_if_reactivated(cursor, animal_id)
-            self.conn.commit()
-            cursor.close()
-            return True
+                self._record_if_reactivated(cursor, animal_id)
+                conn.commit()
+                return True
         except Exception as e:
             self.logger.error(f"Error marking animal as seen: {e}")
-            if self.conn:
-                self.conn.rollback()
             return False
 
     def update_stale_data_detection(self) -> bool:
@@ -289,48 +192,17 @@ class SessionManager:
             self.logger.warning("No active scrape session for stale data detection")
             return False
 
-        # Use connection pool if available
-        if self.connection_pool:
-            try:
-                with self.connection_pool.get_connection_context() as conn:
-                    cursor = conn.cursor()
-                    cursor.execute(_STALE_UPDATE_SQL, {"org": self.organization_id, "session": self.current_scrape_session})
-
-                    rows_affected = cursor.rowcount
-                    self._record_retired(cursor)
-                    conn.commit()
-                    cursor.close()
-
-                    self.logger.info(f"Updated stale data detection for {rows_affected} animals")
-                    return True
-            except Exception as e:
-                self.logger.error(f"Error updating stale data detection: {e}")
-                return False
-
-        # Fallback to direct connection
-        if not self.conn:
-            # Try to establish connection before failing
-            if not self.connect():
-                self.logger.error("No database connection available for stale data detection")
-                return False
-
         try:
-            cursor = self.conn.cursor()
-            cursor.execute(_STALE_UPDATE_SQL, {"org": self.organization_id, "session": self.current_scrape_session})
-
-            rows_affected = cursor.rowcount
-            self._record_retired(cursor)
-            self.conn.commit()
-            cursor.close()
-
-            self.logger.info(f"Updated stale data detection for {rows_affected} animals")
-            return True
-
+            with self.connection_pool.get_connection_context() as conn, conn.cursor() as cursor:
+                cursor.execute(_STALE_UPDATE_SQL, {"org": self.organization_id, "session": self.current_scrape_session})
+                rows_affected = cursor.rowcount
+                self._record_retired(cursor)
+                conn.commit()
         except Exception as e:
             self.logger.error(f"Error updating stale data detection: {e}")
-            if self.conn:
-                self.conn.rollback()
             return False
+        self.logger.info(f"Updated stale data detection for {rows_affected} animals")
+        return True
 
     def mark_found_animals_as_seen(self) -> int | None:
         """Mark every available animal the rescue's site listed this run as seen.
@@ -354,91 +226,31 @@ class SessionManager:
             self.logger.info("No external IDs recorded as found - skipping mark_found_animals_as_seen")
             return 0
 
-        found_ids_tuple = tuple(self.found_external_ids)
-
-        # Use connection pool if available
-        if self.connection_pool:
-            try:
-                with self.connection_pool.get_connection_context() as conn:
-                    cursor = conn.cursor()
-
-                    # Only mark animals that were ACTUALLY FOUND by the scraper
-                    cursor.execute(
-                        """
-                        UPDATE animals
-                        SET last_seen_at = %s,
-                            consecutive_scrapes_missing = 0,
-                            availability_confidence = 'high',
-                            active = true
-                        WHERE organization_id = %s
-                        AND status = 'available'
-                        AND external_id = ANY(%s)
-                        AND (last_seen_at IS NULL OR last_seen_at < %s)
-                        """,
-                        (
-                            self.current_scrape_session,
-                            self.organization_id,
-                            list(found_ids_tuple),
-                            self.current_scrape_session,
-                        ),
-                    )
-
-                    rows_affected = cursor.rowcount
-                    conn.commit()
-                    cursor.close()
-
-                    if rows_affected > 0:
-                        self.logger.info(f"Marked {rows_affected} actually-found animals as seen (from {len(self.found_external_ids)} found external IDs)")
-
-                    return rows_affected
-            except Exception as e:
-                self.logger.error(f"Error marking found animals as seen: {e}")
-                return None
-
-        # Fallback to direct connection
-        if not self.conn:
-            if not self.connect():
-                self.logger.error("No database connection available for marking found animals")
-                return None
-
         try:
-            cursor = self.conn.cursor()
-
-            # Only mark animals that were ACTUALLY FOUND by the scraper
-            cursor.execute(
-                """
-                UPDATE animals
-                SET last_seen_at = %s,
-                    consecutive_scrapes_missing = 0,
-                    availability_confidence = 'high',
-                    active = true
-                WHERE organization_id = %s
-                AND status = 'available'
-                AND external_id = ANY(%s)
-                AND (last_seen_at IS NULL OR last_seen_at < %s)
-                """,
-                (
-                    self.current_scrape_session,
-                    self.organization_id,
-                    list(found_ids_tuple),
-                    self.current_scrape_session,
-                ),
-            )
-
-            rows_affected = cursor.rowcount
-            self.conn.commit()
-            cursor.close()
-
-            if rows_affected > 0:
-                self.logger.info(f"Marked {rows_affected} actually-found animals as seen (from {len(self.found_external_ids)} found external IDs)")
-
-            return rows_affected
-
+            with self.connection_pool.get_connection_context() as conn, conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    UPDATE animals
+                    SET last_seen_at = %s,
+                        consecutive_scrapes_missing = 0,
+                        availability_confidence = 'high',
+                        active = true
+                    WHERE organization_id = %s
+                    AND status = 'available'
+                    AND external_id = ANY(%s)
+                    AND (last_seen_at IS NULL OR last_seen_at < %s)
+                    """,
+                    (self.current_scrape_session, self.organization_id, list(self.found_external_ids), self.current_scrape_session),
+                )
+                rows_affected = cursor.rowcount
+                conn.commit()
         except Exception as e:
             self.logger.error(f"Error marking found animals as seen: {e}")
-            if self.conn:
-                self.conn.rollback()
             return None
+
+        if rows_affected > 0:
+            self.logger.info(f"Marked {rows_affected} actually-found animals as seen (from {len(self.found_external_ids)} found external IDs)")
+        return rows_affected
 
     def get_historical_average_dogs_found(
         self,
@@ -447,29 +259,14 @@ class SessionManager:
     ) -> float | None:
         """How many dogs this rescue usually has, from its last `limit` runs (see _USUAL_COUNT_SQL).
 
-        Returns None in all failure modes — no baseline, insufficient history,
-        missing connection, or DB error — and logs at error level so the miss
+        Returns None in all failure modes — no baseline, insufficient history
+        or DB error — and logs at error level so the miss
         stays visible. Callers (observability plumbing) must treat None as
         "skip the alert", never as "re-raise". This matches the error contract
         of its sibling `detect_partial_failure`.
         """
-        params = (self.organization_id, limit)
-
         try:
-            if self.connection_pool:
-                with self.connection_pool.get_connection_context() as conn:
-                    cursor = conn.cursor()
-                    cursor.execute(_USUAL_COUNT_SQL, params)
-                    result = cursor.fetchone()
-                    cursor.close()
-            elif self.conn:
-                cursor = self.conn.cursor()
-                cursor.execute(_USUAL_COUNT_SQL, params)
-                result = cursor.fetchone()
-                cursor.close()
-            else:
-                self.logger.error("No database connection available for historical average lookup")
-                return None
+            result = self._usual_count(limit)
         except Exception as e:
             self.logger.error(f"Failed to fetch historical average: {e}")
             return None
@@ -497,17 +294,9 @@ class SessionManager:
         """
         params = (part, whole, self.organization_id, part, whole, limit)
         try:
-            if self.connection_pool:
-                with self.connection_pool.get_connection_context() as conn, conn.cursor() as cursor:
-                    cursor.execute(query, params)
-                    result = cursor.fetchone()
-            elif self.conn:
-                with self.conn.cursor() as cursor:
-                    cursor.execute(query, params)
-                    result = cursor.fetchone()
-            else:
-                self.logger.error("No database connection available for historical share lookup")
-                return None
+            with self.connection_pool.get_connection_context() as conn, conn.cursor() as cursor:
+                cursor.execute(query, params)
+                result = cursor.fetchone()
         except Exception as e:
             self.logger.error(f"Failed to fetch historical share of {part}: {e}")
             return None
@@ -547,71 +336,28 @@ class SessionManager:
         ):
             return True
 
-        # Use connection pool if available
-        if self.connection_pool:
-            try:
-                with self.connection_pool.get_connection_context() as conn:
-                    cursor = conn.cursor()
-
-                    # Get historical average of animals found
-                    cursor.execute(
-                        _USUAL_COUNT_SQL,
-                        (
-                            self.organization_id,
-                            minimum_historical_scrapes * 3,
-                        ),
-                    )
-
-                    result = cursor.fetchone()
-                    cursor.close()
-
-                    return self._evaluate_partial_failure(
-                        result,
-                        animals_found,
-                        threshold_percentage,
-                        absolute_minimum,
-                        minimum_historical_scrapes,
-                        total_animals_before_filter,
-                        total_animals_skipped,
-                    )
-            except Exception as e:
-                self.logger.error(f"Error detecting partial failure: {e}")
-                # Default to safe mode - assume potential failure to prevent data loss
-                return True
-
-        # Fallback to direct connection
-        if not self.conn:
-            self.logger.error("No database connection available for failure detection")
-            return True  # Assume failure if no connection
-
         try:
-            cursor = self.conn.cursor()
-
-            # Get historical average of animals found
-            cursor.execute(
-                _USUAL_COUNT_SQL,
-                (
-                    self.organization_id,
-                    minimum_historical_scrapes * 3,
-                ),
-            )
-
-            result = cursor.fetchone()
-            cursor.close()
-
-            return self._evaluate_partial_failure(
-                result,
-                animals_found,
-                threshold_percentage,
-                absolute_minimum,
-                minimum_historical_scrapes,
-                total_animals_before_filter,
-                total_animals_skipped,
-            )
+            result = self._usual_count(minimum_historical_scrapes * 3)
         except Exception as e:
             self.logger.error(f"Error detecting partial failure: {e}")
             # Default to safe mode - assume potential failure to prevent data loss
             return True
+
+        return self._evaluate_partial_failure(
+            result,
+            animals_found,
+            threshold_percentage,
+            absolute_minimum,
+            minimum_historical_scrapes,
+            total_animals_before_filter,
+            total_animals_skipped,
+        )
+
+    def _usual_count(self, limit: int) -> tuple:
+        """The row of _USUAL_COUNT_SQL over the last `limit` runs."""
+        with self.connection_pool.get_connection_context() as conn, conn.cursor() as cursor:
+            cursor.execute(_USUAL_COUNT_SQL, (self.organization_id, limit))
+            return cursor.fetchone()
 
     def _evaluate_partial_failure(
         self,

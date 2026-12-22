@@ -120,11 +120,11 @@ created_at, updated_at
 ### Core Services
 
 ```python
-database_service.py          # Connection pool, transactions, retries
-connection_pool.py           # Enhanced pooling (10-30 connections)
+database_service.py          # What a scrape reads and writes (animals, scrape_logs)
+connection_pool.py           # The scrapers' connection pool (one per process)
 playwright_browser_service.py # Centralized Playwright browser automation
 metrics_collector.py         # Performance + business metrics
-session_manager.py           # User sessions, preferences
+session_manager.py           # Scrape sessions, stale and partial-failure detection
 animal_data_preparation.py   # Animal data prep for API responses
 image_processing_service.py  # Image validation, optimization
 progress_tracker.py          # Long-running operation tracking

@@ -1,7 +1,7 @@
 """A run counts the dogs it collected but did not save (#555)."""
 
 from datetime import datetime
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
@@ -141,7 +141,7 @@ def test_a_run_without_dogs_is_one_sentry_event(scraper, caplog):
     """The alert is the event; an ERROR log line would add another (#855)."""
     scraper.llm_handler = Mock()
     scraper.database_service = Mock()
-    scraper.session_manager = SessionManager({}, organization_id=1)
+    scraper.session_manager = SessionManager(Mock(), organization_id=1)
     scraper.scrape_start_time = datetime.now()
     with (
         patch.object(scraper, "_setup_scrape", return_value=True),
@@ -196,8 +196,9 @@ class TestImageCounts:
         r2 = Mock()
         r2.batch_upload_images_with_stats.side_effect = upload
         service = ImageProcessingService(r2_service=r2)
-        conn = Mock()
-        conn.cursor.return_value.fetchall.return_value = [("https://example.org/old.jpg", "https://images.rescuedogs.me/org/old.jpg")]
+        connect = MagicMock()
+        cursor = connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
+        cursor.fetchall.return_value = [("https://example.org/old.jpg", "https://images.rescuedogs.me/org/old.jpg")]
         dogs = [
             {"name": "Old", "primary_image_url": "https://example.org/old.jpg", "sex": "Female"},
             {"name": "New", "primary_image_url": "https://example.org/new.jpg", "sex": "Female"},
@@ -206,6 +207,6 @@ class TestImageCounts:
         counts = ScrapeStats()
 
         with patch.object(service, "_validate_image_url", return_value=True):
-            service.batch_process_images(dogs, "org", use_concurrent=False, database_connection=conn, counts=counts)
+            service.batch_process_images(dogs, "org", use_concurrent=False, connect=connect, counts=counts)
 
         assert (counts.images_uploaded, counts.images_reused, counts.images_failed) == (1, 1, 1)

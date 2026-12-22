@@ -286,20 +286,6 @@ def test_galleries_are_skipped_when_r2_is_not_configured():
 
 
 @pytest.mark.unit
-def test_a_dog_without_a_gallery_is_not_skipped_by_a_skip_existing_scrape():
-    """Galleries fill in, and failed ones retry, on normal runs, not only forced ones."""
-    from services.database_service import DatabaseService
-
-    cursor = Mock()
-    cursor.fetchall.return_value = [("has-gallery",)]
-    service = DatabaseService(db_config={"host": "localhost", "database": "test"})
-    service.conn = Mock(cursor=Mock(return_value=cursor))
-
-    assert service.get_existing_external_ids(1) == {"has-gallery"}
-    assert "images IS NOT NULL" in cursor.execute.call_args.args[0]
-
-
-@pytest.mark.unit
 def test_a_phone_photo_rotated_by_exif_is_measured_as_displayed():
     """Stored 4:3 landscape with "rotate 90°": a browser shows it portrait."""
     s3 = Mock()

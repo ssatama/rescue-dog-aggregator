@@ -13,7 +13,7 @@ from scrapers.tierschutzverein_europa.translations import (
     translate_gender,
     translate_size,
 )
-from services.database_service import update_columns
+from services.database_service import scraped_columns
 from utils.standardization import standardize_age, standardize_breed
 from utils.unified_standardization import UnifiedStandardizer
 
@@ -437,7 +437,7 @@ class TestScraperCoreFunctions:
         with patch("requests.get", return_value=mock_response):
             dog = {"name": "Bonsai", "external_id": "bonsai"} | scraper._scrape_animal_details("https://tierschutzverein-europa.de/tiervermittlung/bonsai/")
         dog = scraper.process_animal(scraper._translate_and_normalize_dogs([dog])[0])
-        saved = update_columns(dog)
+        saved = scraped_columns(dog)
 
         assert saved["age_text"] == "3 years old"
         assert saved["birth_date_min"] is not None  # from Geburtstag (#561)

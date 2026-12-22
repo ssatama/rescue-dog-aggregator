@@ -1,156 +1,41 @@
-"""
-Secure database connection management with connection pooling.
-Follows CLAUDE.md principles: immutable data, pure functions, context managers.
+"""The process's one connection pool (scrapers and management commands), and short queries through it.
+
+The API has its own pool, api/database/connection_pool.py.
 """
 
-import logging
 from collections.abc import Generator
 from contextlib import contextmanager
-from dataclasses import dataclass
 from threading import Lock
 
 import psycopg2
-from psycopg2 import pool
 from psycopg2.extras import RealDictCursor
 
-from services.connection_pool import CONNECT_TIMEOUT, retry_connect
+import config
+from services.connection_pool import ConnectionPoolService
 
-logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class DatabaseConfig:
-    """Immutable database configuration."""
-
-    host: str
-    user: str
-    database: str
-    password: str | None = None
-    port: int = 5432
-
-    def __post_init__(self):
-        """Validate configuration parameters."""
-        if not self.host or not self.user or not self.database:
-            raise ValueError("Host, user, and database are required")
-
-        if self.port < 1 or self.port > 65535:
-            raise ValueError("Port must be between 1 and 65535")
+_pool: ConnectionPoolService | None = None
+_pool_lock = Lock()
 
 
-class DatabaseConnectionPool:
-    """Thread-safe database connection pool."""
-
-    def __init__(self, config: DatabaseConfig, min_conn: int = 1, max_conn: int = 10):
-        self.config = config
-        self._pool: pool.ThreadedConnectionPool | None = None
-        self._lock = Lock()
-        self._min_conn = min_conn
-        self._max_conn = max_conn
-
-    def _create_pool(self) -> pool.ThreadedConnectionPool:
-        """Create connection pool with validated parameters."""
-        conn_params = {
-            "host": self.config.host,
-            "user": self.config.user,
-            "database": self.config.database,
-            "port": self.config.port,
-            # getconn holds the pool's lock while it connects: an unanswered connect must fail fast
-            "connect_timeout": CONNECT_TIMEOUT,
-        }
-
-        if self.config.password:
-            conn_params["password"] = self.config.password
-
-        return pool.ThreadedConnectionPool(minconn=self._min_conn, maxconn=self._max_conn, **conn_params)
-
-    def get_pool(self) -> pool.ThreadedConnectionPool:
-        """Get connection pool (thread-safe singleton)."""
-        if self._pool is None:
-            with self._lock:
-                if self._pool is None:
-                    # The constructor opens min_conn connections: retried like any other connect (#637)
-                    self._pool = retry_connect(self._create_pool)
-                    logger.info(f"Created database connection pool: {self._min_conn}-{self._max_conn} connections")
-        return self._pool
-
-    @contextmanager
-    def get_connection(self) -> Generator[psycopg2.extensions.connection, None, None]:
-        """Context manager for database connections."""
-        connection_pool = self.get_pool()
-        conn = None
-
-        try:
-            conn = retry_connect(connection_pool.getconn)
-            if conn:
-                yield conn
-            else:
-                raise RuntimeError("Failed to get database connection from pool")
-        finally:
-            if conn:
-                connection_pool.putconn(conn)
-
-    @contextmanager
-    def get_cursor(self) -> Generator[RealDictCursor, None, None]:
-        """Context manager for database cursors."""
-        with self.get_connection() as conn:
-            cursor = conn.cursor(cursor_factory=RealDictCursor)
-            try:
-                yield cursor
-            finally:
-                cursor.close()
-
-    def close_all_connections(self):
-        """Close all connections in the pool."""
-        if self._pool:
-            self._pool.closeall()
-            self._pool = None
-            logger.info("Closed all database connections")
-
-
-# Global connection pool instance
-_connection_pool: DatabaseConnectionPool | None = None
-
-
-def initialize_database_pool(config: DatabaseConfig) -> DatabaseConnectionPool:
-    """Initialize global database connection pool."""
-    global _connection_pool
-    _connection_pool = DatabaseConnectionPool(config)
-    return _connection_pool
-
-
-def get_database_pool() -> DatabaseConnectionPool:
-    """Get global database connection pool."""
-    if _connection_pool is None:
-        raise RuntimeError("Database pool not initialized. Call initialize_database_pool first.")
-    return _connection_pool
-
-
-def create_database_config_from_env() -> DatabaseConfig:
-    """Create database configuration from environment variables."""
-    from config import DB_CONFIG
-
-    return DatabaseConfig(
-        host=DB_CONFIG["host"],
-        user=DB_CONFIG["user"],
-        database=DB_CONFIG["database"],
-        password=DB_CONFIG.get("password"),
-        port=int(DB_CONFIG.get("port", 5432)),
-    )
+def get_database_pool() -> ConnectionPoolService:
+    """The pool, opened on first use and shared until the process ends."""
+    global _pool
+    with _pool_lock:
+        if _pool is None:
+            _pool = ConnectionPoolService(config.DB_CONFIG, min_connections=1, max_connections=10)
+    return _pool
 
 
 @contextmanager
 def get_db_connection() -> Generator[psycopg2.extensions.connection, None, None]:
-    """Context manager for database connections (backward compatibility)."""
-    pool = get_database_pool()
-    with pool.get_connection() as conn:
+    with get_database_pool().get_connection_context() as conn:
         yield conn
 
 
 @contextmanager
 def get_db_cursor() -> Generator[RealDictCursor, None, None]:
-    """Context manager for database cursors (backward compatibility)."""
-    pool = get_database_pool()
-    with pool.get_cursor() as cursor:
+    """A cursor whose rows are dicts."""
+    with get_db_connection() as conn, conn.cursor(cursor_factory=RealDictCursor) as cursor:
         yield cursor
 
 

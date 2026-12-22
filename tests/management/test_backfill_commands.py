@@ -44,7 +44,7 @@ def fake_scraper_class():
         patch("utils.config_loader.ConfigLoader.load_config", return_value=config),
         patch("scrapers.base_scraper.ConfigLoader") as loader,
         patch("utils.secure_scraper_loader.SecureScraperLoader.load_scraper_class", return_value=_FakeRescueScraper),
-        patch("utils.db_connection.initialize_database_pool"),
+        patch("utils.db_connection.get_database_pool"),
     ):
         loader.return_value.load_config.return_value = config
         yield

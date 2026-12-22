@@ -5,18 +5,15 @@ only records an animal for cache invalidation on the "added" and "updated"
 branches. A dog that goes missing, is marked inactive, then reappears with
 byte-identical data takes the "no_change" branch - so its detail page keeps
 serving the cached `noindex` plus "no longer listed" banner for the whole
-48h revalidate window while the dog is in fact live again.
+48h revalidate window while the dog is in fact live again. That the session
+manager notes such dogs is tested in test_session_manager_stale_detection.py.
 """
 
-from datetime import datetime
 from unittest.mock import Mock
 
 import pytest
 
 from scrapers.base_scraper import BaseScraper
-from services.session_manager import SessionManager
-
-DB_CONFIG = {"host": "localhost", "user": "test", "database": "test", "password": ""}
 
 
 class _ConcreteScraper(BaseScraper):
@@ -30,48 +27,6 @@ def _bare_scraper():
     scraper = _ConcreteScraper.__new__(_ConcreteScraper)
     scraper._changed_animal_ids = []
     return scraper
-
-
-def _session_manager_with_cursor(previous_active):
-    session_manager = SessionManager(DB_CONFIG, organization_id=1)
-    mock_conn = Mock()
-    mock_cursor = Mock()
-    mock_cursor.fetchone.return_value = {"was_active": previous_active}
-    mock_conn.cursor.return_value = mock_cursor
-    session_manager.conn = mock_conn
-    session_manager.current_scrape_session = datetime.now()
-    return session_manager, mock_cursor
-
-
-@pytest.mark.unit
-def test_reactivated_animal_is_recorded():
-    """An animal that was inactive and is seen again is flagged for purge."""
-    session_manager, _ = _session_manager_with_cursor(previous_active=False)
-
-    session_manager.mark_animal_as_seen(123)
-
-    assert 123 in session_manager.reactivated_animal_ids
-
-
-@pytest.mark.unit
-def test_still_active_animal_is_not_recorded():
-    """A dog seen on every scrape must not trigger a purge each run.
-
-    Purging every unchanged animal would fan out to the whole catalogue on
-    every scrape, which is exactly what the scoped invalidation avoids.
-    """
-    session_manager, _ = _session_manager_with_cursor(previous_active=True)
-
-    session_manager.mark_animal_as_seen(123)
-
-    assert session_manager.reactivated_animal_ids == []
-
-
-@pytest.mark.unit
-def test_reactivation_list_starts_empty():
-    session_manager = SessionManager(DB_CONFIG, organization_id=1)
-
-    assert session_manager.reactivated_animal_ids == []
 
 
 @pytest.mark.unit

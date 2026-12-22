@@ -1,89 +1,13 @@
-"""Pure functions for preparing animal data before database insertion.
-
-Extracted from DatabaseService._create_animal_with_connection to enable
-independent testing and separation of concerns.
-"""
+"""Slugs, language and null bytes: what a dog's row needs beyond its scraped values."""
 
 import json
 import logging
 import time
-from dataclasses import dataclass
-from datetime import date
 from typing import Any
 
-from utils.birth_dates import age_columns
 from utils.slug_generator import generate_unique_animal_slug
-from utils.standardization import standardize_breed, standardize_size_value
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class PreparedAnimalData:
-    """Standardized animal data ready for database insertion."""
-
-    language: str
-    breed_raw: str | None
-    standardized_breed: str | None
-    breed_group: str | None
-    final_size: str | None
-    final_standardized_size: str | None
-    age_months_min: int | None
-    age_months_max: int | None
-    birth_date_min: date | None
-    birth_date_max: date | None
-    age_observed_at: date | None
-    breed_type: str | None
-    primary_breed: str | None
-    secondary_breed: str | None
-    breed_slug: str | None
-    breed_confidence: float | None
-
-
-def prepare_animal_data(animal_data: dict[str, Any], today: date | None = None) -> PreparedAnimalData:
-    """Standardize breed, age, size, and language from raw animal data.
-
-    Args:
-        animal_data: Raw animal data dictionary from scraper
-
-    Returns:
-        PreparedAnimalData with all fields ready for INSERT
-    """
-    # `or ''` throughout: a NULL column arrives present-and-None, so a get()
-    # default never fires and the literal "None" would be fed to langdetect.
-    description_text = f"{animal_data.get('name') or ''} {animal_data.get('breed') or ''} {animal_data.get('age_text') or ''}"
-    language = _detect_language(description_text)
-
-    standardized_breed, breed_group, _ = standardize_breed(animal_data.get("breed") or "")
-
-    age = age_columns(animal_data, today)
-
-    # `size` is only ever the rescue's own; a breed estimate lives in
-    # standardized_size, labelled by properties.size_source (#568)
-    final_size = animal_data.get("size")
-    final_standardized_size = animal_data.get("standardized_size") or standardize_size_value(animal_data.get("size"))
-
-    final_standardized_breed = animal_data.get("standardized_breed") or standardized_breed
-    final_breed_group = animal_data.get("breed_category") or breed_group
-
-    return PreparedAnimalData(
-        language=language,
-        breed_raw=animal_data.get("breed_raw") or animal_data.get("breed"),
-        standardized_breed=final_standardized_breed,
-        breed_group=final_breed_group,
-        final_size=final_size,
-        final_standardized_size=final_standardized_size,
-        age_months_min=age.age_min_months,
-        age_months_max=age.age_max_months,
-        birth_date_min=age.birth_date_min,
-        birth_date_max=age.birth_date_max,
-        age_observed_at=age.age_observed_at,
-        breed_type=animal_data.get("breed_type"),
-        primary_breed=animal_data.get("primary_breed"),
-        secondary_breed=animal_data.get("secondary_breed"),
-        breed_slug=animal_data.get("breed_slug"),
-        breed_confidence=animal_data.get("breed_confidence"),
-    )
 
 
 def generate_temp_slug(animal_data: dict[str, Any], standardized_breed: str | None, conn: Any) -> str:
@@ -145,17 +69,8 @@ def update_to_final_slug(
 
 
 def sanitize_properties(properties: dict | None) -> str | None:
-    """JSON-serialize and sanitize properties for Postgres.
-
-    Args:
-        properties: Properties dictionary or None
-
-    Returns:
-        JSON string with null bytes removed, or None
-    """
-    if properties is None:
-        return None
-    return json.dumps(sanitize_for_postgres(properties))
+    """Properties as JSON text without null bytes, or None."""
+    return None if properties is None else json.dumps(sanitize_for_postgres(properties))
 
 
 def sanitize_for_postgres(value: Any) -> Any:
@@ -169,8 +84,11 @@ def sanitize_for_postgres(value: Any) -> Any:
     return value
 
 
-def _detect_language(text: str) -> str:
-    """Detect language of text, defaulting to English."""
+def detect_language(animal_data: dict[str, Any]) -> str:
+    """The language of a dog's name, breed and age text, defaulting to English."""
+    # `or ''` throughout: a NULL column arrives present-and-None, so a get()
+    # default never fires and the literal "None" would be fed to langdetect.
+    text = f"{animal_data.get('name') or ''} {animal_data.get('breed') or ''} {animal_data.get('age_text') or ''}"
     try:
         from langdetect import DetectorFactory, detect
 
