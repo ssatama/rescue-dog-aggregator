@@ -27,7 +27,7 @@ _GERMAN_PROPERTIES = {
 # Short widgets on a dog's page are its name and Steckbrief lines; story paragraphs run from ~119 characters
 MIN_STORY_WIDGET_CHARS = 80
 
-_CARD_BIRTH_DATE = re.compile(r"\b\d{1,2}/\d{4}\b")
+_BIRTH_DATE = re.compile(r"\b(\d{1,2})/(\d{4})\b")
 _IMAGE = re.compile(r"\.(?:jpe?g|png|webp)(?:\?|$)", re.IGNORECASE)
 # "in Hessisch Lichtenau", "PS in Holzwickede" (Pflegestelle), "in der Südheide", "in 21401 Thomasburg"
 _BEFORE_PLACE = re.compile(r"^(?:PS\s+)?(?:bald\s+)?(?:(?:in|im)\s+)?(?:(?:der|dem)\s+)?(?:\d{5}\s+)?")
@@ -71,11 +71,22 @@ def photo_urls(page: BeautifulSoup) -> list[str]:
 
 
 def birth_text(stated: str | None, card: str) -> str | None:
-    """The page's "Alter", or the card's birth date when the page's is missing or a typo ("01/2027", "07/20218")."""
-    if stated and age_columns({"age_text": stated, "date_of_birth": stated}).birth_date_min:
+    """The page's "Alter", or the card's birth date when the page's is missing or a typo.
+
+    "07/20218" is no date. "01/2027" for a dog born 01/2017 is one, and from
+    2027 even a possible one, so of two dates the older counts.
+    """
+    on_card = _BIRTH_DATE.search(card)
+    if on_card is None:
         return stated
-    on_card = _CARD_BIRTH_DATE.search(card)
-    return on_card.group(0) if on_card else stated
+    if not stated or not age_columns({"age_text": stated, "date_of_birth": stated}).birth_date_min:
+        return on_card.group(0)
+    on_page = _BIRTH_DATE.search(stated)
+    return on_card.group(0) if on_page and _year_month(on_card) < _year_month(on_page) else stated
+
+
+def _year_month(date: re.Match[str]) -> tuple[int, int]:
+    return int(date.group(2)), int(date.group(1))
 
 
 def sex(stated: str) -> str | None:
@@ -197,7 +208,8 @@ class DaisyFamilyRescueScraper(BaseScraper):
             "origin": place(facts.get("Herkunft", "")),
             "current_location": place(facts.get("Aufenthaltsort", "")),
             "weight_kg": measure(facts.get("Gewicht"), "kg"),
-            "height_cm": measure(height, "cm"),
+            # Today's: "im Wachstum (ausgewachsen voraussichtlich 55-60 cm)" gives only the adult's
+            "height_cm": measure((height or "").split("(")[0], "cm"),
             "adoption_fee_eur": measure(facts.get("Schutzgebühr"), "€"),
             "spayed_neutered": bool(re.search(r"(?<!un)(?<!nicht )(?:kastriert|sterilisiert)", stated_sex, re.IGNORECASE)),
             # Skip-existing reads the dog again until its page gives a grown size (#631)

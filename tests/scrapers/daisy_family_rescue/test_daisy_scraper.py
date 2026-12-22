@@ -173,6 +173,8 @@ class TestFacts:
             ("05/2020", "Massimo 06/2021", "05/2020"),
             ("01/2027", "sharko 01/2017 • 58cm", "01/2017"),  # Sharko: a birth date in the future
             ("07/20218", "Spirit 07/2018 • 50 cm", "07/2018"),
+            ("07/2025", "Sandy 07/2026 • 58 cm", "07/2025"),  # the typo on the card
+            ("ca. 8 Monate", "Jason 02/2026 • 40 cm", "ca. 8 Monate"),
             (None, "Luna 01/2021", "01/2021"),
             ("4-5 Jahre", "Malenka 4-5 Jahre • 46 cm", "4-5 Jahre"),
             ("07/20218", "Spirit • 50 cm", "07/20218"),
@@ -183,6 +185,22 @@ class TestFacts:
         with patch("utils.birth_dates.today_utc") as today:
             today.return_value = date(2026, 12, 22)
             assert birth_text(stated, card) == expected
+
+    def test_a_mistyped_birth_date_that_has_come_true_is_still_a_typo(self):
+        with patch("utils.birth_dates.today_utc") as today:
+            today.return_value = date(2027, 3, 1)
+            assert birth_text("01/2027", "sharko 01/2017 • 58cm") == "01/2017"
+
+    @pytest.mark.parametrize(
+        ("stated", "height"),
+        [
+            ("im Wachstum (ausgewachsen voraussichtlich 55-60 cm)", None),
+            ("aktuell ca. 40 cm (ausgewachsen voraussichtlich ca. 55 cm)", 40),
+            ("43 cm (Stand Oktober 2026; noch im Wachstum)", 43),
+        ],
+    )
+    def test_the_height_is_todays_not_the_adults(self, scraper, stated, height):
+        assert _dog(scraper, "Alter: 12/2025", f"Schulterhöhe: {stated}")["properties"].get("height_cm") == height
 
     @pytest.mark.parametrize(
         ("stated", "standardized"),
