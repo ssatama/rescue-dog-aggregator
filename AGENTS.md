@@ -321,7 +321,7 @@ psql -d rescue_dogs -c "SELECT COUNT(*) FROM animals WHERE active = true;"
 cd frontend && rm -rf node_modules .next && pnpm install && pnpm build
 
 # Python environment rebuild
-rm -rf .venv && uv sync
+rm -rf .venv && uv sync --python 3.12
 
 # Single test
 uv run pytest tests/api/test_swipe_endpoint.py::test_name -v

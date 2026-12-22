@@ -138,7 +138,7 @@ Galgos del Sol (Spain) and Furry Rescue Italy have scrapers but are disabled.
 
 ### Prerequisites
 
-- Python 3.12+
+- Python 3.12 or 3.13
 - PostgreSQL 16+
 - Node.js 20+
 - [uv](https://docs.astral.sh/uv/) (Python package manager)
@@ -147,35 +147,34 @@ Galgos del Sol (Spain) and Furry Rescue Italy have scrapers but are disabled.
 ### Installation
 
 ```bash
-# Clone repository
 git clone https://github.com/ssatama/rescue-dog-aggregator.git
 cd rescue-dog-aggregator
-
-# Setup backend
 uv sync --python 3.12
-
-# Configure environment, with your Postgres role as DB_USER and DB_PASSWORD
 cp .env.example .env
+```
 
-# Setup database (local schema comes from schema.sql, not Alembic)
-createdb rescue_dogs   # "role does not exist"? See Installation, below
+Set `DB_USER` and `DB_PASSWORD` in `.env` to your Postgres role, then create the
+database with the rescues and made-up dogs, and start the API at
+http://localhost:8000:
+
+```bash
+createdb rescue_dogs
 uv run python database/db_setup.py
 uv run python management/config_commands.py sync
-uv run python management/seed_dev_data.py   # made-up dogs with real photos
-
-# Start backend
+uv run python management/seed_dev_data.py
 uv run uvicorn api.main:app --reload
-# API at http://localhost:8000
+```
 
-# Setup frontend (new terminal)
+In a second terminal, start the site at http://localhost:3000:
+
+```bash
 cd frontend
 pnpm install
 echo "NEXT_PUBLIC_API_URL=http://localhost:8000" > .env.local
 pnpm dev
-# Frontend at http://localhost:3000
 ```
 
-More, including the test database: [Installation](docs/guides/installation.md).
+A missing Postgres role, the test database and more: [Installation](docs/guides/installation.md).
 
 ---
 

@@ -1,40 +1,60 @@
 # Installation
 
-Needs Python 3.12+, Node.js 20+, PostgreSQL 16 or newer,
+Needs Python 3.12 or 3.13, Node.js 20+, PostgreSQL 16 or newer,
 [uv](https://docs.astral.sh/uv/getting-started/installation/) and
 [pnpm](https://pnpm.io/installation). Cloud sessions set themselves up; see
 `AGENTS.md`, "Cloud Sessions".
 
 ## Backend
 
+Without `--python`, uv may pick 3.14, where some tests fail:
+
 ```bash
 git clone https://github.com/ssatama/rescue-dog-aggregator.git
 cd rescue-dog-aggregator
-uv sync --python 3.12                                    # the tests fail on 3.14
+uv sync --python 3.12
 cp .env.example .env
+```
 
-# The role .env and the tests use is "postgres". Homebrew doesn't have it:
+`.env` and the tests connect as the role `postgres`. Homebrew's Postgres has no
+such role, so on macOS create it:
+
+```bash
 createuser --superuser postgres
-# Linux has it, but not one for you, which the commands below need:
+```
+
+Linux has it, but no role for you, which the commands below need:
+
+```bash
 sudo -u postgres createuser --superuser "$USER"
+```
 
+Then, on both, set its password, create the database, and fill it with the
+rescues from `configs/` and about 250 made-up dogs with real photos:
+
+```bash
 psql -d postgres -c "ALTER ROLE postgres PASSWORD 'postgres'"
-
 createdb rescue_dogs
-uv run python database/db_setup.py                       # tables, from database/schema.sql
-uv run python management/config_commands.py sync         # the rescues, from configs/
-uv run python management/seed_dev_data.py                # about 250 made-up dogs with real photos
+uv run python database/db_setup.py
+uv run python management/config_commands.py sync
+uv run python management/seed_dev_data.py
+```
 
-uv run uvicorn api.main:app --reload                     # http://localhost:8000, docs at /docs
+Start the API at http://localhost:8000 (its docs are at `/docs`):
+
+```bash
+uv run uvicorn api.main:app --reload
 ```
 
 ## Frontend
+
+In a second terminal, for the site at http://localhost:3000:
 
 ```bash
 cd frontend
 pnpm install
 echo "NEXT_PUBLIC_API_URL=http://localhost:8000" > .env.local
-pnpm dev                                                 # http://localhost:3000
+pnpm dev
 ```
 
 Check both:
