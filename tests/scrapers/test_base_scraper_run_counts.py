@@ -10,6 +10,7 @@ from scrapers.scrape_stats import ScrapeStats
 from scrapers.validation.animal_validator import AnimalValidator
 from services.image_processing_service import ImageProcessingService
 from services.metrics_collector import MetricsCollector
+from services.session_manager import SessionManager
 from utils.config_models import OrganizationMetadata
 
 
@@ -132,6 +133,26 @@ class TestProcessingCounts:
             assert scraper._run_with_connection() is True
 
         assert "llm_enrichment" in scraper.metrics_collector.get_phase_timings()
+
+
+@pytest.mark.unit
+def test_a_run_without_dogs_is_one_sentry_event(scraper, caplog):
+    """The alert is the event; an ERROR log line would add another (#855)."""
+    scraper.llm_handler = Mock()
+    scraper.database_service = Mock()
+    scraper.session_manager = SessionManager({}, organization_id=1)
+    scraper.scrape_start_time = datetime.now()
+    with (
+        patch.object(scraper, "_setup_scrape", return_value=True),
+        patch.object(scraper, "_profiling_backlog", return_value=[]),
+        patch("scrapers.sentry_integration.sentry_sdk.capture_message") as capture,
+    ):
+        assert scraper._run_with_connection() is True
+
+    capture.assert_called_once()
+    assert "Zero dogs found" in capture.call_args.args[0]
+    assert scraper.final_status == "warning"
+    assert [r.getMessage() for r in caplog.records if r.levelname == "ERROR"] == []
 
 
 @pytest.mark.unit

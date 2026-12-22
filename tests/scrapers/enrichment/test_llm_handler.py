@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from scrapers.enrichment.llm_handler import LLMEnrichmentHandler
+from services.llm.statistics_tracker import StatisticsTracker
 
 
 @pytest.mark.unit
@@ -258,46 +259,36 @@ class TestLLMEnrichmentHandlerStatistics:
 
         assert handler.get_last_statistics() is None
 
-    def test_collect_and_log_statistics_stores_stats(self):
-        handler = LLMEnrichmentHandler(
-            organization_id=1,
-            organization_name="Test Org",
-        )
+    @staticmethod
+    def _pipeline(succeeded: int, failed: int) -> Mock:
+        """A real tracker: a mock with made-up keys hid that this alert could never fire (#855)."""
+        tracker = StatisticsTracker()
+        for _ in range(succeeded):
+            tracker.record_success()
+        for dog_id in range(failed):
+            tracker.record_error({"dog_id": dog_id, "error": "boom"})
+        return Mock(get_statistics=tracker.get_statistics)
 
-        mock_pipeline = Mock()
-        mock_pipeline.get_statistics.return_value = {
-            "success_rate": 95.0,
-            "total_processed": 10,
-            "total_failed": 0,
-        }
+    def test_no_alert_when_every_profile_succeeded(self):
+        alert = Mock()
+        handler = LLMEnrichmentHandler(organization_id=1, organization_name="Test Org", alert_callback=alert)
 
-        handler._collect_and_log_statistics(mock_pipeline, 10)
+        handler._collect_and_log_statistics(self._pipeline(10, 0), 10)
 
-        stats = handler.get_last_statistics()
-        assert stats["success_rate"] == 95.0
-        assert stats["total_processed"] == 10
+        assert handler.get_last_statistics()["processed"] == 10
+        alert.assert_not_called()
 
-    def test_collect_and_log_statistics_alerts_on_failures(self):
-        mock_alert = Mock()
+    def test_failed_profiles_alert_with_the_real_counts(self, caplog):
+        alert = Mock()
+        handler = LLMEnrichmentHandler(organization_id=1, organization_name="Test Org", alert_callback=alert)
 
-        handler = LLMEnrichmentHandler(
-            organization_id=1,
-            organization_name="Test Org",
-            alert_callback=mock_alert,
-        )
+        with caplog.at_level("INFO"):
+            handler._collect_and_log_statistics(self._pipeline(8, 2), 10)
 
-        mock_pipeline = Mock()
-        mock_pipeline.get_statistics.return_value = {
-            "success_rate": 80.0,
-            "total_processed": 8,
-            "total_failed": 2,
-        }
-
-        handler._collect_and_log_statistics(mock_pipeline, 10)
-
-        mock_alert.assert_called_once()
-        call_args = mock_alert.call_args
-        assert call_args.kwargs["failed_count"] == 2
+        alert.assert_called_once()
+        assert (alert.call_args.kwargs["batch_size"], alert.call_args.kwargs["failed_count"]) == (10, 2)
+        assert "80%" in alert.call_args.kwargs["error_message"]
+        assert "Success rate: 80%, Processed: 10, Failed: 2" in caplog.text
 
 
 @pytest.mark.unit

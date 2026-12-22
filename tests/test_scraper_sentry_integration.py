@@ -3,6 +3,8 @@
 import json
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 
 class TestClassifyError:
     """Tests for the _classify_error function."""
@@ -396,3 +398,48 @@ class TestScraperAlertFunctions:
             assert call_args.kwargs["level"] == "warning"
             mock_scope.set_tag.assert_any_call("scraper.alert_type", "llm_enrichment_failure")
             mock_scope.set_context.assert_called()
+
+
+class TestOneIssuePerProblemAndRescue:
+    """Woof Project's outage joined another rescue's open issue and went unseen for 8 days (#855)."""
+
+    @staticmethod
+    def _events(send) -> list[dict]:
+        """The events `send` produces, through the real SDK and its logging integration."""
+        import logging
+
+        import sentry_sdk
+        from sentry_sdk.integrations.logging import LoggingIntegration
+
+        events = []
+        client = sentry_sdk.Client(
+            dsn="https://key@example.invalid/1",
+            integrations=[LoggingIntegration(level=logging.INFO, event_level=logging.ERROR)],
+            before_send=lambda event, hint: events.append(event),
+        )
+        with sentry_sdk.isolation_scope() as scope:
+            scope.set_client(client)
+            send()
+        return events
+
+    @pytest.mark.parametrize(
+        "alert_type, send",
+        [
+            ("zero_dogs_found", lambda s, org: s.alert_zero_dogs_found("Rescue", org_id=org)),
+            ("partial_failure", lambda s, org: s.alert_partial_failure("Rescue", dogs_found=5, historical_average=100.0, org_id=org)),
+            ("dogs_not_saved", lambda s, org: s.alert_dogs_not_saved("Rescue", dogs_collected=9, rejected={"no_image": 2}, save_errors=1, org_id=org)),
+            ("llm_enrichment_failure", lambda s, org: s.alert_llm_enrichment_failure("Rescue", batch_size=9, failed_count=2, org_id=org)),
+        ],
+    )
+    def test_each_alert_is_one_event_grouped_by_type_and_rescue(self, alert_type, send):
+        import scrapers.sentry_integration as integration
+
+        for org_id in (7, 8):
+            events = self._events(lambda org_id=org_id: send(integration, org_id))
+            assert [e["fingerprint"] for e in events] == [[alert_type, str(org_id)]]
+
+    def test_an_exception_is_one_event_grouped_per_rescue(self):
+        from scrapers.sentry_integration import capture_scraper_error
+
+        events = self._events(lambda: capture_scraper_error(RuntimeError("site down"), org_name="Rescue", org_id=7))
+        assert [e["fingerprint"] for e in events] == [["{{ default }}", "7"]]

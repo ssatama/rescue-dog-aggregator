@@ -130,6 +130,7 @@ def run_single_scraper(runner: SecureConfigScraperRunner, config_id: str) -> dic
         "organization": result.organization,
         "animals_found": result.animals_found,
         "error": result.error,
+        "status": result.status,
     }
 
 
@@ -174,8 +175,11 @@ def _child_command(config_id: str, result_path: str) -> list[str]:
     return [sys.executable, os.path.abspath(__file__), "--org", config_id, "--result-file", result_path]
 
 
-def close_timed_out_scrape_log(config_id: str, started_at: datetime, timeout: int) -> None:
-    """Mark the killed scrape's log row as an error instead of leaving it 'running'."""
+def report_dead_scraper(config_id: str, started_at: datetime, reason: str) -> ScraperRunResult:
+    """A child that timed out or died can't report itself: tell Sentry and close its 'running' log row."""
+    message = f"Scraper {config_id}: {reason}"
+    logger.warning(message)
+    sentry_sdk.capture_message(message, level="error", fingerprint=["scraper-process-died", config_id])
     try:
         execute_command(
             """
@@ -183,10 +187,11 @@ def close_timed_out_scrape_log(config_id: str, started_at: datetime, timeout: in
             WHERE status = 'running' AND started_at >= %s
               AND organization_id = (SELECT id FROM organizations WHERE config_id = %s)
             """,
-            (f"Timed out after {timeout}s and was killed by the cron", datetime.now(), started_at, config_id),
+            (reason, datetime.now(), started_at, config_id),
         )
     except Exception as exc:
         logger.error(f"Could not close the scrape log for {config_id}: {exc}")
+    return ScraperRunResult(config_id=config_id, success=False, error=reason)
 
 
 def run_org_isolated(config_id: str, timeout: int = ORG_TIMEOUT_SECONDS) -> ScraperRunResult:
@@ -216,12 +221,10 @@ def run_org_isolated(config_id: str, timeout: int = ORG_TIMEOUT_SECONDS) -> Scra
             if finished:
                 logger.warning(f"{config_id} finished but did not exit within {timeout}s; killed")
                 return finished
-            logger.error(f"{config_id} timed out after {timeout}s; killed")
-            close_timed_out_scrape_log(config_id, started_at, timeout)
-            sentry_sdk.capture_message(f"Scraper {config_id} timed out after {timeout}s and was killed", level="error")
-            return ScraperRunResult(config_id=config_id, success=False, error=f"Timed out after {timeout}s")
+            return report_dead_scraper(config_id, started_at, f"Timed out after {timeout}s and was killed by the cron")
 
-        return written_result() or ScraperRunResult(config_id=config_id, success=False, error=f"Scraper process exited with code {child.returncode} and no result")
+        # No result: killed from outside (-9 is usually out of memory), or it crashed early
+        return written_result() or report_dead_scraper(config_id, started_at, f"Process exited with code {child.returncode} and no result")
     finally:
         try:
             os.unlink(result_path)
@@ -268,6 +271,7 @@ def format_batch_summary(result: BatchRunResult, start_time: datetime) -> dict:
         "total_dogs_found": total_dogs_found,
         "duration_seconds": round(duration_seconds, 2),
         "failed_orgs": failed_orgs,
+        "warning_orgs": [r.config_id for r in result.results if r.success and r.status == "warning"],
         "overall_success": result.success and result.failed == 0,
         "breed_reconciliation": report_breed_reconciliation(),
     }
@@ -377,7 +381,8 @@ def main():
             if result["success"]:
                 logger.info(f"Scraper completed: {result['organization']} - {result['animals_found']} animals found")
             else:
-                logger.error(f"Scraper failed: {result['error']}")
+                # Whatever failed has already told Sentry
+                logger.warning(f"Scraper failed: {result['error']}")
 
         sys.exit(0 if result["success"] else 1)
 
@@ -399,6 +404,8 @@ def main():
 
         if summary["failed_orgs"]:
             logger.warning(f"Failed organizations: {', '.join(summary['failed_orgs'])}")
+        if summary["warning_orgs"]:
+            logger.warning(f"Finished with a warning (see scrape_logs.error_message): {', '.join(summary['warning_orgs'])}")
 
         ages = summary["age_refresh"]
         if ages.get("error"):

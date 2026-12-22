@@ -175,6 +175,7 @@ class BaseScraper(DogSaving, StaleDetection, RunReporting, RequestPacing, ABC):
 
         # Track completion state to prevent duplicates
         self._completion_logged = False
+        self.final_status: str | None = None  # what scrape_logs says about this run
         # Things worth recording that don't end the run; they go into the final log
         self._run_notes: list[str] = []
         # This run's save counts, once the database phase has started
@@ -339,7 +340,7 @@ class BaseScraper(DogSaving, StaleDetection, RunReporting, RequestPacing, ABC):
             except Exception as e:
                 # Use centralized logger for errors
                 central_logger = logging.getLogger("scraper")
-                central_logger.error(f"🚨 Scrape failed for {self.get_organization_name()}: {e}")
+                central_logger.warning(f"🚨 Scrape failed for {self.get_organization_name()}: {e}")
 
                 # Capture exception to Sentry with context
                 capture_scraper_error(
@@ -362,7 +363,7 @@ class BaseScraper(DogSaving, StaleDetection, RunReporting, RequestPacing, ABC):
                 # leave the log "running"; so did a completion write that failed,
                 # which is written once more here.
                 # The cron's SIGTERM handler only sets a flag, and its timeout kill
-                # is a SIGKILL that no finally survives: close_timed_out_scrape_log
+                # is a SIGKILL that no finally survives: report_dead_scraper
                 # in management/railway_scraper_cron.py closes that row instead.
                 if self.scrape_log_id and not self._completion_logged:
                     try:

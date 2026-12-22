@@ -181,6 +181,8 @@ def capture_scraper_error(
     error_category, error_severity = _classify_error(error)
 
     with sentry_sdk.new_scope() as scope:
+        # Sentry's own grouping, split per rescue
+        scope.fingerprint = ["{{ default }}", str(org_id or org_name)]
         scope.set_tag("scraper.organization", org_name)
         scope.set_tag("scraper.error_category", error_category)
         scope.set_tag("scraper.error_severity", error_severity)
@@ -207,55 +209,55 @@ def capture_scraper_error(
         # Capture with exc_info=True to preserve stack trace
         sentry_sdk.capture_exception(error, scope=scope)
 
-    logger.error(f"Captured scraper error for {org_name}: {error}", exc_info=True)
+    logger.warning(f"Captured scraper error for {org_name}: {error}", exc_info=True)
 
 
-def alert_zero_dogs_found(
+def _send_alert(
+    alert_type: str,
+    message: str,
+    level: str,
     org_name: str,
-    org_id: int | None = None,
+    org_id: int | None,
+    context: dict[str, Any],
+    context_name: str = "scraper",
     scrape_log_id: int | None = None,
+    severity: str | None = None,
 ) -> None:
-    """Send a Sentry ERROR when a scraper finds zero dogs.
+    """Send one Sentry message, in an issue of its own per alert type and rescue.
 
-    This is treated as an ERROR because it likely indicates:
-    - Website structure changed
-    - Site is down or blocking requests
-    - Scraper logic needs updating
-
-    Args:
-        org_name: Name of the organization being scraped.
-        org_id: Database ID of the organization.
-        scrape_log_id: ID of the scrape_logs entry.
+    Without the fingerprint a new outage joined another rescue's open issue and
+    never showed as new (#855). The log line stays below ERROR, because every
+    ERROR line becomes a Sentry event of its own.
     """
     with sentry_sdk.new_scope() as scope:
+        scope.fingerprint = [alert_type, str(org_id or org_name)]
+        scope.set_level(level)
         scope.set_tag("scraper.organization", org_name)
-        scope.set_tag("scraper.alert_type", "zero_dogs_found")
-        scope.set_tag("scraper.error_severity", "critical")
-        scope.set_level("error")  # Use ERROR level for zero dogs
-
+        scope.set_tag("scraper.alert_type", alert_type)
+        if severity:
+            scope.set_tag("scraper.error_severity", severity)
         if org_id:
             scope.set_tag("scraper.org_id", str(org_id))
         if scrape_log_id:
             scope.set_tag("scraper.scrape_log_id", str(scrape_log_id))
+        scope.set_context(context_name, {"organization": org_name, "org_id": org_id, "scrape_log_id": scrape_log_id, **context})
+        sentry_sdk.capture_message(message, level=level, scope=scope)
 
-        scope.set_context(
-            "scraper",
-            {
-                "organization": org_name,
-                "org_id": org_id,
-                "scrape_log_id": scrape_log_id,
-                "dogs_found": 0,
-                "alert_reason": "Website may have changed structure or is blocking requests",
-            },
-        )
+    logger.warning(f"Sent {alert_type} alert: {message}")
 
-        sentry_sdk.capture_message(
-            f"Zero dogs found for {org_name} - website may have changed",
-            level="error",  # Use ERROR level
-            scope=scope,
-        )
 
-    logger.error(f"Sent zero-dogs alert for {org_name}")
+def alert_zero_dogs_found(org_name: str, org_id: int | None = None, scrape_log_id: int | None = None) -> None:
+    """ERROR: a run found no dogs. The site changed, is down or blocks us."""
+    _send_alert(
+        "zero_dogs_found",
+        f"Zero dogs found for {org_name} - website may have changed",
+        "error",
+        org_name,
+        org_id,
+        {"dogs_found": 0, "alert_reason": "Website may have changed structure or is blocking requests"},
+        scrape_log_id=scrape_log_id,
+        severity="critical",
+    )
 
 
 def alert_partial_failure(
@@ -266,65 +268,33 @@ def alert_partial_failure(
     org_id: int | None = None,
     scrape_log_id: int | None = None,
 ) -> None:
-    """Send a Sentry alert when a scraper finds significantly fewer dogs than usual.
-
-    Args:
-        org_name: Name of the organization being scraped.
-        dogs_found: Number of dogs found in this scrape.
-        historical_average: Average number of dogs found in previous scrapes.
-        threshold_percentage: Percentage threshold that triggered the alert.
-        org_id: Database ID of the organization.
-        scrape_log_id: ID of the scrape_logs entry.
-    """
-    # Determine severity based on how far below expected
-    percentage_of_expected = dogs_found / historical_average if historical_average > 0 else 0
-
-    if percentage_of_expected < 0.1:  # Less than 10% of expected
-        severity = "critical"
-        level = "error"
-    elif percentage_of_expected < 0.3:  # Less than 30% of expected
-        severity = "high"
-        level = "error"
-    elif percentage_of_expected < 0.5:  # Less than 50% of expected
-        severity = "medium"
-        level = "warning"
+    """A run found far fewer dogs than usual: an ERROR below 30% of the average, else a warning."""
+    share = dogs_found / historical_average if historical_average > 0 else 0
+    if share < 0.1:
+        severity, level = "critical", "error"
+    elif share < 0.3:
+        severity, level = "high", "error"
+    elif share < 0.5:
+        severity, level = "medium", "warning"
     else:
-        severity = "low"
-        level = "warning"
+        severity, level = "low", "warning"
 
-    with sentry_sdk.new_scope() as scope:
-        scope.set_tag("scraper.organization", org_name)
-        scope.set_tag("scraper.alert_type", "partial_failure")
-        scope.set_tag("scraper.error_severity", severity)
-        scope.set_level(level)
-
-        if org_id:
-            scope.set_tag("scraper.org_id", str(org_id))
-        if scrape_log_id:
-            scope.set_tag("scraper.scrape_log_id", str(scrape_log_id))
-
-        scope.set_context(
-            "scraper",
-            {
-                "organization": org_name,
-                "org_id": org_id,
-                "scrape_log_id": scrape_log_id,
-                "dogs_found": dogs_found,
-                "historical_average": historical_average,
-                "threshold_percentage": threshold_percentage,
-                "percentage_of_expected": percentage_of_expected,
-                "severity": severity,
-            },
-        )
-
-        sentry_sdk.capture_message(
-            f"Partial failure for {org_name}: found {dogs_found} dogs, expected ~{historical_average:.0f}",
-            level=level,
-            scope=scope,
-        )
-
-    log_func = logger.error if level == "error" else logger.warning
-    log_func(f"Sent partial-failure alert for {org_name}: {dogs_found}/{historical_average:.0f} ({severity})")
+    _send_alert(
+        "partial_failure",
+        f"Partial failure for {org_name}: found {dogs_found} dogs, expected ~{historical_average:.0f}",
+        level,
+        org_name,
+        org_id,
+        {
+            "dogs_found": dogs_found,
+            "historical_average": historical_average,
+            "threshold_percentage": threshold_percentage,
+            "percentage_of_expected": share,
+            "severity": severity,
+        },
+        scrape_log_id=scrape_log_id,
+        severity=severity,
+    )
 
 
 def alert_dogs_not_saved(
@@ -335,49 +305,23 @@ def alert_dogs_not_saved(
     org_id: int | None = None,
     scrape_log_id: int | None = None,
 ) -> None:
-    """Send a Sentry warning when a run collected dogs it then did not save.
-
-    A dog that is rejected or fails to save is not marked seen, so it goes
-    stale while the rescue still lists it.
+    """Warning: a run collected dogs it then did not save.
 
     Args:
-        org_name: Name of the organization being scraped.
         dogs_collected: Number of dogs the scraper handed over for saving.
         rejected: Rejected dog counts by reason.
         save_errors: Number of dogs whose save failed.
-        org_id: Database ID of the organization.
-        scrape_log_id: ID of the scrape_logs entry.
     """
     lost = sum(rejected.values()) + save_errors
-    with sentry_sdk.new_scope() as scope:
-        scope.set_tag("scraper.organization", org_name)
-        scope.set_tag("scraper.alert_type", "dogs_not_saved")
-        scope.set_level("warning")
-
-        if org_id:
-            scope.set_tag("scraper.org_id", str(org_id))
-        if scrape_log_id:
-            scope.set_tag("scraper.scrape_log_id", str(scrape_log_id))
-
-        scope.set_context(
-            "scraper",
-            {
-                "organization": org_name,
-                "org_id": org_id,
-                "scrape_log_id": scrape_log_id,
-                "dogs_collected": dogs_collected,
-                "rejected": rejected,
-                "save_errors": save_errors,
-            },
-        )
-
-        sentry_sdk.capture_message(
-            f"{org_name}: {lost} of {dogs_collected} dogs not saved",
-            level="warning",
-            scope=scope,
-        )
-
-    logger.warning(f"Sent dogs-not-saved alert for {org_name}: {lost}/{dogs_collected}")
+    _send_alert(
+        "dogs_not_saved",
+        f"{org_name}: {lost} of {dogs_collected} dogs not saved",
+        "warning",
+        org_name,
+        org_id,
+        {"dogs_collected": dogs_collected, "rejected": rejected, "save_errors": save_errors},
+        scrape_log_id=scrape_log_id,
+    )
 
 
 def alert_llm_enrichment_failure(
@@ -387,42 +331,21 @@ def alert_llm_enrichment_failure(
     error_message: str | None = None,
     org_id: int | None = None,
 ) -> None:
-    """Send a Sentry warning when LLM enrichment fails for multiple dogs.
-
-    Args:
-        org_name: Name of the organization.
-        batch_size: Number of dogs in the LLM batch.
-        failed_count: Number of dogs that failed LLM enrichment.
-        error_message: Optional error message describing the failure.
-        org_id: Database ID of the organization.
-    """
-    with sentry_sdk.new_scope() as scope:
-        scope.set_tag("scraper.organization", org_name)
-        scope.set_tag("scraper.alert_type", "llm_enrichment_failure")
-        scope.set_level("warning")
-
-        if org_id:
-            scope.set_tag("scraper.org_id", str(org_id))
-
-        scope.set_context(
-            "llm_enrichment",
-            {
-                "organization": org_name,
-                "org_id": org_id,
-                "batch_size": batch_size,
-                "failed_count": failed_count,
-                "success_rate": (batch_size - failed_count) / batch_size if batch_size > 0 else 0,
-                "error_message": error_message,
-            },
-        )
-
-        sentry_sdk.capture_message(
-            f"LLM enrichment failed for {failed_count}/{batch_size} dogs in {org_name}",
-            level="warning",
-            scope=scope,
-        )
-
-    logger.warning(f"Sent LLM failure alert for {org_name}: {failed_count}/{batch_size} failed")
+    """Warning: AI profiles failed for some of a run's dogs."""
+    _send_alert(
+        "llm_enrichment_failure",
+        f"LLM enrichment failed for {failed_count}/{batch_size} dogs in {org_name}",
+        "warning",
+        org_name,
+        org_id,
+        {
+            "batch_size": batch_size,
+            "failed_count": failed_count,
+            "success_rate": (batch_size - failed_count) / batch_size if batch_size > 0 else 0,
+            "error_message": error_message,
+        },
+        context_name="llm_enrichment",
+    )
 
 
 @contextmanager

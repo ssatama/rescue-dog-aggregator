@@ -118,6 +118,13 @@ through `retry_connect`, including the connections a pool opens when it is
 built. No pool retries a permanent failure: a bad password, a missing
 database or "too many clients".
 
+**Scraper problems in Sentry** (#855): one issue per kind of problem and
+rescue, and one event per problem. Every ERROR log line becomes an event of its
+own, so code that alerts Sentry logs at WARNING. A scraper process that dies
+without a result, for example out of memory, is reported by the batch run,
+which also closes its `scrape_logs` row. The summary lists runs that finished
+with a warning in `warning_orgs`.
+
 **A failed cron run usually means one org failed.** The batch reports
 `overall_success: false` if *any* org fails; read `failed_orgs`. The commit
 shown next to a run is just what was deployed, not the cause. Check

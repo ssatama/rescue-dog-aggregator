@@ -78,6 +78,7 @@ class RunReporting:
                 self.logger.info(f"Scrape completed with status: {status}, animals: {animals_found}")
                 written = True
             self._completion_logged = bool(written)
+            self.final_status = status
             self._unwritten_completion = None if written else write
         finally:
             # After the write, even one that raised: the changed dogs are saved either way
@@ -403,7 +404,7 @@ class RunReporting:
             True if handled successfully, False otherwise
         """
         try:
-            self.logger.error(f"Scraper failure detected: {error_message}")
+            self.logger.warning(f"Scraper failure detected: {error_message}")
 
             # Log the failure but do NOT update stale data detection
             # This prevents marking animals as stale due to scraper issues
@@ -414,7 +415,7 @@ class RunReporting:
 
             return True
         except Exception as e:
-            self.logger.error(f"Error handling scraper failure: {e}")
+            self.logger.warning(f"Error handling scraper failure: {e}")
             # Capture the handler error to Sentry as well
             capture_scraper_error(
                 error=e,
