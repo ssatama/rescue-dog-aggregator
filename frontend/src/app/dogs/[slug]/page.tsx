@@ -19,7 +19,9 @@ import { getCountryName } from "@/utils/countryNames";
 import { dogCountry, pickSimilarDogs, similarDogsQuery, SIMILAR_CANDIDATES } from "@/utils/dogFacts";
 import { forCard, withoutProfilerInternals } from "@/utils/dogPayload";
 
-const STATIC_PARAMS_LIMIT = 500;
+// Every build reads the production API, so CI and preview builds prerender only
+// a sample. The other pages still render on demand.
+const STATIC_PARAMS_LIMIT = process.env.VERCEL_ENV === "production" ? 500 : 10;
 
 async function fetchAnimalBySlug(slug: string): Promise<DogWithLlm | null> {
   if (process.env.NODE_ENV === "test" && process.env.JEST_WORKER_ID) {

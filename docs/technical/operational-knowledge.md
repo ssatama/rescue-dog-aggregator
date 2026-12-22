@@ -377,7 +377,9 @@ day (seen after #702 changed the country pages).
 
 **`STATIC_PARAMS_LIMIT = 500`** on `/dogs/[slug]` is tuned: prerendering all
 dogs broke builds (#149, reverted by #196), and below 500 on-demand ISR costs
-2.4s TTFB. `docs/SEO_ROADMAP.md` Epic 9 is stale on this.
+2.4s TTFB. `docs/SEO_ROADMAP.md` Epic 9 is stale on this. Only production
+builds use 500; CI and preview builds prerender 10, because they read the
+production API too (#849).
 
 **Soft 404s (#441).** Dynamic routes return 200 + `noindex` for unknown slugs,
 because the root `app/loading.tsx` streams before `notFound()` runs. Verify
