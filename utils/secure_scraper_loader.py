@@ -294,7 +294,3 @@ class SecurityError(Exception):
     """Raised when security validation fails."""
 
     pass
-
-
-# Default global loader instance
-_default_loader: SecureScraperLoader | None = None
