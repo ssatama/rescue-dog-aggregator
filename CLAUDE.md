@@ -16,7 +16,7 @@ Only tooling notes that apply to Claude Code and nowhere else belong below.
 ### Skills
 
 - `ops-commands` - operational runbooks: organization config sync, LLM
-  profiling batches, emergency recovery.
+  profiling batches, environment rebuilds.
 - `weekly-devops` - the Monday `/weekly-devops` run. It reads
   `BING_WEBMASTER_API_KEY` from `.env`, so it runs on the laptop.
 

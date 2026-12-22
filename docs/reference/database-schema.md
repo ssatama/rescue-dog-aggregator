@@ -339,7 +339,7 @@ WHERE detailed_metrics->>'parsing_errors'::int > 5;
 
 ### Environment Configuration
 - **Development**: Local PostgreSQL with test isolation
-- **Production**: Railway PostgreSQL with automated backups
+- **Production**: Railway PostgreSQL (no automated backups; see "Backups" in `docs/technical/operational-knowledge.md`)
 - **Testing**: Complete database isolation via global fixtures
 - **Monitoring**: Sentry integration for performance tracking
 

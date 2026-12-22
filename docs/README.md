@@ -31,7 +31,6 @@ These documents describe how the system works.
 | [features/swipe.md](features/swipe.md) | Swipe discovery interface |
 | [features/adoption-detection.md](features/adoption-detection.md) | Detecting and presenting adopted dogs |
 | [features/country-hub-pages.md](features/country-hub-pages.md) | Country landing pages |
-| [features/railway-database-sync.md](features/railway-database-sync.md) | Syncing data between environments |
 | [features/analytics-self-exclusion.md](features/analytics-self-exclusion.md) | Excluding own traffic from analytics |
 
 ## Elsewhere in the repo

@@ -92,13 +92,11 @@ pnpm test -- --detectOpenHandles --forceExit
 
 ### Deployment Issues
 
-#### Railway Database Sync Failing
+#### Railway Database Connection Failing
 ```bash
 # Check connection
-RAILWAY_DATABASE_URL=$RAILWAY_DATABASE_URL psql -c "SELECT 1;"
-
-# Manual sync
-uv run python management/railway_commands.py sync --force
+# (from a laptop, open the tunnel first: operational-knowledge.md)
+psql "$RAILWAY_DATABASE_URL" -c "SELECT 1;"
 
 # Check for migrations
 uv run alembic -c migrations/railway/alembic.ini current
@@ -150,9 +148,6 @@ WHERE updated_at < (
 ```bash
 # Check for stale animals
 uv run python monitoring/data_quality_monitor.py --check-stale
-
-# Mark stale animals as unavailable
-uv run python management/emergency_operations.py --reset-stale-data
 ```
 
 #### Missing Standardized Fields
@@ -273,11 +268,9 @@ git push --force
 
 ### Data Recovery
 ```bash
-# From backup
-psql rescue_dogs < backup.sql
-
-# From Railway
-uv run python management/railway_commands.py sync --from-railway
+# Replace a local database with a production dump. Taking one, and restoring
+# production: docs/technical/operational-knowledge.md, "Backups"
+pg_restore --clean --if-exists --no-owner --no-acl -d rescue_dogs <file>
 ```
 
 ## Getting Help

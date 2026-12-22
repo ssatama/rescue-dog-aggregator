@@ -64,6 +64,30 @@ tunnel with a client at least as new as the server (Postgres 16):
 `/opt/homebrew/opt/postgresql@17/bin/pg_dump -h localhost -p 54329 -U postgres -d railway -Fc -f <file>`.
 The database was about 80 MB (12 MB dumped) on 2026-10-23.
 
+Restoring, with `pg_restore` from the same folder:
+
+- **To a laptop** (tested 2026-12-22 with a production dump):
+  `pg_restore --clean --if-exists --no-owner --no-acl -d rescue_dogs <file>`.
+  It replaces what is in that database.
+- **To production** (steps rehearsed on a local database, never run for
+  real; only with the maintainer's go-ahead):
+  1. Make sure no cron run is active or due soon.
+  2. Restore the file to a laptop first and check the row counts.
+  3. Open the tunnel and take a fresh dump of production as it is now.
+  4. Restore through a SQL file, in one transaction, so a failure changes
+     nothing. `pg_restore` 17 writes a setting that Postgres 16 doesn't know,
+     which is why it can't restore directly. Don't add `--no-acl`, or
+     `claude_ro` loses its access, and don't pipe the steps together: a cut-off
+     stream could commit.
+
+     ```bash
+     pg_restore --clean --if-exists -f restore.sql <file> &&
+     sed -i '' '/^SET transaction_timeout = 0;$/d' restore.sql &&
+     psql -X --single-transaction -v ON_ERROR_STOP=1 -h localhost -p 54329 -U postgres -d railway -f restore.sql
+     ```
+  5. Everything scraped since the dump is gone until the next cron run.
+     Purge the site's cache afterwards, or dog pages keep the old data.
+
 **Cron schedule** is Mon/Thu/Sat 15:00 UTC (dashboard, 2026-07-15). Neither
 the CLI nor the Railway MCP exposes `cronSchedule`; only the dashboard's Cron
 Runs tab does. Repo docs once claimed "Tue/Thu/Sat 6am" and caused a false
@@ -143,11 +167,10 @@ turning Serverless off restores the old always-on behaviour.
 - Each `/json/version` call launches a Chromium briefly, and Chromium talks
   to Google, which restarts the idle timer. Don't poll it to check sleep.
 
-**Sequence desync after syncs.** `services/railway/sync.py` inserts explicit
-ids, which doesn't advance pkey sequences. Unreset, the next insert collides
+**Sequence desync after explicit ids.** Inserting rows with explicit ids by hand
+doesn't advance pkey sequences. Unreset, the next insert collides
 (`duplicate key ... _pkey`); on 2026-07-02 this killed every `scrape_logs`
-insert and looked like a build failure. Every synced table now gets its
-sequence reset; the manual remedy is
+insert and looked like a build failure. The remedy is
 `SELECT setval('<table>_id_seq', (SELECT MAX(id) FROM <table>));`.
 
 **Railway settings live in `.railway/railway.ts` (IaC, #728).** It replaced

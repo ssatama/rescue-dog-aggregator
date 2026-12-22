@@ -108,34 +108,10 @@ cd frontend && pnpm test
 export RAILWAY_DATABASE_URL="postgresql://username:password@host:port/database"
 ```
 
-### 2. Database Migration
-```bash
-# Test connection
-uv run python -m management.railway_commands test-connection
-
-# Run complete setup (migration + initial sync)
-uv run python -m management.railway_commands setup
-
-# Verify deployment
-uv run python -m management.railway_commands status
-```
-
-### 3. Data Synchronization
-```bash
-# Incremental sync (default - safe for daily use)
-uv run python -m management.railway_commands sync
-
-# After major local changes
-uv run python -m management.railway_commands sync --mode rebuild --confirm-destructive
-
-# Preview changes
-uv run python -m management.railway_commands sync --dry-run
-```
-
-### 4. Sync Modes
-- **incremental** (default): Safe daily sync, validates counts
-- **rebuild**: Clears Railway, pushes all local data (requires thresholds)
-- **force**: Emergency mode, bypasses validation (admin only)
+### 2. Schema
+Production's schema changes only through Alembic, run by hand. See "Applying
+migrations" below. Scrapers write to production directly, so there is no data
+sync from a laptop.
 
 ## Production Deployment
 
@@ -297,19 +273,6 @@ print(f'Valid: {validate_config()}')
 uv run python -m management.llm_commands enrich-descriptions --organization pets-turkey --batch-size 5
 ```
 
-### 4. Railway Sync Monitoring
-```bash
-# Daily Railway sync check
-uv run python -m management.railway_commands status
-
-# Weekly full sync
-uv run python -m management.railway_commands sync
-
-# After scraping operations
-uv run python management/config_commands.py sync  # Local updates first
-uv run python -m management.railway_commands sync  # Then sync to Railway
-```
-
 ## Troubleshooting
 
 ### Common Issues
@@ -364,16 +327,6 @@ with PetsInTurkeyScraper(config_id='pets-in-turkey') as scraper:
 "
 ```
 
-**Railway sync issues:**
-```sql
--- Check data mismatches
-SELECT 'organizations' as table_name, COUNT(*) FROM organizations
-UNION ALL
-SELECT 'animals', COUNT(*) FROM animals
-UNION ALL
-SELECT 'scrape_logs', COUNT(*) FROM scrape_logs;
-```
-
 ### Performance Issues
 
 **Database optimization:**
@@ -417,7 +370,6 @@ LLM_BATCH_CONCURRENT=15
 - Run database maintenance
 - Review availability confidence distribution
 - Update dependencies if needed
-- Sync Railway database
 
 **Monthly:**
 - Security audit
@@ -430,7 +382,7 @@ LLM_BATCH_CONCURRENT=15
 **Database failure:**
 - API returns cached responses
 - Frontend displays error messages
-- Restore from backup
+- Restore a `pg_dump` file: "Backups" in `docs/technical/operational-knowledge.md`
 
 **Image CDN failure:**
 - Images fall back to original URLs

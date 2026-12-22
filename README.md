@@ -258,7 +258,7 @@ uv run python management/llm_commands.py cost-report
 
 - **Frontend**: Vercel (automatic from main branch)
 - **Backend**: Railway (automatic from main branch)
-- **Database**: Railway PostgreSQL with automated backups
+- **Database**: Railway PostgreSQL (no automated backups; `pg_dump` by hand)
 - **Scrapers**: Railway cron job (Mon/Thu/Sat 3pm UTC)
 
 ### Monitoring

@@ -197,7 +197,6 @@ def main():
         "tests/services/llm/test_prompt_builder.py",
         "tests/services/llm/test_dog_profiler_schema.py",
         "tests/services/llm/test_organization_config_loader.py",
-        "tests/services/railway/test_index_sync.py",
         "tests/services/test_image_deduplication.py",
     ]
 
