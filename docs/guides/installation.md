@@ -10,11 +10,14 @@ Needs Python 3.12+, Node.js 20+, PostgreSQL 16 or newer,
 ```bash
 git clone https://github.com/ssatama/rescue-dog-aggregator.git
 cd rescue-dog-aggregator
-uv sync
+uv sync --python 3.12                                    # the tests fail on 3.14
 cp .env.example .env
 
-# The role .env and the tests use. Homebrew has none; Linux has it, without a password
+# The role .env and the tests use is "postgres". Homebrew doesn't have it:
 createuser --superuser postgres
+# Linux has it, but not one for you, which the commands below need:
+sudo -u postgres createuser --superuser "$USER"
+
 psql -d postgres -c "ALTER ROLE postgres PASSWORD 'postgres'"
 
 createdb rescue_dogs
@@ -58,6 +61,7 @@ Run them as `docs/guides/testing.md` says.
 | --- | --- |
 | A test or the API misses a column | The local database predates a schema change. `dropdb` it, then create and fill it again as above |
 | "TESTING is true but DB_CONFIG is set to…" | `DB_NAME` in `.env` won over the test database. Set `DB_NAME=test_rescue_dogs` for that command |
+| `role "…" does not exist` | The `createuser` line for your system, above |
 | A browser scraper finds no Chromium | `uv run playwright install chromium` |
 | Port 3000 is taken, or stale frontend builds | `cd frontend && rm -rf .next`, then `pnpm dev` |
 | An image shows the placeholder | The photo has no R2 variants: "Images" in `docs/technical/architecture.md` |

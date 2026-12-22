@@ -36,7 +36,8 @@ tests: [Testing](docs/guides/testing.md).
   (`frontend/src/utils/security.ts`).
 - **Database**: a schema change is an Alembic migration in
   `migrations/railway/versions/` plus the same change in `database/schema.sql`,
-  noted in `database/migration_history.md`.
+  noted in `database/migration_history.md`. Start one with
+  `uv run alembic -c migrations/railway/alembic.ini revision -m "what it does"`.
 - **A new rescue**: [Adding a New Rescue](docs/technical/scraper-architecture.md#adding-a-new-rescue).
   It starts disabled.
 

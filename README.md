@@ -152,13 +152,13 @@ git clone https://github.com/ssatama/rescue-dog-aggregator.git
 cd rescue-dog-aggregator
 
 # Setup backend
-uv sync
+uv sync --python 3.12
 
 # Configure environment, with your Postgres role as DB_USER and DB_PASSWORD
 cp .env.example .env
 
 # Setup database (local schema comes from schema.sql, not Alembic)
-createdb rescue_dogs
+createdb rescue_dogs   # "role does not exist"? See Installation, below
 uv run python database/db_setup.py
 uv run python management/config_commands.py sync
 uv run python management/seed_dev_data.py   # made-up dogs with real photos
@@ -235,7 +235,7 @@ A new rescue: [Adding a New Rescue](docs/technical/scraper-architecture.md#addin
 - **Health check**: `/health`
 - **Metrics**: Performance and business metrics collection
 
-`.env.example` lists the environment variables the backend reads.
+`.env.example` lists the main environment variables the backend reads.
 
 ---
 

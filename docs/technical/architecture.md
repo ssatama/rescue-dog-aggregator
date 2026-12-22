@@ -45,7 +45,7 @@ runs. Nothing records an adoption: it can't be seen from outside.
 
 ## API
 
-`/api/animals`, `/api/organizations`, `/api/search`, `/api/swipe` and
+`/api/animals`, `/api/organizations`, `/api/search`, `/api/dogs/swipe` and
 `/health` are public. `/api/llm`, `/api/admin` and `/api/monitoring` (but for
 the pool's health) need `X-API-Key`. `/api/sentry-test` is off in production.
 Every endpoint is at `/docs` on a running API.

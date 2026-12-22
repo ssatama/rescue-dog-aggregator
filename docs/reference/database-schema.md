@@ -9,7 +9,7 @@ The database is designed around a central challenge: **normalizing heterogeneous
 - **Dual Data Storage**: Preserving original scraped values alongside normalized, standardized fields
 - **Data Quality Tracking**: Monitoring availability confidence and scrape operation metrics
 - **Flexible Metadata**: Using JSONB fields for semi-structured data that varies by source
-- **Performance Optimization**: Strategic indexing including full-text search capabilities
+- **Performance Optimization**: Indexes for the listing, slug and rescue lookups
 - **LLM Enhancement**: AI-powered enrichment fields for improved descriptions and profiling
 - **Global Test Isolation**: Comprehensive fixtures prevent test data contamination
 

@@ -14,5 +14,5 @@ that are gone and has new ones profiled.
 uv run python management/config_commands.py list                    # every rescue
 uv run python management/config_commands.py show rean               # one rescue
 uv run python management/config_commands.py run rean                # scrape into the database in .env
-uv run python management/backfill_commands.py plan --org rean       # what a scrape would change on production, read-only
+uv run python management/backfill_commands.py plan --org rean       # maintainers: what a scrape would change on production, read-only
 ```

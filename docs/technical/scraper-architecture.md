@@ -1069,22 +1069,22 @@ creates the org with `active = false` and logs its ID.
 ```bash
 # Database
 DATABASE_URL=postgresql://user:pass@host/db
-# or
-RAILWAY_DATABASE_URL=postgresql://...
 
 # Browser automation
-BROWSERLESS_WS_ENDPOINT=wss://chrome.browserless.io
-BROWSERLESS_TOKEN=<token>
+BROWSERLESS_WS_ENDPOINT=wss://host?token=...
 
 # Monitoring
 SENTRY_DSN_BACKEND=https://xxx@sentry.io/xxx
 ENVIRONMENT=production
+ALLOWED_ORIGINS=https://www.rescuedogs.me
 
 # Image storage
+R2_ACCOUNT_ID=xxx
 R2_ACCESS_KEY_ID=xxx
 R2_SECRET_ACCESS_KEY=xxx
 R2_BUCKET_NAME=xxx
-R2_ENDPOINT_URL=xxx
+R2_ENDPOINT=xxx
+R2_CUSTOM_DOMAIN=xxx
 
 # LLM enrichment
 OPENROUTER_API_KEY=xxx
@@ -1119,7 +1119,7 @@ uv run python management/railway_scraper_cron.py --org=rean
 # Via config commands
 uv run python management/config_commands.py run <config-id>
 
-# What a scrape would change on production, without saving (read-only)
+# Maintainers: what a scrape would change on production, without saving (read-only)
 uv run python management/backfill_commands.py plan --org <config-id>
 
 # List available scrapers

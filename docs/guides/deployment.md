@@ -1,6 +1,6 @@
 # Deployment
 
-A merge to `main` deploys everything: Vercel builds the frontend, Railway the
+A merge to `main` deploys what it changed: Vercel the frontend, Railway the
 API and the scraper cron. Nothing else is needed for an ordinary change. How
 production is set up, what breaks and how to fix it is in
 `docs/technical/operational-knowledge.md` (services, secrets, the database
@@ -17,7 +17,7 @@ tunnel, backups, hung cron runs, caching).
 Don't merge scraper or service changes from two hours before a cron run until
 it has finished.
 
-`.env.example` lists the backend's variables. Production gets the database as
+`.env.example` lists the backend's main variables. Production gets the database as
 `DATABASE_URL`, and needs `ENVIRONMENT=production` and `ALLOWED_ORIGINS`: the
 API doesn't start without the origins. The frontend's are in
 `frontend/.env.example`.
@@ -33,7 +33,8 @@ the next scraper run fails on every animal. Additive nullable columns are safe
 to apply ahead of the code.
 
 ```bash
-export RAILWAY_DATABASE_URL="<the Railway Postgres connection string>"
+# Through the tunnel: "Railway" in docs/technical/operational-knowledge.md
+export RAILWAY_DATABASE_URL="<the Railway Postgres connection string, with the tunnel's host and port>"
 uv run alembic -c migrations/railway/alembic.ini current   # confirm the target
 uv run alembic -c migrations/railway/alembic.ini upgrade head
 ```

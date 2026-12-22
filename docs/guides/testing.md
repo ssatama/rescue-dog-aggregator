@@ -20,8 +20,8 @@ uv run pytest -m "unit" --durations=10                   # the slowest
   runs at the same time, and `-n` only with `-m "unit"`.
 - **Markers say what a test needs, not how fast it is.** An unknown marker is
   an error, on a test and in `-m`.
-- `tests/conftest.py` protects every test: `config.py` stops the run when
-  `TESTING` is on and the database isn't `test_rescue_dogs`, the scrapers'
+- `tests/conftest.py` protects every test: it always connects to
+  `test_rescue_dogs`, whatever `.env` says, the scrapers'
   database writes are mocked, and `time.sleep` is recorded instead of waited
   for (`stub_clock`; `real_clock` opts out).
 - Scraper tests read pages saved in `tests/fixtures/`, never the live site.
