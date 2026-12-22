@@ -106,8 +106,11 @@ connections beat 10 and 20. `DB_POOL_SIZE` changes it.
 
 **The API exits when it can't reach the database at startup** (#854), after
 six attempts in about 30 seconds, and Railway restarts it. It used to start
-without a pool and answer 503 until someone restarted it. `/health` uses the
-same pool as the routes, so it answers 503 when they would. Queries stop after
+without a pool and answer 503 until someone restarted it. The restart policy
+must stay `ALWAYS`: `ON_FAILURE` gives up after 10 restarts, and the API would
+stay down after a longer outage. `/health` uses the same pool as the routes, so
+it answers 503 when they would, and Railway also restarts a live API whose
+`/health` keeps failing. Queries stop after
 25 seconds (`statement_timeout`), and after a Postgres restart the dead
 connections are replaced without failing a request. Pool failures are logged as
 warnings, because every ERROR line is a Sentry event of its own and Sentry

@@ -117,6 +117,10 @@ class TestSentryConfiguration:
         """Test that errors containing '404' but not HTTP exceptions are NOT filtered."""
         from api.monitoring import scrub_sensitive_data
 
+        # A 503 whose correlation ID happens to contain "404" is the only event of its failure (#854)
+        pool_event = {"exception": {"values": [{"type": "HTTPException", "value": "503: {'code': 'POOL_EXHAUSTED', 'correlation_id': 'a404b'}"}]}}
+        assert scrub_sensitive_data(pool_event, {}) is not None
+
         # ValueError with "404" in message should NOT be filtered
         value_error_event = {"exception": {"values": [{"type": "ValueError", "value": "User with ID 404 not found"}]}}
         result = scrub_sensitive_data(value_error_event, {})

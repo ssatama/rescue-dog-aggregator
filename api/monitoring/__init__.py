@@ -31,7 +31,8 @@ def scrub_sensitive_data(event: dict[str, Any], hint: dict[str, Any]) -> dict[st
             exc_value = str(value.get("value", ""))
             # Only filter actual HTTP 404 exceptions, not arbitrary errors containing "404"
             http_exception_types = ("HTTPException", "StarletteHTTPException", "NotFoundError")
-            if exc_type in http_exception_types and ("404" in exc_value or "Not Found" in exc_value):
+            # The text starts with the status code; a 503 can hold "404" in its correlation ID
+            if exc_type in http_exception_types and exc_value.startswith("404"):
                 return None
 
     if "request" in event and "headers" in event["request"]:

@@ -51,7 +51,9 @@ export default defineRailway(() => {
     healthcheckTimeout: 120,
     replicas: { "europe-west4-drams3a": 1 },
     domains: ["api.rescuedogs.me"],
-    deploy: { overlapSeconds: 30, restartPolicyType: "ON_FAILURE" },
+    // ON_FAILURE gives up after 10 restarts, so a Postgres outage of several
+    // minutes would leave the API down for good (#854).
+    deploy: { overlapSeconds: 30, restartPolicyType: "ALWAYS" },
   });
 
   return project("jubilant-serenity", {
