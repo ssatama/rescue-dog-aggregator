@@ -9,6 +9,11 @@ It contains all tables, columns, constraints, and indexes synced with production
 
 **Production migrations** use Alembic in `migrations/railway/` — the only migration system.
 
+**A schema change goes in both**, in one PR: a new migration and the same change in
+`schema.sql`. `tests/database/test_migrations_match_schema.py` builds a database from
+each and fails when they differ (#864). It needs a role that may create databases, so
+it skips where the local one can't; CI always runs it.
+
 ### Setup Workflow
 
 1. `python database/db_setup.py` — creates tables and indexes from schema.sql
@@ -46,6 +51,8 @@ Supporting code also removed:
   removed, leaving `45c123f68726` (the revision production is stamped at) as the single
   root and head. `migrations/railway/versions/` was also un-gitignored; the rule
   contradicted the tracked files and silently dropped new migrations
+- **2026-12-22**: The root migration builds production's real schema of August 2026, so the
+  migrations work on an empty database (#864). Production is stamped past it and never runs it
 
 ## Troubleshooting
 
@@ -61,5 +68,7 @@ Supporting code also removed:
 
 **Schema drift from production:**
 - Query prod indexes: `SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'animals';`
-- Compare with schema.sql and update as needed
+- Compare with schema.sql and update as needed. Last compared 2026-12-22 (#864): equal, except that
+  production still has the unused `schema_migrations` table and `animals_external_id_org_unique`,
+  a second copy of the unique index on `(external_id, organization_id)`
 - Use Alembic in `migrations/railway/` for production schema changes

@@ -1,6 +1,6 @@
 # Database
 
-PostgreSQL 15. Production runs on Railway's managed Postgres; local development
+PostgreSQL 16. Production runs on Railway's managed Postgres; local development
 runs a plain local instance.
 
 ## Files

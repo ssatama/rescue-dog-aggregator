@@ -63,7 +63,7 @@ claude mcp add --transport http rescuedogs https://mcp.rescuedogs.me/mcp
 
 | Layer              | Technology                                        |
 | ------------------ | ------------------------------------------------- |
-| Backend            | Python 3.12+ / FastAPI / PostgreSQL 15 / Alembic  |
+| Backend            | Python 3.12+ / FastAPI / PostgreSQL 16 / Alembic  |
 | Frontend           | Next.js 16 (App Router) / React 19 / TypeScript 5 |
 | AI                 | OpenRouter, pinned to Gemini 3.8 Flash            |
 | Browser Automation | Playwright (Browserless v2 in production)         |
@@ -79,7 +79,7 @@ Frontend (Next.js 16)
     ↓ API calls
 Backend (FastAPI)
     ↓ Routes → Services → Database
-PostgreSQL 15 (JSONB for metadata)
+PostgreSQL 16 (JSONB for metadata)
     ↑ Data collection
 Scrapers (14 organizations)
     ↑ Configuration

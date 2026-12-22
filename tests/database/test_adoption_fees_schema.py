@@ -57,8 +57,8 @@ class TestAdoptionFeesSchema:
 
         # Insert test organization
         insert_query = """
-            INSERT INTO organizations (name, config_id, website_url, adoption_fees, created_at, updated_at)
-            VALUES (%s, %s, %s, %s::jsonb, NOW(), NOW())
+            INSERT INTO organizations (name, slug, config_id, website_url, adoption_fees, created_at, updated_at)
+            VALUES (%s, %s, %s, %s, %s::jsonb, NOW(), NOW())
             RETURNING id, adoption_fees
         """
 
@@ -66,6 +66,7 @@ class TestAdoptionFeesSchema:
             insert_query,
             (
                 "Test Schema Org",
+                "test-schema-org",
                 "test-schema-org",
                 "https://example.com",
                 json.dumps(test_adoption_fees),
@@ -95,14 +96,14 @@ class TestAdoptionFeesSchema:
         """
         # Insert without adoption_fees
         insert_query = """
-            INSERT INTO organizations (name, config_id, website_url, created_at, updated_at)
-            VALUES (%s, %s, %s, NOW(), NOW())
+            INSERT INTO organizations (name, slug, config_id, website_url, created_at, updated_at)
+            VALUES (%s, %s, %s, %s, NOW(), NOW())
             RETURNING id, adoption_fees
         """
 
         result = execute_command(
             insert_query,
-            ("Test Default Org", "test-default-org", "https://example.com"),
+            ("Test Default Org", "test-default-org", "test-default-org", "https://example.com"),
         )
 
         assert result is not None
@@ -126,14 +127,14 @@ class TestAdoptionFeesSchema:
         """
         # Insert with explicit NULL
         insert_query = """
-            INSERT INTO organizations (name, config_id, website_url, adoption_fees, created_at, updated_at)
-            VALUES (%s, %s, %s, %s, NOW(), NOW())
+            INSERT INTO organizations (name, slug, config_id, website_url, adoption_fees, created_at, updated_at)
+            VALUES (%s, %s, %s, %s, %s, NOW(), NOW())
             RETURNING id, adoption_fees
         """
 
         result = execute_command(
             insert_query,
-            ("Test Null Org", "test-null-org", "https://example.com", None),
+            ("Test Null Org", "test-null-org", "test-null-org", "https://example.com", None),
         )
 
         assert result is not None
@@ -167,13 +168,13 @@ class TestAdoptionFeesSchema:
             # Insert test organizations
             for name, config_id, fees in test_orgs:
                 insert_query = """
-                    INSERT INTO organizations (name, config_id, website_url, adoption_fees, created_at, updated_at)
-                    VALUES (%s, %s, %s, %s::jsonb, NOW(), NOW())
+                    INSERT INTO organizations (name, slug, config_id, website_url, adoption_fees, created_at, updated_at)
+                    VALUES (%s, %s, %s, %s, %s::jsonb, NOW(), NOW())
                     RETURNING id
                 """
                 result = execute_command(
                     insert_query,
-                    (name, config_id, "https://example.com", json.dumps(fees)),
+                    (name, config_id, config_id, "https://example.com", json.dumps(fees)),
                 )
                 org_ids.append(result["id"])
 
@@ -213,8 +214,8 @@ class TestAdoptionFeesSchema:
         initial_fees = {"usual_fee": 300, "currency": "USD"}
 
         insert_query = """
-            INSERT INTO organizations (name, config_id, website_url, adoption_fees, created_at, updated_at)
-            VALUES (%s, %s, %s, %s::jsonb, NOW(), NOW())
+            INSERT INTO organizations (name, slug, config_id, website_url, adoption_fees, created_at, updated_at)
+            VALUES (%s, %s, %s, %s, %s::jsonb, NOW(), NOW())
             RETURNING id
         """
 
@@ -222,6 +223,7 @@ class TestAdoptionFeesSchema:
             insert_query,
             (
                 "Update Test Org",
+                "update-test-org",
                 "update-test-org",
                 "https://example.com",
                 json.dumps(initial_fees),
@@ -265,8 +267,8 @@ class TestAdoptionFeesSchema:
         # But it's good to verify the behavior
         invalid_json = "{invalid json syntax"  # Invalid JSON syntax - missing closing brace and quotes
         insert_query = """
-            INSERT INTO organizations (name, config_id, website_url, adoption_fees, created_at, updated_at)
-            VALUES (%s, %s, %s, %s::jsonb, NOW(), NOW())
+            INSERT INTO organizations (name, slug, config_id, website_url, adoption_fees, created_at, updated_at)
+            VALUES (%s, %s, %s, %s, %s::jsonb, NOW(), NOW())
             RETURNING id
         """
 
@@ -276,6 +278,7 @@ class TestAdoptionFeesSchema:
                 insert_query,
                 (
                     "Invalid JSON Org",
+                    "invalid-json-org",
                     "invalid-json-org",
                     "https://example.com",
                     invalid_json,

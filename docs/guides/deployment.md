@@ -116,11 +116,9 @@ uv run ruff check .
 
 ### 2. Database Setup
 ```bash
-# Production database
+# An empty production database: the migrations alone build it, without schema.sql
 createdb rescue_dogs_production
-psql rescue_dogs_production < database/schema.sql
-
-# Apply all migrations (see "Applying migrations" below)
+export RAILWAY_DATABASE_URL="postgresql://<user>:<password>@<host>/rescue_dogs_production"
 uv run alembic -c migrations/railway/alembic.ini upgrade head
 ```
 

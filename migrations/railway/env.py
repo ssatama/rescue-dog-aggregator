@@ -1,4 +1,5 @@
 import os
+import re
 from logging.config import fileConfig
 
 from alembic import context
@@ -14,7 +15,9 @@ if config.config_file_name is not None:
 
 
 def get_url():
-    return os.getenv("RAILWAY_DATABASE_URL")
+    url = os.getenv("RAILWAY_DATABASE_URL")
+    # Name the driver we install: SQLAlchemy 2.1 takes a bare postgresql:// for psycopg 3 (#864)
+    return re.sub(r"^postgres(?:ql)?://", "postgresql+psycopg2://", url) if url else url
 
 
 def run_migrations_offline() -> None:
