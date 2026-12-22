@@ -221,6 +221,9 @@ class TestTranslationFunctions:
             ("45 cm (ca. 60 cm ausgewachsen)", 5, "Large"),
             ("35 cm (ca. 50-55 cm werdend)", 5, "Medium"),
             ("ca. 45 cm groß werdend", 5, "Medium"),
+            ("ca. 35 cm mittelgroß werdend", 5, "Medium"),
+            ("30 cm klein bleibend", 5, "Small"),
+            ("ca. 60 cm werdend (aktuell 35 cm)", 5, "Large"),
             ("ca. 63 cm", 8, "Large"),  # already Large: it won't shrink (#860)
             ("ca. 60 cm, im Wachstum", 8, "Large"),
             ("mittelgroß", 11, None),
