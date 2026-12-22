@@ -39,7 +39,6 @@ async def get_llm_stats(organization_id: int | None = Query(None), conn=Depends(
         query = """
             SELECT
                 COUNT(*) as total,
-                COUNT(enriched_description) as enriched,
                 COUNT(dog_profiler_data) as with_profiles,
                 COUNT(translations) as with_translations
             FROM animals
@@ -53,14 +52,12 @@ async def get_llm_stats(organization_id: int | None = Query(None), conn=Depends(
             params = [organization_id]
 
         result = await conn.fetchrow(query, *params)
-        total, enriched, with_profiles, with_translations = result
+        total, with_profiles, with_translations = result
 
         return {
             "total_animals": total,
-            "enriched_descriptions": enriched,
             "dog_profiles": with_profiles,
             "with_translations": with_translations,
-            "enrichment_coverage": enriched / total * 100 if total > 0 else 0,
             "profile_coverage": with_profiles / total * 100 if total > 0 else 0,
             "translation_coverage": with_translations / total * 100 if total > 0 else 0,
         }

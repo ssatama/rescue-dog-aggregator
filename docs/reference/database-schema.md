@@ -99,7 +99,7 @@ Main table storing animal (primarily dog) listings with availability tracking an
 | `last_seen_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Last time animal was found during scraping |
 | `consecutive_scrapes_missing` | INTEGER | DEFAULT 0 | Count of consecutive scrapes where animal was not found |
 | `availability_confidence` | VARCHAR(10) | DEFAULT 'high', CHECK IN ('high','medium','low') | Confidence level |
-| `adoption_check_data` | JSONB | | Adoption detection results |
+| `adoption_check_data` | JSONB | | Results of a past manual check; nothing writes it now |
 | `adoption_checked_at` | TIMESTAMP | | When adoption check was last run |
 | `active` | BOOLEAN | NOT NULL, DEFAULT TRUE | Whether animal is active in system |
 | `slug` | VARCHAR(255) | UNIQUE | URL-friendly identifier |

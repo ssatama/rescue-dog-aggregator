@@ -180,7 +180,6 @@ class TestFinalizeScrapeWiringToPartialFailureAlert:
         scraper.detect_partial_failure = Mock()
         scraper.complete_scrape_log = Mock()
         scraper._emit_partial_failure_alert = Mock()
-        scraper._check_adoptions_if_enabled = Mock()
         scraper._log_service_unavailable = Mock()
         scraper._run_notes = []
         scraper.SAVE_ERROR_PARTIAL_FAILURE_RATE = BaseScraper.SAVE_ERROR_PARTIAL_FAILURE_RATE

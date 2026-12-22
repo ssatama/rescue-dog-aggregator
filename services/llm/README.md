@@ -13,7 +13,7 @@ same system and drifted apart.
 | File | Role |
 | --- | --- |
 | `dog_profiler.py` | Pipeline orchestrator - the entry point |
-| `config.py` | `LLM_DEFAULT_MODEL` / `LLM_COST_TIER` and other settings |
+| `config.py` | `LLM_DEFAULT_MODEL` / `LLM_COST_TIER` |
 | `llm_client.py` | OpenRouter HTTP client and request construction |
 | `prompt_builder.py` | Organization-specific prompt assembly |
 | `organization_config_loader.py` | Loads `configs/llm_organizations.yaml` |
@@ -24,5 +24,3 @@ same system and drifted apart.
 | `database_updater.py` | Writes `dog_profiler_data` JSONB |
 | `statistics_tracker.py` | Batch success/failure counters |
 | `schemas/dog_profiler.py` | Pydantic output schema |
-| `models.py` | Shared request/response models |
-| `photo_analysis_models.py` | Instagram photo-analysis schema |

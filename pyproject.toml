@@ -36,7 +36,6 @@ dependencies = [
     "iniconfig>=2.3.0",
     "cachetools>=7.1.7",
     "pytest-benchmark>=5.2.3",
-    "firecrawl-py>=4.35.0",
 ]
 
 [dependency-groups]

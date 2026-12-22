@@ -11,7 +11,6 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable
-from functools import wraps
 from typing import Any, TypeVar
 
 logger = logging.getLogger(__name__)
@@ -160,26 +159,3 @@ class RetryHandler:
             "model_fallbacks": 0,
             "total_delay_seconds": 0.0,
         }
-
-
-def with_retry(config: RetryConfig | None = None):
-    """
-    Decorator for adding retry logic to async functions.
-
-    Usage:
-        @with_retry(RetryConfig(max_attempts=3))
-        async def my_function():
-            ...
-    """
-
-    def decorator(func):
-        handler = RetryHandler(config)
-
-        @wraps(func)
-        async def wrapper(*args, **kwargs):
-            return await handler.execute_with_retry(func, *args, **kwargs)
-
-        wrapper.retry_handler = handler  # Expose handler for stats access
-        return wrapper
-
-    return decorator

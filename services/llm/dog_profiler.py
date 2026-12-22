@@ -97,7 +97,7 @@ class DogProfilerPipeline:
         self.statistics = StatisticsTracker()
         self.quality_rubric = DogProfileQualityRubric()
 
-        model_config = get_llm_config().models
+        model_config = get_llm_config()
         self.model = model_config.default_model
         self.cost_tier = model_config.cost_tier
 

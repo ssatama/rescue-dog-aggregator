@@ -31,17 +31,6 @@ CLOUDFLARE_IMAGES_DELIVERY_URL=https://imagedelivery.net/your-account-hash
 # Core LLM API
 OPENROUTER_API_KEY=sk-or-v1-xxx...  # Required
 LLM_DEFAULT_MODEL=google/gemini-3.8-flash  # Pinned; code default is openrouter/auto
-LLM_BASE_URL=https://openrouter.ai/api/v1
-LLM_TIMEOUT_SECONDS=30.0
-
-# Production Optimizations
-LLM_CACHE_ENABLED=true
-LLM_CACHE_MAX_SIZE=2000
-LLM_CACHE_TTL_SECONDS=7200
-LLM_RETRY_MAX_ATTEMPTS=5
-LLM_BATCH_DEFAULT_SIZE=10
-LLM_BATCH_MAX_SIZE=25
-LLM_BATCH_CONCURRENT=15
 ```
 
 **Railway Database:**
@@ -76,8 +65,6 @@ psql rescue_dogs_local < database/schema.sql
 ENVIRONMENT=development
 OPENROUTER_API_KEY=sk-or-v1-dev-key
 LLM_DEFAULT_MODEL=anthropic/claude-3-haiku
-LLM_BATCH_DEFAULT_SIZE=3
-LLM_CACHE_MAX_SIZE=500
 ```
 
 ### 3. Dependencies
@@ -262,15 +249,12 @@ ORDER BY sl.started_at DESC;
 ```bash
 # Check LLM configuration
 uv run python -c "
-from services.llm.config import get_llm_config, validate_config
-config = get_llm_config()
-print(f'Model: {config.model.default_model}')
-print(f'Cache: {config.cache.enabled}')
-print(f'Valid: {validate_config()}')
+from services.llm.config import get_llm_config
+print(get_llm_config())
 "
 
-# Monitor LLM processing
-uv run python -m management.llm_commands enrich-descriptions --organization pets-turkey --batch-size 5
+# Coverage per rescue
+uv run python management/llm_commands.py stats
 ```
 
 ## Troubleshooting
@@ -298,18 +282,11 @@ echo $TESTING  # Should be 'false' in production
 
 **LLM service issues:**
 ```bash
-# Validate configuration
+# Is the key set, and which model is used?
 uv run python -c "
-from services.llm.config import validate_config
-if not validate_config():
-    raise ValueError('Invalid LLM configuration')
-"
-
-# Test API connection
-uv run python -c "
-from services.llm_data_service import OpenRouterLLMDataService
-service = OpenRouterLLMDataService()
-print('LLM service ready')
+import os
+from services.llm.config import get_llm_config
+print('key set:', bool(os.getenv('OPENROUTER_API_KEY')), get_llm_config())
 "
 ```
 
@@ -338,15 +315,6 @@ ANALYZE organizations;
 
 -- Update statistics
 VACUUM ANALYZE;
-```
-
-**LLM optimization:**
-```bash
-# Production settings in .env
-LLM_CACHE_MAX_SIZE=3000
-LLM_BATCH_DEFAULT_SIZE=15
-LLM_RETRY_MAX_ATTEMPTS=5
-LLM_BATCH_CONCURRENT=15
 ```
 
 ## Security Checklist

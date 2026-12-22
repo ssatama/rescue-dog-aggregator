@@ -96,19 +96,3 @@ class TestLLMClientAsyncioTimeout:
             )
 
         assert recorded_delay == 15.0
-
-    @pytest.mark.asyncio
-    async def test_vision_api_inherits_timeout(self, llm_client, mock_response_data):
-        """call_vision_api delegates to call_api_and_parse, inheriting timeout."""
-        with patch.object(llm_client, "call_openrouter_api", new_callable=AsyncMock) as mock_api:
-            mock_api.return_value = mock_response_data
-
-            result = await llm_client.call_vision_api(
-                image_url="https://example.com/dog.jpg",
-                prompt="Analyze this dog",
-                timeout=15.0,
-            )
-
-            assert result["key"] == "value"
-            call_kwargs = mock_api.call_args[1]
-            assert call_kwargs["timeout"] == 15.0
