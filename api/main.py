@@ -24,7 +24,7 @@ from api.middleware.sentry_middleware import (  # Only keep timeout middleware
 from api.monitoring import init_sentry
 
 # Import routes
-from api.routes import admin, animals, enhanced_animals, llm, monitoring, organizations, search, swipe
+from api.routes import admin, animals, llm, monitoring, organizations, search, swipe
 
 # Import CORS configuration
 from config import (
@@ -219,7 +219,6 @@ logger.info(f"  Allowed methods: {CORS_ALLOW_METHODS}")
 
 # Include routers
 app.include_router(animals.router, prefix="/api/animals")
-app.include_router(enhanced_animals.router, prefix="/api/animals")
 app.include_router(organizations.router, prefix="/api/organizations")
 app.include_router(search.router, prefix="/api/search")
 app.include_router(swipe.router, prefix="/api/dogs")

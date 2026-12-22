@@ -330,7 +330,6 @@ pnpm jest --testNamePattern="PersonalityTraits" --watchAll=false
 ## API Endpoints
 
 - `/api/animals`: CRUD + filtering, search, stats, breeds
-- `/api/enhanced_animals`: AI-enriched profile data
 - `/api/swipe`: Tinder-like discovery interface
 - `/api/llm`: Enrichment coverage stats (admin-key gated; enrichment itself runs in the cron)
 - `/api/organizations`: Org management, metrics, stats

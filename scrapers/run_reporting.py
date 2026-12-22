@@ -140,8 +140,8 @@ class RunReporting:
         """Fire cache invalidation for the Next.js frontend.
 
         Sends the aggregate listing tags plus one tag per changed dog. It
-        deliberately does NOT send the bare ``animal``/``enhanced`` tags:
-        those are attached to every dog-detail fetch, so purging them
+        deliberately does NOT send the bare ``animal`` tag:
+        it is attached to every dog-detail fetch, so purging it
         invalidates all ~1,300 detail pages at once. With 13 orgs scraping
         3x/week that produced ~150 full-site purges per month and exceeded
         the Vercel ISR write budget by 3.5x.

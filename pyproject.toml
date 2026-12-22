@@ -28,7 +28,6 @@ dependencies = [
     "langdetect==1.0.9",
     "python-dotenv>=1.2.2",
     "boto3>=1.43.71",
-    "cachetools>=7.1.7",
 ]
 
 [dependency-groups]

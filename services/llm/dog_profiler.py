@@ -435,8 +435,8 @@ class DogProfilerPipeline:
     def _profiled_slug_tags(self, results: list[dict[str, Any]]) -> list[str]:
         """Resolve profiled dogs to per-page cache tags.
 
-        Deliberately avoids the bare ``animal``/``enhanced`` tags: those are
-        attached to every dog-detail fetch, so purging them regenerates all
+        Deliberately avoids the bare ``animal`` tag: it is attached
+        to every dog-detail fetch, so purging it regenerates all
         ~1,300 detail pages for the sake of a handful of profiled dogs.
         Returns empty on failure — the listing tags still fire and stale
         detail pages expire on their own ``revalidate`` window.

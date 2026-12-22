@@ -127,17 +127,11 @@ describe("Server Animals Service", () => {
 
     it("caches the dog itself for the dog page window under its slug tag", async () => {
       (fetch as jest.Mock).mockResolvedValueOnce({ ok: true, json: async () => ({ id: 1, name: "Rex", slug: "rex-1" }) });
-      (fetch as jest.Mock).mockResolvedValueOnce({ ok: true, json: async () => [] });
       await getAnimalBySlug("rex-1");
-      // The dog, then its enhanced content: both are part of the page
-      for (const [, init] of (fetch as jest.Mock).mock.calls) {
-        expect(init.next.revalidate).toBe(DOG_PAGE_REVALIDATE);
-        expect(init.next.tags).not.toContain("animals");
-      }
-      // Both carry the slug, so the per-dog purge refreshes the enhanced text too
-      for (const [, init] of (fetch as jest.Mock).mock.calls) {
-        expect(init.next.tags).toContain("rex-1");
-      }
+      expect(nextOptionsOfLastCall().revalidate).toBe(DOG_PAGE_REVALIDATE);
+      expect(nextOptionsOfLastCall().tags).not.toContain("animals");
+      // The slug, so the per-dog purge refreshes the page
+      expect(nextOptionsOfLastCall().tags).toContain("rex-1");
     });
   });
 
