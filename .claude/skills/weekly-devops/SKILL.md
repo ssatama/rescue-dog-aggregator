@@ -9,11 +9,11 @@ disable-model-invocation: true
 Follow AGENTS.md (branches, conventional commits, pre-commit checks). Every merge to main deploys to production on Vercel and Railway.
 
 1. **Baseline**: on an up-to-date main, run ruff check/format, `uv run pytest -m "not browser"`, and in frontend/ run tsc, lint and jest. Check https://api.rescuedogs.me/health, and 5 random dog pages for real content. Check the last 3 scraper cron runs on the Railway service `thriving-appreciation`.
-   - **Dogs found per rescue**: run this through the Postgres MCP. Don't judge by active dog counts: when a scraper finds nothing, the partial-scrape guard keeps the old dogs, so the count looks normal.
+   - **Dogs found per rescue**: run this through the Postgres MCP (it needs the tunnel from step 9). Don't judge by active dog counts: when a scraper finds nothing, the partial-scrape guard keeps the old dogs, so the count looks normal.
 
      ```sql
      WITH runs AS (
-       SELECT o.id, o.config_id, s.dogs_found, s.status,
+       SELECT o.id, o.config_id, s.dogs_found, s.status, s.started_at,
               row_number() OVER (PARTITION BY o.id ORDER BY s.started_at DESC) AS n
        FROM organizations o
        LEFT JOIN scrape_logs s ON s.organization_id = o.id
@@ -23,13 +23,14 @@ Follow AGENTS.md (branches, conventional commits, pre-commit checks). Every merg
      SELECT config_id,
             string_agg(coalesce(dogs_found::text, '-') || ' ' || coalesce(status, 'no run'), ', ' ORDER BY n)
               FILTER (WHERE n <= 3) AS last_3_newest_first,
+            max(started_at)::text AS last_run_utc,
             round(avg(dogs_found) FILTER (WHERE n BETWEEN 4 AND 12 AND dogs_found > 0)) AS usual,
             (SELECT count(*) FROM animals a WHERE a.organization_id = runs.id AND a.active
                AND a.status = 'available' AND a.dog_profiler_data IS NULL) AS without_ai_profile
      FROM runs GROUP BY id, config_id ORDER BY config_id;
      ```
 
-     Flag a rescue when any of the 3 runs found 0 dogs, is not `success`, or is under 75% of `usual`, and when it has fewer than 3 runs. Then count the dogs on the rescue's own site: a real drop is fine, a broken scraper gets an issue and a fix PR.
+     Flag a rescue when any of the 3 runs found 0 dogs, is not `success`, or is under 75% of `usual`, when it has fewer than 3 runs, and when `last_run_utc` is older than the latest cron run. Then count the dogs on the rescue's own site: a real drop is fine, a broken scraper gets an issue and a fix PR. A few dogs `without_ai_profile` are normal: they are new, or their text is too thin. Look into it when the number keeps growing from week to week.
    - **Browserless sleeps between runs** (#771). Each of those runs should log `Browserless ready after N attempt(s)` near the start. `rejected the token` means a stale `BROWSERLESS_WS_ENDPOINT`. A Browserless connect failure on a later org means it fell asleep mid-run (the longest gap between browser orgs was ~5 of the 10 idle minutes). To confirm it sleeps, read its deploy logs between runs: each run should end with `Stopping Container` a few minutes after the last scrape, and nothing should log until the next run. Don't judge by `get-service-metrics`: across sleep gaps it repeats the last awake value as `current` and its 168h/20h averages contradict each other; only a window that lies wholly between runs (e.g. the last 12h on a Monday morning) shows a clean 0.
 2. **Sentry** (org sampo-cr, EU region, projects python-fastapi and javascript-nextjs): issues new or regressed in the last 7 days. For each actionable one, open a GitHub issue and a fix PR (failing test first).
    - Also list the 10 unresolved issues with the most events in the last 7 days, however old they are. An ongoing problem on an old issue is neither new nor regressed. Skip one only if an open GitHub issue already covers it.
@@ -52,15 +53,18 @@ Follow AGENTS.md (branches, conventional commits, pre-commit checks). Every merg
 9. **Database backup** (laptop only): Railway makes no backups on this plan, so these dumps are the only ones. Do it before any merge that touches `migrations/`, otherwise at any point in the run. Send the tunnel's output to a file and never print it: it contains the database password.
 
    ```bash
-   # in the background; stop only this process afterwards
-   railway connect Postgres --tunnel-only --port 54329 > "$(mktemp)" 2>&1
-   # once `nc -z localhost 54329` succeeds
+   # In the background. Note the process id and the log path
+   railway connect Postgres --tunnel-only --port 54329 > "$log" 2>&1
+
+   # Once `nc -z localhost 54329` succeeds
    mkdir -p ~/Backups/rescuedogs && f=~/Backups/rescuedogs/$(date +%F).dump
    PG=/opt/homebrew/opt/postgresql@17/bin
-   $PG/pg_dump -h localhost -p 54329 -U postgres -d railway -Fc -f "$f"
-   $PG/pg_restore -l "$f" | grep -c "TABLE DATA"   # 6 tables on 2026-12-22
-   ls -l ~/Backups/rescuedogs                      # about 15 MB on 2026-12-22
+   $PG/pg_dump -h localhost -p 54329 -U postgres -d railway -Fc -f "$f.partial" \
+     && $PG/pg_restore -f /dev/null "$f.partial" \
+     && mv "$f.partial" "$f" && ls -l ~/Backups/rescuedogs   # about 15 MB on 2026-12-22
    ```
 
-   If the port is already open, someone is using the tunnel: use it and leave it open. A dump much smaller than the last one is a failure. Keep the newest 8 dumps in that folder and delete older ones.
+   `pg_restore -f /dev/null` reads the whole file; listing its contents isn't enough, because a cut-off dump still lists every table. If a step fails, delete the `.partial` file and try again. Keep the newest 8 `.dump` files in that folder and delete older ones.
+
+   If you started the tunnel (in step 1 or here), stop that process at the end of the run and delete its log. If the port was already open before the run, use it and leave it open.
 10. **Summary**: short list of merged, reverted, needs-human, and anything odd, any rescue flagged in step 1, the backup's size, plus the Bing numbers (index size, clicks/impressions vs last week, crawl issues) and the Vercel usage table.
