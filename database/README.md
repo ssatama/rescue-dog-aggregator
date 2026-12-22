@@ -51,23 +51,16 @@ LIMIT 20;
 
 ## Production
 
-Railway manages the production database, including backups and point-in-time
-recovery - there is no self-hosted backup, WAL archiving or replication setup in
-this repo to operate.
+Railway hosts the production database, but **our plan includes no backups or
+point-in-time recovery**. The only backups are the `pg_dump` files taken by hand
+or by the weekly DevOps run; see "Backups" in
+`docs/technical/operational-knowledge.md`.
 
-Schema changes reach production through Alembic:
+Schema changes reach production through Alembic, run by hand. See "Applying
+migrations" in `docs/guides/deployment.md`.
 
-```bash
-uv run python management/railway_commands.py test-connection
-uv run python management/railway_commands.py migrate --dry-run
-uv run python management/railway_commands.py migrate
-uv run python management/railway_commands.py status
-```
-
-Data sync between environments is `management/railway_commands.py sync`. Read
-`services/railway/sync.py` before running it: it inserts explicit primary keys,
-so sequences must be reset afterwards or subsequent inserts hit duplicate-key
-errors.
+Data never flows from a laptop to production. To copy production to a laptop,
+restore a dump into a local database.
 
 ## Schema reference
 

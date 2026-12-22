@@ -313,7 +313,7 @@ organizations: columns include id, name, slug, config_id, active, ships_to(JSONB
 # Database
 psql -d rescue_dogs -c "SELECT COUNT(*) FROM animals WHERE active = true;"
 # Or use Postgres MCP: mcp__postgres__query tool
-uv run python management/emergency_operations.py status  # also: emergency-stop, backup|rollback|recover <org_id>
+# Backups and hung cron runs: docs/technical/operational-knowledge.md
 
 # Frontend rebuild
 cd frontend && rm -rf node_modules .next && pnpm install && pnpm build

@@ -1,6 +1,6 @@
 ---
 name: ops-commands
-description: Operational runbook for the Rescue Dog Aggregator - organization config sync, LLM profiling batches, and emergency commands (system status, backup/rollback/recover, environment rebuilds, single-test invocation). Use when managing org configs, running LLM enrichment, or recovering a broken local/database state.
+description: Operational runbook for the Rescue Dog Aggregator - organization config sync, LLM profiling batches, and emergency commands (environment rebuilds, single-test invocation, where to find backup and hung-run steps). Use when managing org configs, running LLM enrichment, or recovering a broken local/database state.
 ---
 
 # Operational Commands
@@ -34,11 +34,13 @@ uv run python management/backfill_commands.py apply --orgs rean --steps clear-fa
 
 ## Emergency Commands
 
+Production backups (`pg_dump`) and hung cron runs:
+`docs/technical/operational-knowledge.md`.
+
 ```bash
 # Database
 psql -d rescue_dogs -c "SELECT COUNT(*) FROM animals WHERE active = true;"
 # Or use Postgres MCP: mcp__postgres__query tool
-uv run python management/emergency_operations.py status  # also: emergency-stop, backup|rollback|recover <org_id>
 
 # Frontend rebuild
 cd frontend && rm -rf node_modules .next && pnpm install && pnpm build

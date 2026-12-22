@@ -110,8 +110,8 @@ def get_database_config() -> dict:
     2. Individual DB_* environment variables
     3. Defaults based on TESTING flag
 
-    Note: RAILWAY_DATABASE_URL is NOT used here - it's only for sync commands
-    via services/railway/connection.py to avoid local DB pointing to Railway.
+    Note: RAILWAY_DATABASE_URL is NOT used here - it's only for migrations and
+    backfills, to avoid local DB pointing to Railway.
     """
     database_url = os.environ.get("DATABASE_URL")
 

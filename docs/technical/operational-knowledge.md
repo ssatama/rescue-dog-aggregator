@@ -143,11 +143,10 @@ turning Serverless off restores the old always-on behaviour.
 - Each `/json/version` call launches a Chromium briefly, and Chromium talks
   to Google, which restarts the idle timer. Don't poll it to check sleep.
 
-**Sequence desync after syncs.** `services/railway/sync.py` inserts explicit
-ids, which doesn't advance pkey sequences. Unreset, the next insert collides
+**Sequence desync after explicit ids.** Inserting rows with explicit ids by hand
+doesn't advance pkey sequences. Unreset, the next insert collides
 (`duplicate key ... _pkey`); on 2026-07-02 this killed every `scrape_logs`
-insert and looked like a build failure. Every synced table now gets its
-sequence reset; the manual remedy is
+insert and looked like a build failure. The remedy is
 `SELECT setval('<table>_id_seq', (SELECT MAX(id) FROM <table>));`.
 
 **Railway settings live in `.railway/railway.ts` (IaC, #728).** It replaced
