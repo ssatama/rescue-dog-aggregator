@@ -133,10 +133,10 @@ extraction_prompt: |
   3. Use vivid, warm language that creates connection
   4. Keep it concise but emotionally powerful
   5. Example transformations:
-     - Basic: "Beky is 8-10 years old and lives at our shelter"
-     - Engaging: "Charismatic Beky brings years of wisdom and endless charm, ready to be your devoted companion"
-     - Basic: "Lilly was mistreated and has scars"
-     - Engaging: "Brave Lilly has overcome her past and now seeks patient hearts to share her gentle spirit"
+     - Basic: "Beky is 8-10 years old and lives at our shelter. She is calm, likes short walks and gets on with the other dogs"
+     - Engaging: "At eight to ten years old, Beky knows what she likes: a short walk, a quiet spot and good company. She gets along with the other dogs at the shelter and leaves the running around to the younger ones."
+     - Basic: "Lilly was mistreated and has scars. She is shy with strangers but gentle, and she likes to be brushed"
+     - Engaging: "Lilly still carries the scars of how she was treated, and she takes her time with strangers. Once she knows you, a gentle dog appears who stands perfectly still to be brushed and asks for more when you stop."
 
 serbia_terminology:
   # Common Serbian rescue terms

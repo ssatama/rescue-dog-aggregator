@@ -7,13 +7,13 @@ Following CLAUDE.md principles:
 - Clear error handling
 """
 
-import json
 import logging
 from typing import TYPE_CHECKING, Any, Optional
 
 import psycopg2
 
 from config import get_database_config
+from services.animal_data_preparation import sanitize_properties
 from utils.slug_generator import fetch_slugs_by_ids
 
 if TYPE_CHECKING:
@@ -150,7 +150,7 @@ class DatabaseUpdater:
                     updated_at = NOW()
                 WHERE id = %s
                 """,
-                (json.dumps(profile_data), dog_id),
+                (sanitize_properties(profile_data), dog_id),
             )
 
         conn.commit()

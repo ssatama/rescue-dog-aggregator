@@ -341,8 +341,7 @@ pnpm jest --testNamePattern="PersonalityTraits" --watchAll=false
 
 - Model: pinned to `google/gemini-3.8-flash` via `LLM_DEFAULT_MODEL` on the
   cron service `thriving-appreciation` (measured $0.0085/dog, 12/12 on a
-  like-for-like test). The code default is still `openrouter/auto`, so a
-  missing env var silently falls back to the router
+  like-for-like test). The code default is the same model (#858)
 - Tuning: `LLM_DEFAULT_MODEL` (and `LLM_COST_TIER`, which only applies to
   `openrouter/auto`). Profiling takes its model from these alone; only the
   unused default of `RetryConfig` still hardcodes one

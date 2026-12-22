@@ -210,6 +210,7 @@ class BaseScraper(DogSaving, StaleDetection, RunReporting, RequestPacing, ABC):
         self.filtering_service.database_service = database_service
         self.filtering_service.session_manager = session_manager
         self.llm_handler.organization_id = organization_id
+        self.llm_handler.connection_pool = getattr(database_service, "connection_pool", None)
 
     def _setup_logger(self):
         """The scraper's logger. Its level and handlers are the runner's (#569)."""

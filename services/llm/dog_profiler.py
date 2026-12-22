@@ -350,14 +350,17 @@ class DogProfilerPipeline:
 
     async def process_batch(self, dogs: list[dict[str, Any]], batch_size: int = 5) -> list[dict[str, Any]]:
         """
-        Process multiple dogs in batches.
+        Process multiple dogs in batches, saving each batch before the next one starts.
+
+        A dropped connection or a killed run then costs one batch, not every
+        profile paid for so far (#858).
 
         Args:
             dogs: List of dog data dictionaries
             batch_size: Number of dogs to process concurrently
 
         Returns:
-            List of successful results
+            The saved profiles (in a dry run, the generated ones)
         """
         results = []
 
@@ -371,7 +374,8 @@ class DogProfilerPipeline:
 
             # Filter out None results (failures)
             successful = [r for r in batch_results if r is not None]
-            results.extend(successful)
+            if successful and (self.dry_run or await self.save_results(successful)):
+                results.extend(successful)
 
             # Log progress
             logger.info(f"Batch complete: {len(successful)}/{len(batch)} successful")
@@ -415,7 +419,7 @@ class DogProfilerPipeline:
 
     async def save_results(self, results: list[dict[str, Any]]) -> bool:
         """
-        Save profiler results to database.
+        Save profiler results to database and purge the dogs' pages.
 
         Args:
             results: List of profiler data dictionaries

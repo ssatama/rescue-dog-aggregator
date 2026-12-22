@@ -115,10 +115,10 @@ extraction_prompt: |
   3. Create emotional connection while staying factual
   4. Keep descriptions between 150-400 characters for optimal display
   5. Example transformations:
-     - First-person: "Hi! My name is Luna. I was found on the streets..."
-     - Engaging: "Sweet Luna is ready to leave street life behind and fill a home with love and loyalty"
-     - First-person: "I'm looking for a foster home or forever family"
-     - Engaging: "This resilient soul seeks patient adopters to show them the joys of family life"
+     - First-person: "Hi! My name is Luna. I was found on the streets of Calabria. I love people and I walk well on the lead..."
+     - Engaging: "Luna was found on the streets of Calabria, and she still greets people as if each one had come just for her. She walks well on the lead and is hoping to swap the shelter for a home where somebody stays."
+     - First-person: "I'm two years old, a bit shy, and I'm looking for a foster home or forever family with another dog"
+     - Engaging: "At two years old, this slightly shy dog takes courage from other dogs and follows their lead in new places. A foster or permanent home with a friendly resident dog would make the first weeks much easier."
 
 italian_context:
   # Location references
