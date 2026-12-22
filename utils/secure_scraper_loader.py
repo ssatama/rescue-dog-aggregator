@@ -267,10 +267,6 @@ class SecureScraperLoader:
             raise RuntimeError(f"Organization sync failed for {org_config.id}: {getattr(result, 'error', None) or 'no result'}")
         return result.organization_id
 
-    def get_allowed_modules(self) -> set[str]:
-        """Get copy of allowed modules (immutable)."""
-        return self.allowed_modules.copy()
-
     def clear_cache(self):
         """Clear module cache (for testing)."""
         self._module_cache.clear()
@@ -298,29 +294,3 @@ class SecurityError(Exception):
     """Raised when security validation fails."""
 
     pass
-
-
-# Default global loader instance
-_default_loader: SecureScraperLoader | None = None
-
-
-def get_scraper_loader() -> SecureScraperLoader:
-    """Get global scraper loader instance."""
-    global _default_loader
-    if _default_loader is None:
-        _default_loader = SecureScraperLoader()
-    return _default_loader
-
-
-def load_scraper_securely(module_path: str, class_name: str, config_id: str) -> ScraperProtocol:
-    """Load scraper securely with validation."""
-    loader = get_scraper_loader()
-    module_info = ScraperModuleInfo(module_path, class_name)
-    return loader.create_scraper_instance(module_info, config_id)
-
-
-def add_allowed_module(module_path: str):
-    """Add module to allowed list (for testing/development)."""
-    loader = get_scraper_loader()
-    loader.allowed_modules.add(module_path)
-    logger.info(f"Added module to allowed list: {module_path}")

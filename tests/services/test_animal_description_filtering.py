@@ -23,8 +23,7 @@ class TestAnimalDescriptionFiltering:
     def setup_method(self):
         """Set up test dependencies."""
         self.mock_cursor = Mock()
-        with patch("api.database.create_batch_executor"):
-            self.animal_service = AnimalService(self.mock_cursor)
+        self.animal_service = AnimalService(self.mock_cursor)
 
     def test_filter_animals_with_meaningful_descriptions(self):
         """Should include animals with descriptions longer than 200 characters."""

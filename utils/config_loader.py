@@ -186,35 +186,3 @@ class ConfigLoader:
 
         self.logger.info(f"Found {len(enabled)} enabled organizations out of {len(all_configs)} total")
         return enabled
-
-    def reload_config(self, org_id: str) -> OrganizationConfig:
-        """Reload a specific configuration from disk.
-
-        Args:
-            org_id: Organization ID to reload
-
-        Returns:
-            Reloaded OrganizationConfig object
-        """
-        # Remove from cache
-        if org_id in self._config_cache:
-            del self._config_cache[org_id]
-
-        # Load fresh from disk
-        return self.load_config(org_id)
-
-    def validate_all_configs(self) -> dict[str, list[str]]:
-        """Validate all configurations and return warnings.
-
-        Returns:
-            Dictionary mapping org_id to list of warnings
-        """
-        all_configs = self.load_all_configs()
-        validation_results = {}
-
-        for org_id, config in all_configs.items():
-            warnings = config.validate_business_rules()
-            if warnings:
-                validation_results[org_id] = warnings
-
-        return validation_results

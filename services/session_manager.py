@@ -135,14 +135,6 @@ class SessionManager:
             self.logger.error(f"Error starting scrape session: {e}")
             return False
 
-    def get_current_session(self) -> datetime | None:
-        """Get current scrape session timestamp.
-
-        Returns:
-            Current session timestamp or None if no active session
-        """
-        return self.current_scrape_session
-
     def record_found_animal(self, external_id: str) -> None:
         """Record that an animal with given external_id was found during this scrape.
 
@@ -323,99 +315,6 @@ class SessionManager:
                 self.conn.rollback()
             return False
 
-    def mark_animals_unavailable(self, threshold: int = 4) -> int:
-        """Mark animals as unavailable after consecutive missed scrapes.
-
-        Args:
-            threshold: Number of consecutive missed scrapes before marking unavailable
-
-        Returns:
-            Number of animals marked as unavailable
-        """
-        if not self.conn:
-            # Try to establish connection before failing
-            if not self.connect():
-                self.logger.error("No database connection available for marking animals unavailable")
-                return 0
-
-        try:
-            cursor = self.conn.cursor()
-
-            # Mark animals as unavailable after threshold missed scrapes
-            cursor.execute(
-                """
-                UPDATE animals
-                SET status = 'unknown',
-                    active = false
-                WHERE organization_id = %s
-                AND consecutive_scrapes_missing >= %s
-                AND status NOT IN ('unknown', 'adopted', 'reserved')
-                """,
-                (self.organization_id, threshold),
-            )
-
-            rows_affected = cursor.rowcount
-            self.conn.commit()
-            cursor.close()
-
-            if rows_affected > 0:
-                self.logger.info(f"Marked {rows_affected} animals as unavailable after {threshold}+ missed scrapes")
-
-            return rows_affected
-
-        except Exception as e:
-            self.logger.error(f"Error marking animals unavailable: {e}")
-            if self.conn:
-                self.conn.rollback()
-            return 0
-
-    def restore_available_animal(self, animal_id: int) -> bool:
-        """Restore an animal to available status when it reappears.
-
-        Args:
-            animal_id: ID of the animal to restore
-
-        Returns:
-            True if successful, False otherwise
-        """
-        if not self.conn:
-            self.logger.error("No database connection available for restoring animal")
-            return False
-
-        try:
-            cursor = self.conn.cursor()
-
-            # Restore animal to available status with high confidence
-            cursor.execute(
-                """
-                UPDATE animals
-                SET status = 'available',
-                    active = true,
-                    consecutive_scrapes_missing = 0,
-                    availability_confidence = 'high',
-                    last_seen_at = %s,
-                    updated_at = %s
-                WHERE id = %s
-                """,
-                (
-                    self.current_scrape_session or datetime.now(),
-                    datetime.now(),
-                    animal_id,
-                ),
-            )
-
-            self.conn.commit()
-            cursor.close()
-
-            self.logger.info(f"Restored animal ID {animal_id} to available status")
-            return True
-
-        except Exception as e:
-            self.logger.error(f"Error restoring animal availability: {e}")
-            if self.conn:
-                self.conn.rollback()
-            return False
-
     def mark_found_animals_as_seen(self) -> int | None:
         """Mark every available animal the rescue's site listed this run as seen.
 
@@ -523,75 +422,6 @@ class SessionManager:
             if self.conn:
                 self.conn.rollback()
             return None
-
-    def get_stale_animals_summary(self) -> dict[tuple[str, str], int]:
-        """Get summary of animals by availability confidence and status.
-
-        Returns:
-            Dictionary with (confidence, status) tuples as keys and counts as values
-        """
-        # Use connection pool if available
-        if self.connection_pool:
-            try:
-                with self.connection_pool.get_connection_context() as conn:
-                    cursor = conn.cursor()
-
-                    cursor.execute(
-                        """
-                        SELECT availability_confidence, status, COUNT(*)
-                        FROM animals
-                        WHERE organization_id = %s
-                        GROUP BY availability_confidence, status
-                        ORDER BY availability_confidence, status
-                        """,
-                        (self.organization_id,),
-                    )
-
-                    results = cursor.fetchall()
-                    cursor.close()
-
-                    # Convert to dictionary
-                    summary = {}
-                    for confidence, status, count in results:
-                        summary[(confidence, status)] = count
-
-                    return summary
-            except Exception as e:
-                self.logger.error(f"Error getting stale animals summary: {e}")
-                return {}
-
-        # Fallback to direct connection
-        if not self.conn:
-            self.logger.error("No database connection available for stale animals summary")
-            return {}
-
-        try:
-            cursor = self.conn.cursor()
-
-            cursor.execute(
-                """
-                SELECT availability_confidence, status, COUNT(*)
-                FROM animals
-                WHERE organization_id = %s
-                GROUP BY availability_confidence, status
-                ORDER BY availability_confidence, status
-                """,
-                (self.organization_id,),
-            )
-
-            results = cursor.fetchall()
-            cursor.close()
-
-            # Convert to dictionary
-            summary = {}
-            for confidence, status, count in results:
-                summary[(confidence, status)] = count
-
-            return summary
-
-        except Exception as e:
-            self.logger.error(f"Error getting stale animals summary: {e}")
-            return {}
 
     def get_historical_average_dogs_found(
         self,

@@ -153,17 +153,3 @@ def track_slow_query(query: str, duration_ms: float, threshold_ms: float = 3000)
 def create_transaction_span(name: str, op: str):
     with sentry_sdk.start_transaction(name=name, op=op) as transaction:
         yield transaction
-
-
-@contextmanager
-def monitor_endpoint(endpoint: str, method: str = "GET"):
-    with sentry_sdk.start_transaction(name=f"{method} {endpoint}", op="http.server") as transaction:
-        transaction.set_tag("http.method", method)
-        transaction.set_tag("http.route", endpoint)
-        try:
-            yield transaction
-        except Exception:
-            transaction.set_status("internal_error")
-            raise
-        else:
-            transaction.set_status("ok")

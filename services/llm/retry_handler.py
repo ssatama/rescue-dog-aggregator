@@ -146,10 +146,6 @@ class RetryHandler:
         logger.error(f"All retry attempts failed after {total_attempts} tries")
         raise last_error or Exception("All retry attempts failed")
 
-    def get_stats(self) -> dict[str, Any]:
-        """Get retry statistics."""
-        return self.retry_stats.copy()
-
     def reset_stats(self):
         """Reset retry statistics."""
         self.retry_stats = {

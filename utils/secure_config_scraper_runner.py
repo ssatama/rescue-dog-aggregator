@@ -304,22 +304,6 @@ class SecureConfigScraperRunner:
 
 
 # Factory function for dependency injection
-def create_secure_scraper_runner(
-    config_loader: ConfigLoaderProtocol | None = None,
-    scraper_loader: SecureScraperLoader | None = None,
-    sync_service: OrganizationSyncService | None = None,
-) -> SecureConfigScraperRunner:
-    """Create secure scraper runner with dependency injection."""
-    return SecureConfigScraperRunner(config_loader, scraper_loader, sync_service)
 
 
 # Convenience function for backward compatibility
-def create_default_scraper_runner() -> SecureConfigScraperRunner:
-    """Create scraper runner with default dependencies."""
-    return create_secure_scraper_runner()
-
-
-class ScraperRunError(Exception):
-    """Raised when scraper run fails."""
-
-    pass

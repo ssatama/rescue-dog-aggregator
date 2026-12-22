@@ -131,21 +131,6 @@ class ProgressTracker:
             self.operation_counts[operation_type] = 0
         self.operation_counts[operation_type] += items_processed
 
-    def track_operation(self, operation_type: str, count: int = 1) -> None:
-        """Track operation statistics without affecting progress count.
-
-        This method allows tracking operations (like image uploads) for statistical
-        purposes without adding them to the overall progress percentage calculation.
-
-        Args:
-            operation_type: Type of operation (image_upload, etc.)
-            count: Number of operations to track
-        """
-        # Track operation counts only (don't affect processed_items)
-        if operation_type not in self.operation_counts:
-            self.operation_counts[operation_type] = 0
-        self.operation_counts[operation_type] += count
-
     def should_log_progress(self) -> bool:
         """Determine if progress should be logged based on verbosity level and batch size.
 
@@ -466,17 +451,6 @@ class ProgressTracker:
             summary_lines.append(f"🔄 Retry Attempts: {stats['performance']['retry_attempts']}")
 
         return "\n".join(summary_lines)
-
-    def log_phase_start(self, phase_name: str) -> None:
-        """Log the start of a scrape phase with appropriate verbosity.
-
-        Args:
-            phase_name: Name of the phase starting
-        """
-        if self.verbosity_level in [LoggingLevel.DETAILED, LoggingLevel.COMPREHENSIVE]:
-            self.logger.info(f"🚀 Starting {phase_name} phase...")
-        elif self.verbosity_level == LoggingLevel.STANDARD:
-            self.logger.info(f"▶️  {phase_name}")
 
     def log_phase_complete(self, phase_name: str, duration: float, summary: str = "") -> None:
         """Log the completion of a scrape phase.

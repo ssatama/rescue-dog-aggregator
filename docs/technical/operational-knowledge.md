@@ -250,8 +250,7 @@ worktree):
   stuck run with `pkill -9 -f railway_scraper_cron`, then close its row
   (below).
 - `railway run` brings the cron's `ENVIRONMENT=production` and Sentry DSN, so
-  a laptop run's errors show up in Sentry as cron errors. Don't override
-  `ENVIRONMENT`: the LLM config accepts only its known values.
+  a laptop run's errors show up in Sentry as cron errors.
 
 **A hung cron run.** The CLI can't stop one cron execution. The tested way is
 `railway redeploy -p 947b70e4-076f-4288-833a-ed1b1409a01d -e production -s
@@ -633,7 +632,7 @@ late October 2026 (the scraper found 0 dogs from 2026-10-29); every dog now
 has its own page, `/dogs/<slug>`, which is also its `adoption_url`, and a
 second dog with a taken name gets `-2` (`/dogs/mona-2`). Rows from the Wix era
 (#564: `pit-{wix media id}` of the card photo) were re-keyed by name with
-`management/pets_in_turkey_rekey.py`, which also sets the per-dog link,
+`management/pets_in_turkey_rekey.py` (deleted in #847, see git history), which also sets the per-dog link,
 because a save never rewrites `adoption_url`. The photo is
 `/photos/<n>/large.webp`; any unknown name under `/photos/` answers 200 with
 a fallback image, so a 200 there proves nothing. Since #800 the scraper reads
@@ -658,7 +657,7 @@ Lucky linked `/lucky/` while the page is `/lucky-8/`. A 2024 photo held the
 slug, so WordPress sent the link to `lucky.jpg`, which failed the whole run
 until #707 (Lucky stays off the site until the rescue fixes the link). A
 failed REST request fails the listing (ListingIncompleteError).
-Rows were re-keyed with `management/wordpress_rekey.py` (path first, then a
+Rows were re-keyed with `management/wordpress_rekey.py` (deleted in #847; path first, then a
 unique slug, since Santer Paws moved its pages from `/adoption/` to `/dog/`),
 which also rewrites `adoption_url`: updates never refresh it.
 

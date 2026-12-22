@@ -7,11 +7,9 @@ Provides visibility into scraper performance, failure detection, and system heal
 import logging
 import traceback
 from datetime import datetime, timedelta
-from typing import Any
 
 import psycopg2
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
 
 from api.auth import verify_admin_key
 from api.dependencies import get_database_connection
@@ -21,28 +19,6 @@ from config import DB_CONFIG
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
-
-
-class ScraperStatus(BaseModel):
-    """Individual scraper status model."""
-
-    organization_id: int
-    organization_name: str
-    last_scrape: datetime | None
-    status: str  # success, warning, error, never_run
-    animals_found: int | None
-    failure_detection: dict[str, Any]
-    performance_metrics: dict[str, Any]
-
-
-class FailureSummary(BaseModel):
-    """Failure detection summary model."""
-
-    catastrophic_failures_24h: int
-    partial_failures_24h: int
-    database_errors_24h: int
-    total_scrapes_24h: int
-    failure_rate: float
 
 
 @router.get("/scrapers", dependencies=[Depends(verify_admin_key)])
