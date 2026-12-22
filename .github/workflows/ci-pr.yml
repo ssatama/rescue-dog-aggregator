@@ -1,4 +1,4 @@
-name: PR Tests
+name: Tests
 
 permissions:
   contents: read
@@ -10,10 +10,14 @@ on:
   # - no full backend suite, no frontend build, no dependency audit.
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
+  # Backend tests only: two PRs that pass separately can break main together.
+  push:
+    branches: [main]
 
-# A new push supersedes the run in flight; do not pay for the old one.
+# A new push to a PR supersedes the run in flight; do not pay for the old one.
+# Every merge to main gets its own full run.
 concurrency:
-  group: pr-${{ github.event.pull_request.number }}
+  group: tests-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -96,6 +100,7 @@ jobs:
 
   frontend-tests:
     name: Frontend Tests
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     defaults:
@@ -136,6 +141,7 @@ jobs:
 
   security-check:
     name: Dependency Audit
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
