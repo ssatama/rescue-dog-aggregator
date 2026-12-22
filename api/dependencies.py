@@ -200,16 +200,3 @@ def get_pooled_db_cursor() -> Generator[RealDictCursor, None, None]:
             )
         )
         raise HTTPException(status_code=500, detail=error_response.error.model_dump())
-
-        logger.error(f"Unexpected error with pooled cursor: {e}")
-        from api.models.errors import ErrorCode, ErrorDetail, ErrorResponse, ErrorType
-
-        error_response = ErrorResponse(
-            error=ErrorDetail(
-                type=ErrorType.INTERNAL_ERROR,
-                code=ErrorCode.UNKNOWN_ERROR,
-                message="An unexpected error occurred",
-                detail=str(e),
-            )
-        )
-        raise HTTPException(status_code=500, detail=error_response.error.model_dump())

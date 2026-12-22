@@ -13,7 +13,6 @@ from typing import Any
 
 from psycopg2.extras import RealDictCursor
 
-from api.database import create_batch_executor
 from api.exceptions import APIException
 from api.models.dog import Animal, StandardizedSize
 from api.models.requests import AnimalFilterCountRequest, AnimalFilterRequest
@@ -191,7 +190,6 @@ class AnimalService:
 
     def __init__(self, cursor: RealDictCursor):
         self.cursor = cursor
-        self.batch_executor = create_batch_executor(cursor)
 
     def get_animals(self, filters: AnimalFilterRequest) -> list[Animal]:
         """
@@ -2001,56 +1999,6 @@ class AnimalService:
 
         return [FilterOption(value=row["sex"], label=row["sex"], count=row["count"]) for row in results if row["count"] > 0]
 
-    def _get_breed_counts(
-        self,
-        base_conditions: list[str],
-        base_params: list[Any],
-        filters: AnimalFilterCountRequest,
-    ) -> list[FilterOption]:
-        """Get counts for top breeds, excluding current breed filter."""
-        conditions = base_conditions.copy()
-        params = base_params.copy()
-
-        # Add other non-breed filters
-        if filters.sex:
-            conditions.append("a.sex = %s")
-            params.append(filters.sex)
-
-        if filters.standardized_size:
-            conditions.append("a.standardized_size = ANY(%s)")
-            params.append(size_scale_values(filters.standardized_size))
-
-        if filters.age_category:
-            age_condition = age_category_condition(filters.age_category, filters.age_known)
-            if age_condition:
-                conditions.append(age_condition)
-
-        query = f"""
-            SELECT a.standardized_breed, COUNT(*) as count
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            WHERE {" AND ".join(conditions)}
-              AND a.standardized_breed IS NOT NULL
-              AND a.standardized_breed != ''
-            GROUP BY a.standardized_breed
-            HAVING COUNT(*) > 0
-            ORDER BY count DESC, a.standardized_breed ASC
-            LIMIT 20
-        """
-
-        self.cursor.execute(query, params)
-        results = self.cursor.fetchall()
-
-        return [
-            FilterOption(
-                value=row["standardized_breed"],
-                label=row["standardized_breed"],
-                count=row["count"],
-            )
-            for row in results
-            if row["count"] > 0
-        ]
-
     def _get_organization_counts(
         self,
         base_conditions: list[str],
@@ -2261,64 +2209,6 @@ class AnimalService:
             FilterOption(
                 value=row["primary_breed"],
                 label=row["primary_breed"],
-                count=row["count"],
-            )
-            for row in results
-            if row["count"] > 0
-        ]
-
-    def _get_breed_type_counts(
-        self,
-        base_conditions: list[str],
-        base_params: list[Any],
-        filters: AnimalFilterCountRequest,
-    ) -> list[FilterOption]:
-        """Get counts for breed types, excluding current breed_type filter."""
-        conditions = base_conditions.copy()
-        params = base_params.copy()
-
-        # Add other non-breed-type filters
-        if filters.sex:
-            conditions.append("a.sex = %s")
-            params.append(filters.sex)
-
-        if filters.standardized_size:
-            conditions.append("a.standardized_size = ANY(%s)")
-            params.append(size_scale_values(filters.standardized_size))
-
-        if filters.age_category:
-            age_condition = age_category_condition(filters.age_category, filters.age_known)
-            if age_condition:
-                conditions.append(age_condition)
-
-        # Note: excluding current breed_type filter to show counts without that filter
-        query = f"""
-            SELECT a.breed_type, COUNT(DISTINCT a.id) as count
-            FROM animals a
-            LEFT JOIN organizations o ON a.organization_id = o.id
-            WHERE {" AND ".join(conditions)}
-              AND a.breed_type IS NOT NULL
-              AND a.breed_type != ''
-            GROUP BY a.breed_type
-            HAVING COUNT(DISTINCT a.id) > 0
-            ORDER BY count DESC, a.breed_type ASC
-        """
-
-        self.cursor.execute(query, params)
-        results = self.cursor.fetchall()
-
-        # Capitalize breed type labels for display
-        breed_type_labels = {
-            "purebred": "Purebred",
-            "mixed": "Mixed",
-            "crossbreed": "Crossbreed",
-            "unknown": "Unknown",
-        }
-
-        return [
-            FilterOption(
-                value=row["breed_type"],
-                label=breed_type_labels.get(row["breed_type"].lower(), row["breed_type"]),
                 count=row["count"],
             )
             for row in results

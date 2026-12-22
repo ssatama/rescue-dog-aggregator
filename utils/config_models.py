@@ -3,15 +3,6 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, field_validator
 
 
-class ServiceRegion(BaseModel):
-    """Service region configuration."""
-
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    country: str
-    regions: list[str]
-
-
 class ContactInfo(BaseModel):
     """Contact information for an organization."""
 
@@ -211,14 +202,6 @@ class OrganizationConfig(BaseModel):
             Formatted display name
         """
         return f"{self.name} ({self.id})"
-
-    def get_full_module_path(self) -> str:
-        """Get the full module path for the scraper.
-
-        Returns:
-            Full module path (e.g., 'scrapers.pets_in_turkey.dogs_scraper')
-        """
-        return f"scrapers.{self.scraper.module}"
 
     def is_enabled_for_scraping(self) -> bool:
         """Check if organization is enabled for scraping.

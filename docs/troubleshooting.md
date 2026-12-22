@@ -144,20 +144,9 @@ WHERE updated_at < (
 );
 ```
 
-#### Stale Data Detection
-```bash
-# Check for stale animals
-uv run python monitoring/data_quality_monitor.py --check-stale
-```
-
 #### Missing Standardized Fields
-```bash
-# Re-run standardization
-uv run python management/config_commands.py standardize --all
-
-# Check specific organization
-uv run python monitoring/data_quality_monitor.py --org-id=26
-```
+Stored rows never correct themselves; a fix needs a backfill. See the
+`ops-commands` skill, "Data Backfills".
 
 ### Performance Issues
 

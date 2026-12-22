@@ -128,7 +128,6 @@ metrics_collector.py         # Performance + business metrics
 session_manager.py           # User sessions, preferences
 animal_data_preparation.py   # Animal data prep for API responses
 image_processing_service.py  # Image validation, optimization
-image_processing.py          # Core image utilities
 progress_tracker.py          # Long-running operation tracking
 config.py                    # Service configuration
 models.py                    # Pydantic validation models

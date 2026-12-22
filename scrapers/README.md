@@ -112,9 +112,6 @@ The base scraper automatically standardizes:
 ## Quality Monitoring
 
 ```bash
-# Check data quality
-uv run python monitoring/data_quality_monitor.py --org-id=26
-
 # Monitor scraper health
 tail -f logs/scraper.log
 ```

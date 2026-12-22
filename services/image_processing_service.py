@@ -243,39 +243,6 @@ class ImageProcessingService:
 
         return processed_data
 
-    def upload_image_to_r2(self, image_url: str, animal_name: str, organization_name: str = "unknown") -> tuple[str | None, bool]:
-        """Upload image to R2 service.
-
-        Args:
-            image_url: URL of image to upload
-            animal_name: Name of animal for organization
-            organization_name: Organization name for folder structure
-
-        Returns:
-            Tuple of (r2_url, success_boolean)
-        """
-        return self.r2_service.upload_image_from_url(image_url, animal_name, organization_name)
-
-    def validate_image_url(self, image_url: str) -> bool:
-        """Validate image URL format and accessibility.
-
-        Args:
-            image_url: URL to validate
-
-        Returns:
-            True if URL appears valid, False otherwise
-        """
-        if not image_url or not isinstance(image_url, str):
-            return False
-
-        # Basic URL validation
-        if not image_url.startswith(("http://", "https://")):
-            return False
-
-        # Allow URLs without extensions (many sites use dynamic URLs)
-        # or with image extensions
-        return True  # Basic validation passed
-
     def _should_upload_primary_image(
         self,
         existing_animal: tuple,

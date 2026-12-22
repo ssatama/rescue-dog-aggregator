@@ -559,9 +559,3 @@ def create_organization_sync_service(
 def create_default_sync_service() -> OrganizationSyncService:
     """Create sync service with default dependencies."""
     return create_organization_sync_service()
-
-
-class OrganizationSyncError(Exception):
-    """Raised when organization sync fails."""
-
-    pass

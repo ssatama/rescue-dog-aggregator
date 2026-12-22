@@ -40,5 +40,4 @@ These documents describe how the system works.
 | `services/llm/README.md` | Orientation for the LLM pipeline source |
 | `scrapers/README.md` | Adding a new organization scraper |
 | `configs/README.md` | Organization YAML configuration |
-| `monitoring/README.md` | Data quality monitoring |
 | The `ops-commands` skill | Operational runbooks |

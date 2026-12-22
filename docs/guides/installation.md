@@ -426,10 +426,6 @@ pnpm build                                   # Verify build
 uv run python management/config_commands.py list  # List organizations
 uv run python management/config_commands.py sync  # Sync to database
 uv run python management/config_commands.py run pets-turkey  # Test scraper
-
-# Data Quality Monitoring
-uv run python monitoring/data_quality_monitor.py --mode=overall --all
-uv run python monitoring/data_quality_monitor.py --mode=detailed --org-id=26
 ```
 
 ## 🎯 Next Steps
