@@ -1,5 +1,5 @@
 import BreedDetailPage, { generateMetadata, generateStaticParams } from "../[slug]/page";
-import { getAllMetadata, getAnimals, getBreedBySlug, getBreedStats, getListCounts } from "@/services/serverAnimalsService";
+import { BREED_PAGE_CACHE, getAllMetadata, getAnimals, getBreedBySlug, getBreedStats, getListCounts } from "@/services/serverAnimalsService";
 
 jest.mock("@/services/serverAnimalsService", () => ({
   getBreedBySlug: jest.fn(),
@@ -8,6 +8,7 @@ jest.mock("@/services/serverAnimalsService", () => ({
   getAnimals: Object.assign(jest.fn(), { orFallback: jest.fn() }),
   getListCounts: Object.assign(jest.fn(), { orFallback: jest.fn() }),
   getAllMetadata: jest.fn(),
+  BREED_PAGE_CACHE: { revalidate: 1209600, tags: ["breed-pages"] },
 }));
 
 const mock = (fn: unknown) => fn as jest.Mock;
@@ -48,7 +49,7 @@ describe("a breed page whose data fails (#659)", () => {
   it("never takes the fallback variants", async () => {
     await BreedDetailPage(params);
 
-    expect(getAllMetadata).toHaveBeenCalledWith();
+    expect(getAllMetadata).toHaveBeenCalledWith(BREED_PAGE_CACHE);
     expect(getAnimals.orFallback).not.toHaveBeenCalled();
     expect(getListCounts.orFallback).not.toHaveBeenCalled();
   });

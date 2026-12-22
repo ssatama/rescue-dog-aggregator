@@ -31,8 +31,7 @@ export default function RetiredListingNotice({
         This dog is no longer listed by their rescue organisation.
       </p>
       <p className="mt-1 text-sm">
-        We keep the page so older links still work, but the details below may be
-        out of date.{" "}
+        We keep the page so older links still work.{" "}
         <Link
           href="/dogs"
           className="underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2"

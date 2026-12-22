@@ -21,7 +21,7 @@ which an attacker read customer variables, AI keys first.
   Object Read & Write token scoped to the images bucket), `DATABASE_URL`,
   `BROWSERLESS_WS_ENDPOINT` (the token is its `?token=`; the code's
   `BROWSERLESS_TOKEN` is unset, and the cron's `BROWSER_TOKEN` copy is unread),
-  `REVALIDATION_TOKEN` (also on Vercel), `INDEXNOW_KEY`, `SENTRY_DSN_BACKEND`.
+  `REVALIDATION_TOKEN` (also on Vercel), `SENTRY_DSN_BACKEND`.
 - Browserless: `TOKEN` and `BROWSER_TOKEN`, the same value.
 - Copies elsewhere: laptop `.env` (`OPENROUTER_API_KEY`, `R2_*`,
   `ADMIN_API_KEY`, both database URLs). The claude.ai cloud environment's
@@ -106,8 +106,8 @@ patch the scraper module's `get_playwright_service` with
 
 **Cron import quirk (#211/#212, reverted in #213).** New modules under
 `services/` once failed with `ModuleNotFoundError` in the cron container even
-though the file was on disk; the API imported them fine. `indexnow_client`
-(#470) later imported without trouble, so it may be gone. Still import new
+though the file was on disk; the API imported them fine. A module added in
+#470 later imported without trouble, so it may be gone. Still import new
 cron-side modules lazily behind `except ImportError`, and verify with a real
 Run Now, not CI.
 
@@ -311,13 +311,22 @@ expired on every scrape and at least daily, and each crawler hit re-rendered
 one: 87% of ISR writes, ~1.4M units a month. Dog page fetches now use
 `DOG_PAGE_EXTRAS_CACHE` (tag `"dog-page-extras"`) and the 30-day
 `DOG_PAGE_REVALIDATE`; changes reach the page through the per-slug purge.
-Check with `vercel metrics vercel.isr_operation.write_units -p
-rescue-dog-aggregator -s 7d --group-by route`.
+Check with `scripts/vercel_hobby_usage.py` (per-route `vercel metrics` needs a
+paid plan).
 
 **Vercel Hobby quota (epic #758).** rescuedogs and Berlin Sun Seeker share one
-Vercel account, on Pro as of November 2026; the goal is to move back to the
-free Hobby plan, where going over a limit pauses both projects instead of
-billing them. The tight Hobby limits are ISR writes (200K units of 8 KB a month), Active CPU (4 h)
+Vercel account, on the free Hobby plan since 22 December 2026, where going
+over a limit can pause both projects instead of billing them. What keeps ISR
+writes down, besides the crawler blocks below: a scrape purges only when a dog
+changed, and nothing requests the purged pages (the IndexNow ping and its
+warm-up rendered ~130 pages per scrape, so they were removed); retired dogs
+get the small `RetiredDogPage`; breed pages use `BREED_PAGE_CACHE` (14 days,
+not purged by scrapes); frontend Dependabot runs monthly, because each deploy
+starts the cache cold; and `app/not-found.tsx` must never fetch. Next renders it
+with every route, so its "recently listed" row put the `animals` tag and a
+6-hour window on dog pages, and each scrape expired all of them (found
+December 2026). To check, build and look for `animals` in the
+`x-next-cache-tags` of `.next/server/app/dogs/*.meta`. The tight Hobby limits are ISR writes (200K units of 8 KB a month), Active CPU (4 h)
 and Fast Origin Transfer (10 GB). A firewall rule on both projects ("Deny AI
 training crawlers", user-agent regex) returns 403 to GPTBot, ClaudeBot, CCBot,
 meta-externalagent, Bytespider, Amazonbot and similar training crawlers. In
@@ -483,10 +492,9 @@ up to 48 hours:
    apply, a request to a *new* slug gets the API's 301 back to the old one,
    and ISR caches that redirect, so step 3 must purge the new slugs too.
 3. Purge the old and new slugs' tags and `/dogs/<slug>` paths, plus
-   `animals`, and IndexNow both URL sets: a loop over `invalidate_sync` and
-   `submit_dog_urls_sync` under `railway run --service thriving-appreciation`
-   with logging at INFO. Neither call raises: check for the "cache
-   invalidated" and "IndexNow submitted" lines. Then verify as the ISR purge
+   `animals`: a loop over `invalidate_sync` under
+   `railway run --service thriving-appreciation` with logging at INFO. It
+   never raises: check for the "cache invalidated" lines. Then verify as the ISR purge
    rule above says (stale-while-revalidate serves one old response).
 
 **Tierschutzverein text and size backfill (2026-09-29, 09:40-10:13 UTC,

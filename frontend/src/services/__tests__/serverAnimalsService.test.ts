@@ -13,6 +13,7 @@ import {
   getListCounts,
   getMixedBreedPageData,
   clearCache,
+  BREED_PAGE_CACHE,
   DOG_PAGE_EXTRAS_CACHE,
   DOG_PAGE_REVALIDATE,
 } from "../serverAnimalsService";
@@ -55,6 +56,56 @@ describe("Server Animals Service", () => {
       }),
     );
     expect(result).toMatchObject(mockResponse);
+  });
+
+  // Same for breed pages: one fetch with a shorter window or a listing tag puts
+  // the whole page back on that schedule (#758)
+  it("makes every breed page fetch under the breed page cache", async () => {
+    const originalFetch = (fetch as jest.Mock).getMockImplementation();
+    const ok = (body: unknown) => ({ ok: true, json: async () => body });
+    (fetch as jest.Mock).mockImplementation(async (url: string) =>
+      ok(
+        url.includes("/breeds/stats")
+          ? { total_dogs: 14, qualifying_breeds: [{ primary_breed: "Greyhound", breed_slug: "greyhound", count: 5 }], breed_groups: [{ name: "Mixed", count: 9 }] }
+          : url.includes("filter_counts")
+            ? {}
+            : [],
+      ),
+    );
+
+    await getBreedBySlug("greyhound");
+    await getMixedBreedPageData();
+    await getListCounts({ primary_breed: "Greyhound" }, BREED_PAGE_CACHE).catch(() => null);
+    await getAllMetadata(BREED_PAGE_CACHE);
+
+    const calls = (fetch as jest.Mock).mock.calls;
+    expect(calls.length).toBeGreaterThanOrEqual(9);
+    for (const [, options] of calls) expect(options.next).toEqual(BREED_PAGE_CACHE);
+    (fetch as jest.Mock).mockImplementation(originalFetch);
+  });
+
+  // A 404 cached only under the breed page window would outlive the breed's return
+  it.each([
+    ["a breed", () => getBreedBySlug("comeback-hound")],
+    ["the Mixed group", () => getMixedBreedPageData()],
+  ])("rechecks %s missing from the long-cached stats under the scrape-purged tag", async (_, load) => {
+    const originalFetch = (fetch as jest.Mock).getMockImplementation();
+    (fetch as jest.Mock).mockImplementation(async (url: string, options: { next: { tags: string[] } }) => ({
+      ok: true,
+      json: async () => {
+        if (!url.includes("/breeds/stats")) return [];
+        return options.next.tags.includes("breed-stats")
+          ? {
+              total_dogs: 3,
+              qualifying_breeds: [{ primary_breed: "Comeback Hound", breed_slug: "comeback-hound", count: 3 }],
+              breed_groups: [{ name: "Mixed", count: 3 }],
+            }
+          : { total_dogs: 0, qualifying_breeds: [], breed_groups: [] };
+      },
+    }));
+
+    expect((await load())?.count).toBe(3);
+    (fetch as jest.Mock).mockImplementation(originalFetch);
   });
 
   // Every scrape purges the listing tags; a dog page whose fetches carried them
@@ -370,6 +421,10 @@ describe("Server Animals Service", () => {
         ok: true,
         json: async () => mockBreedStats,
       });
+      (fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockBreedStats,
+      });
 
       const result = await getBreedBySlug("non-existent-breed");
       expect(result).toBeNull();
@@ -627,6 +682,17 @@ describe("Server Animals Service", () => {
 
   describe("getBreedBySlug error handling", () => {
     it("should return null when breed not found in stats", async () => {
+      (fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          total_dogs: 0,
+          unique_breeds: 0,
+          breed_groups: [],
+          qualifying_breeds: [],
+          purebred_count: 0,
+          crossbreed_count: 0,
+        }),
+      });
       (fetch as jest.Mock).mockResolvedValueOnce({
         ok: true,
         json: async () => ({
