@@ -185,13 +185,10 @@ def generate_profiles(organization: int | None, limit: int | None, force: bool, 
         console.print(f"  Found [green]{len(dogs)}[/green] dogs to profile")
 
         pipeline = DogProfilerPipeline(organization_id=org_id)
-        results = asyncio.run(pipeline.process_batch(dogs, batch_size=batch_size))
-
-        if results:
-            asyncio.run(pipeline.save_results(results))
+        saved = asyncio.run(pipeline.process_batch(dogs, batch_size=batch_size))
 
         stats = pipeline.get_statistics()
-        console.print(f"  ✓ Processed: {stats['processed']}, Successful: {stats['successful']} ({stats['success_rate']:.0%})")
+        console.print(f"  ✓ Processed: {stats['processed']}, Successful: {stats['successful']}, Saved: {len(saved)} ({stats['success_rate']:.0%})")
 
         total_processed += stats["processed"]
         total_successful += stats["successful"]

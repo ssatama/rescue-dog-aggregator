@@ -171,8 +171,8 @@ it. After fixing the cause, clear the count with
 
 ```python
 # scrapers/enrichment/llm_handler.py
-pipeline = DogProfilerPipeline(organization_id=llm_org_id, dry_run=False)
-results = asyncio.run(pipeline.process_batch(dogs_to_profile, batch_size=5))
+pipeline = DogProfilerPipeline(organization_id=llm_org_id, dry_run=False, connection_pool=self.connection_pool)
+results = asyncio.run(pipeline.process_batch(dogs_to_profile, batch_size=5))  # saves each batch
 ```
 
 ### 2. Management Commands
@@ -253,7 +253,7 @@ extraction_prompt: |
 OPENROUTER_API_KEY=sk-or-v1-xxxxx
 
 # Optional
-LLM_DEFAULT_MODEL=google/gemini-3.8-flash  # Production value; code default is openrouter/auto
+LLM_DEFAULT_MODEL=google/gemini-3.8-flash  # Also the code default
 LLM_COST_TIER=medium                       # Only used when LLM_DEFAULT_MODEL=openrouter/auto
 ```
 
@@ -265,8 +265,8 @@ LLM_COST_TIER=medium                       # Only used when LLM_DEFAULT_MODEL=op
 
 **Key Methods:**
 - `process_dog(dog_data)` - Profile single dog with retry logic
-- `process_batch(dogs, batch_size)` - Process multiple dogs concurrently
-- `save_results(results)` - Persist to database
+- `process_batch(dogs, batch_size)` - Process multiple dogs concurrently and save each batch
+- `save_results(results)` - Persist to database and purge the dogs' pages (called by `process_batch`)
 - `get_statistics()` - Processing metrics
 
 **Complexity:** O(n) for batch processing where n = number of dogs
@@ -396,8 +396,8 @@ Processes dogs in configurable batches:
 async def process_batch(dogs, batch_size=5):
     for i in range(0, len(dogs), batch_size):
         batch = dogs[i:i+batch_size]
-        tasks = [profile_dog(d) for d in batch]
-        await asyncio.gather(*tasks)
+        profiles = await asyncio.gather(*[process_dog(d) for d in batch])
+        await save_results(profiles)  # before the next batch, so a crash costs one batch
 ```
 
 ### Caching Strategy

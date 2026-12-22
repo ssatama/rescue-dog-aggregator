@@ -172,19 +172,14 @@ class ConfigManager:
         print(f"🔄 Processing batch (dry_run={dry_run})...")
         results = asyncio.run(pipeline.process_batch(dogs, batch_size=5))
 
-        print(f"✨ Processed {len(results)} dogs")
-
-        # Save results if not dry run
-        if results and not dry_run:
-            success = asyncio.run(pipeline.save_results(results))
-            print(f"💾 Save success: {success}")
+        print(f"✨ {'Generated' if dry_run else 'Saved'} {len(results)} profiles")
 
         # Show statistics
         stats = pipeline.get_statistics()
         print("\n📈 Statistics:")
         print(f"  • Processed: {stats['processed']}")
         print(f"  • Successful: {stats['successful']}")
-        print(f"  • Success rate: {stats['success_rate']:.1f}%")
+        print(f"  • Success rate: {stats['success_rate']:.0%}")
 
         cursor.close()
         conn.close()

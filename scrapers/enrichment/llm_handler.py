@@ -28,12 +28,14 @@ class LLMEnrichmentHandler:
         org_config=None,
         alert_callback: Callable | None = None,
         logger: logging.Logger | None = None,
+        connection_pool=None,
     ):
         self.organization_id = organization_id
         self.organization_name = organization_name
         self.org_config = org_config
         self.alert_callback = alert_callback
         self.logger = logger or logging.getLogger(__name__)
+        self.connection_pool = connection_pool
         self._last_stats: dict[str, Any] | None = None
 
     def is_enrichment_enabled(self) -> bool:
@@ -119,17 +121,12 @@ class LLMEnrichmentHandler:
         self.logger.info(f"Starting LLM enrichment for {len(animals_for_enrichment)} animals")
 
         dogs_to_profile = self._prepare_dogs_for_profiling(animals_for_enrichment)
-        pipeline = DogProfilerPipeline(organization_id=llm_org_id, dry_run=False)
+        pipeline = DogProfilerPipeline(organization_id=llm_org_id, dry_run=False, connection_pool=self.connection_pool)
 
         self.logger.info(f"Processing {len(dogs_to_profile)} dogs with LLM profiler...")
         results = asyncio.run(pipeline.process_batch(dogs_to_profile, batch_size=5))
 
-        if results:
-            success = asyncio.run(pipeline.save_results(results))
-            if success:
-                self.logger.info(f"Successfully enriched {len(results)} animals with LLM profiles")
-            else:
-                self.logger.warning("Failed to save some LLM enrichment results")
+        self.logger.info(f"Saved {len(results)} LLM profiles")
 
         self._record_failed_runs(pipeline)
         self._collect_and_log_statistics(pipeline, len(animals_for_enrichment))

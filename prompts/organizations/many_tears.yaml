@@ -117,20 +117,20 @@ extraction_prompt: |
 
   DESCRIPTION WRITING - GOOD vs BAD EXAMPLES:
 
-  GOOD: "Gentle Danie is discovering life beyond breeding—she'll share her calm, sweet nature with a patient home."
-  BAD: "Danie is a gentle Cavachon who has come from her breeder."
+  GOOD: "Danie spent her early years with a breeder, so living in a house is new to her. She is a gentle, quiet Cavachon who likes to sit close by, and she will do best with people who let her settle in at her own pace."
+  BAD: "Danie is a gentle Cavachon who has come from her breeder, where she spent her early years. She has not lived in a house, is quiet, likes to sit near people and needs a patient home."
   WHY: Good version tells her story and what she offers, bad version just states facts.
 
-  GOOD: "After years in kennels, nervous Shadow is learning that humans can be kind. He needs a Chow-savvy home."
-  BAD: "Shadow is a nervous dog. He is unsure of people and needs an experienced owner."
+  GOOD: "After years in kennels, Shadow is still working out whether people can be trusted. He watches from a distance first and comes over when he is sure, so he needs someone who knows Chows and lets him choose the moment."
+  BAD: "Shadow is a nervous dog. He has been in kennels for years, is unsure of people at first, watches them from a distance, comes over when he is ready and needs an experienced Chow owner."
   WHY: Good version creates empathy through story, bad version reads like a warning label.
 
-  GOOD: "Sweet Cally is learning what sofas and snuggles mean—she'd love a canine friend to show her the ropes."
-  BAD: "Cally has come to us from a breeder. She is sweet and gentle and needs a dog companion."
+  GOOD: "Sofas, stairs and the sound of a kettle are all new to Cally, who came from a breeder. She is sweet and gentle, and she copies what other dogs do, so a home with a kind resident dog will show her how it all works."
+  BAD: "Cally has come to us from a breeder and has never lived in a house. Stairs, sofas and household sounds are new to her. She is sweet and gentle, copies other dogs and needs another dog in the home."
   WHY: Good version paints a picture, bad version lists requirements.
 
-  GOOD: "Former breeding dog Annie is discovering life's simple joys—soft beds, sunny spots, and gentle hands."
-  BAD: "Annie is an ex-breeding dog. She is a lovely dog and deserves a good home."
+  GOOD: "Annie has retired from breeding and found out about soft beds and sunny spots. She picks the warmest corner of the room and stays there, and she now leans in when someone she knows strokes her ears."
+  BAD: "Annie is an ex-breeding dog. She likes her bed, lies in the sun or in the warmest spot she can find and enjoys having her ears stroked by people she knows. She deserves a good home."
   WHY: Good version shows specific behaviors, bad version uses generic praise.
 
 uk_terminology:
