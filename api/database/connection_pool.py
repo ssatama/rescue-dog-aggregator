@@ -6,10 +6,9 @@ Database connection pool manager for improved performance.
 This module provides connection pooling to reduce connection overhead
 and improve database performance for high-traffic scenarios.
 
-Pool Configuration:
-- minconn: 5 (warm connections ready for immediate use)
-- maxconn: 50 (handles traffic bursts without exhaustion)
-- Retry logic with exponential backoff when pool is temporarily exhausted
+The pool holds a fixed number of open connections. Requests wait for a free
+one before they take it (POOLED_CURSOR in api/dependencies.py), so a burst makes
+a queue, not a 503.
 """
 
 import logging
@@ -28,8 +27,10 @@ from services.connection_pool import CONNECT_TIMEOUT, is_permanent_connect_error
 
 logger = logging.getLogger(__name__)
 
-POOL_MIN_CONN = int(os.getenv("DB_POOL_MIN_CONN", "5"))
-POOL_MAX_CONN = int(os.getenv("DB_POOL_MAX_CONN", "50"))
+# One size, not a minimum and a maximum: psycopg2 closes every connection
+# returned above the minimum, so a burst would keep reconnecting. Five served
+# bursts faster than 10 or 20 in a load test on production data (#850).
+POOL_SIZE = int(os.getenv("DB_POOL_SIZE", "5"))
 POOL_ACQUIRE_RETRIES = int(os.getenv("DB_POOL_ACQUIRE_RETRIES", "5"))
 POOL_ACQUIRE_RETRY_DELAY = float(os.getenv("DB_POOL_ACQUIRE_RETRY_DELAY", "0.1"))
 # Discarding a stale connection is not a sign the pool is full, so it gets its
@@ -141,12 +142,12 @@ class ConnectionPool:
             conn_params["password"] = DB_CONFIG["password"]
 
         self._pool = psycopg2.pool.ThreadedConnectionPool(
-            minconn=POOL_MIN_CONN,
-            maxconn=POOL_MAX_CONN,
+            minconn=POOL_SIZE,
+            maxconn=POOL_SIZE,
             **conn_params,
         )
 
-        logger.info(f"Connection pool created: min={POOL_MIN_CONN}, max={POOL_MAX_CONN}, database={DB_CONFIG['database']}")
+        logger.info(f"Connection pool created: size={POOL_SIZE}, database={DB_CONFIG['database']}")
 
     def _validate_pool(self):
         """Validate that the pool can provide working connections."""
@@ -302,8 +303,7 @@ class ConnectionPool:
         return {
             "status": "active",
             "initialized": True,
-            "min_connections": POOL_MIN_CONN,
-            "max_connections": POOL_MAX_CONN,
+            "size": POOL_SIZE,
             "acquire_retries": POOL_ACQUIRE_RETRIES,
             "acquire_retry_delay": POOL_ACQUIRE_RETRY_DELAY,
             "pool_type": "ThreadedConnectionPool",

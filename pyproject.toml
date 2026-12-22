@@ -5,7 +5,7 @@ description = "Open-source platform aggregating rescue dogs from multiple organi
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.141.1",
+    "fastapi>=0.168.1",
     "uvicorn[standard]>=0.52.3",
     "psycopg2-binary>=2.9.12",
     "asyncpg>=0.31.0",

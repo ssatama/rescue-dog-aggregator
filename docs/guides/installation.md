@@ -254,8 +254,7 @@ SECRET_KEY=your_production_secret_key
 ALLOWED_ORIGINS=["https://yourdomain.com"]
 
 # Database optimization
-DB_POOL_SIZE=20
-DB_MAX_OVERFLOW=30
+DB_POOL_SIZE=5
 
 # API scaling
 API_HOST=127.0.0.1  # Behind reverse proxy

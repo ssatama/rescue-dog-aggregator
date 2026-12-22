@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 @router.get("/scrapers", dependencies=[Depends(verify_admin_key)])
-async def get_scraper_status(
+def get_scraper_status(
     filters: MonitoringFilterRequest = Depends(),
     db_conn=Depends(get_database_connection),
 ):
@@ -208,7 +208,7 @@ async def get_scraper_status(
 
 
 @router.get("/scrapers/{organization_id}", dependencies=[Depends(verify_admin_key)])
-async def get_individual_scraper_details(organization_id: int, db_conn=Depends(get_database_connection)):
+def get_individual_scraper_details(organization_id: int, db_conn=Depends(get_database_connection)):
     """
     Get detailed information about a specific scraper.
 
@@ -336,7 +336,7 @@ async def get_individual_scraper_details(organization_id: int, db_conn=Depends(g
 
 
 @router.get("/failures", dependencies=[Depends(verify_admin_key)])
-async def get_failure_detection_metrics(db_conn=Depends(get_database_connection)):
+def get_failure_detection_metrics(db_conn=Depends(get_database_connection)):
     """
     Get failure detection metrics and recent failure analysis.
 
@@ -481,7 +481,7 @@ async def get_failure_detection_metrics(db_conn=Depends(get_database_connection)
 
 
 @router.get("/performance", dependencies=[Depends(verify_admin_key)])
-async def get_performance_metrics(db_conn=Depends(get_database_connection)):
+def get_performance_metrics(db_conn=Depends(get_database_connection)):
     """
     Get system and scraper performance metrics.
 
@@ -638,7 +638,7 @@ async def get_alerting_configuration():
 
 
 @router.get("/alerts/active", dependencies=[Depends(verify_admin_key)])
-async def get_active_alerts(db_conn=Depends(get_database_connection)):
+def get_active_alerts(db_conn=Depends(get_database_connection)):
     """
     Get currently active alerts and alert summary.
 

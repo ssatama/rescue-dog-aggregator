@@ -6,10 +6,11 @@ import sys
 from collections.abc import Generator
 
 import psycopg2
-from fastapi import HTTPException
+from fastapi import Depends, HTTPException
 from psycopg2.extras import RealDictCursor
 
 from api.database import get_pooled_cursor
+from api.database.connection_pool import POOL_SIZE
 from config import DB_CONFIG  # DB_CONFIG is imported here
 
 # Add project root to path so we can import config
@@ -200,3 +201,11 @@ def get_pooled_db_cursor() -> Generator[RealDictCursor, None, None]:
             )
         )
         raise HTTPException(status_code=500, detail=error_response.error.model_dump())
+
+
+# Use this one object in every route: the limit belongs to it, not to the
+# function. A request over the limit waits in the event loop, without a thread
+# or a connection, and "function" returns the connection before the response is
+# sent, so a slow client can't hold it. Routes using it must be plain `def`:
+# psycopg2 blocks, and in an `async def` it would stop every other request.
+POOLED_CURSOR = Depends(get_pooled_db_cursor, scope="function", max_concurrency=POOL_SIZE)
