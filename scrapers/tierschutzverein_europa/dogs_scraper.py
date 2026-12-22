@@ -7,14 +7,13 @@ from bs4 import BeautifulSoup, NavigableString, Tag
 
 from scrapers.base_scraper import BaseScraper, DetailPageError, ListingIncompleteError
 from scrapers.tierschutzverein_europa.translations import (
-    awaits_grown_size,
     normalize_name,
     stated_age_months,
     translate_age,
     translate_breed,
     translate_gender,
-    translate_size,
 )
+from utils.dog_size import awaits_grown_size, size_from_height_text
 from utils.shared_extraction_patterns import gallery_urls
 
 # A post's story is its paragraphs and subtitles, up to the "Videos" line
@@ -357,7 +356,7 @@ class TierschutzvereinEuropaScraper(BaseScraper):
                 german_age = translated_dog.get("age_text")
                 height_text = (translated_dog.get("properties") or {}).get("Ungefähre Größe")
                 age_months = stated_age_months(german_age)
-                translated_dog["size"] = translate_size(height_text, age_months)
+                translated_dog["size"] = size_from_height_text(height_text, age_months)
                 if translated_dog["size"] is None and awaits_grown_size(height_text, age_months):
                     # Skip-existing reads the dog again until its page gives a grown size (#631).
                     # A plain puppy height isn't waited on: it would become the adult size.

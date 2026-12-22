@@ -305,13 +305,13 @@ class MisisRescueScraper(BaseScraper):
         return dogs
 
     def _is_reserved_dog(self, name: str) -> bool:
-        """Check if a dog name indicates it's reserved.
+        """Check if a dog name says it's reserved or adopted: not available either way.
 
         Args:
             name: Dog name to check
 
         Returns:
-            True if dog is marked as reserved
+            True if dog is marked as reserved or adopted
         """
         if not name:
             return False
@@ -326,6 +326,7 @@ class MisisRescueScraper(BaseScraper):
             "wir sind bereits reserviert",
             "(reserved)",
             "(reserviert)",
+            "adopted",  # "Barny{adopted}" stays on the listing (#860)
         ]
 
         for indicator in reserved_indicators:

@@ -46,6 +46,11 @@ class TestMisisRescueScraper(ScraperTestBase):
         available_dogs = scraper._extract_dogs_before_reserved(soup)
         assert len(available_dogs) == 2
 
+    def test_skips_a_dog_marked_adopted(self, scraper):
+        """Barny{adopted} stayed on the site as available (#860)."""
+        soup = BeautifulSoup('<a href="/post/barny">Barny{adopted}</a><a href="/post/olly">Olly</a>', "html.parser")
+        assert [dog["name"] for dog in scraper._extract_dogs_before_reserved(soup)] == ["Olly"]
+
     def test_external_id_generation(self, scraper):
         test_url = "https://www.misisrescue.com/post/amena-123"
         external_id = scraper._generate_external_id(test_url)

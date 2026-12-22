@@ -18,9 +18,10 @@ from typing import Any
 
 from management.age_backfill import plan_clears, rows_from_records
 from scrapers.manytearsrescue.manytearsrescue_scraper import NOT_A_BREED
-from scrapers.misis_rescue.detail_parser import dob_bullet
+from scrapers.misis_rescue.detail_parser import dob_bullet, stated_age, weight_and_size
 from utils.birth_dates import ages_at, as_date, as_int, resolve_age, today_utc
 from utils.slug_generator import generate_animal_slug
+from utils.standardization import parse_age_text
 
 
 @dataclass(frozen=True)
@@ -184,6 +185,39 @@ def _plan_unknown_to_null(records: list[dict[str, Any]]) -> list[Change]:
     return changes
 
 
+def _plan_misis_sizes(records: list[dict[str, Any]], today: date | None = None) -> list[Change]:
+    """What the parser now reads from the stored facts: adult size, weight, and "1 ,5 years" (#860)."""
+    today = today or today_utc()
+    changes = []
+    for record in records:
+        properties = record["properties"] if isinstance(record["properties"], dict) else json.loads(record["properties"] or "{}")
+        facts = [str(fact) for fact in properties.get("raw_bullet_points") or []]
+
+        def change(column: str, now: Any, record: dict[str, Any] = record) -> None:
+            if record[column] != now:
+                changes.append(Change(record["id"], record["organization"], column, record[column], now))
+
+        weight_kg, size = weight_and_size(facts)
+        if size:
+            change("size", size)
+            change("standardized_size", size)
+            fixed = {**properties, "weight": f"{weight_kg}kg", "standardized_size": size}
+            fixed.pop("size_source", None)  # the rescue's own size, not the breed's
+            if fixed != properties:
+                changes.append(Change(record["id"], record["organization"], "properties", json.dumps(properties, sort_keys=True), json.dumps(fixed, sort_keys=True)))
+
+        age_text = stated_age(facts)
+        if age_text and age_text != record["age_text"] and not dob_bullet(facts, today):
+            _, min_months, max_months = parse_age_text(age_text)
+            age = resolve_age(date_of_birth=None, age_text=age_text, min_months=min_months, max_months=max_months, today=today, stated_at=as_date(record["age_observed_at"]))
+            change("age_text", age_text)
+            for column in AGE_COLUMNS:
+                now = getattr(age, column)
+                if (as_int(record[column]) if column.startswith("age_m") else as_date(record[column])) != now:
+                    changes.append(Change(record["id"], record["organization"], column, record[column], now))
+    return changes
+
+
 STEPS: dict[str, Step] = {
     step.name: step
     for step in [
@@ -283,6 +317,18 @@ STEPS: dict[str, Step] = {
                 WHERE a.slug ~ '-unknown-[0-9]+$'
             """,
             plan=_plan_reslug,
+        ),
+        Step(
+            name="misis-adult-size",
+            summary="MISIs dogs get their expected adult size, and the weights and ages the parser misread (#860)",
+            fetch_sql="""
+                SELECT a.id, a.size, a.standardized_size, a.properties, a.age_text, a.age_min_months, a.age_max_months,
+                       a.birth_date_min, a.birth_date_max, a.age_observed_at, o.config_id AS organization
+                FROM animals a
+                JOIN organizations o ON o.id = a.organization_id
+                WHERE o.config_id = 'misisrescue' AND a.active
+            """,
+            plan=_plan_misis_sizes,
         ),
     ]
 }
