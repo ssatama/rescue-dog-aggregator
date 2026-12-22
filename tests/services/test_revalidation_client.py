@@ -1,218 +1,97 @@
-"""Tests for services.revalidation_client.
-
-Covers fire-and-forget semantics: never raises, even on network/HTTP errors.
-Token-based auth, URL override, and the sync entry point.
-"""
+"""Tests for services.revalidation_client: retries, a loud final failure, and never raising."""
 
 import logging
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 
 import httpx
 import pytest
 
+from services import revalidation_client
+from services.revalidation_client import invalidate, invalidate_sync
 
-@pytest.fixture
-def mock_async_client():
-    """Mocked httpx.AsyncClient where the post() call is inspectable."""
-    mock_response = MagicMock()
-    mock_response.raise_for_status = MagicMock()
+URL = "https://www.rescuedogs.me/api/revalidate"
 
-    mock_client_instance = AsyncMock()
-    mock_client_instance.post = AsyncMock(return_value=mock_response)
 
-    with patch("services.revalidation_client.httpx.AsyncClient") as mock_class:
-        mock_class.return_value.__aenter__ = AsyncMock(return_value=mock_client_instance)
-        mock_class.return_value.__aexit__ = AsyncMock(return_value=None)
-        yield mock_client_instance
+def _answer(status: int) -> httpx.Response:
+    return httpx.Response(status, request=httpx.Request("POST", URL))
 
 
 @pytest.fixture
-def mock_sync_client():
-    """Mocked httpx.Client where the post() call is inspectable."""
-    mock_response = MagicMock()
-    mock_response.raise_for_status = MagicMock()
-
-    mock_client_instance = MagicMock()
-    mock_client_instance.post = MagicMock(return_value=mock_response)
-
-    with patch("services.revalidation_client.httpx.Client") as mock_class:
-        mock_class.return_value.__enter__ = MagicMock(return_value=mock_client_instance)
-        mock_class.return_value.__exit__ = MagicMock(return_value=None)
-        yield mock_client_instance
+def post(monkeypatch):
+    monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
+    monkeypatch.delenv("FRONTEND_URL", raising=False)
+    with patch.object(revalidation_client.httpx, "post", return_value=_answer(200)) as mock:
+        yield mock
 
 
-@pytest.mark.unit
-class TestInvalidate:
-    """Behavior of the async invalidate() function."""
-
-    @pytest.mark.asyncio
-    async def test_skips_when_token_missing(self, monkeypatch, caplog):
-        monkeypatch.delenv("REVALIDATION_TOKEN", raising=False)
-        from services.revalidation_client import invalidate
-
-        with patch("services.revalidation_client.httpx.AsyncClient") as mock_client:
-            with caplog.at_level(logging.WARNING):
-                await invalidate(tags=["animals"])
-
-        mock_client.assert_not_called()
-        assert "REVALIDATION_TOKEN" in caplog.text
-
-    @pytest.mark.asyncio
-    async def test_skips_when_no_tags_or_paths(self, monkeypatch):
-        monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
-        from services.revalidation_client import invalidate
-
-        with patch("services.revalidation_client.httpx.AsyncClient") as mock_client:
-            await invalidate()
-
-        mock_client.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_posts_with_token_and_payload(self, monkeypatch, mock_async_client):
-        monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
-        monkeypatch.delenv("FRONTEND_URL", raising=False)
-        from services.revalidation_client import invalidate
-
-        await invalidate(tags=["animals", "statistics"], paths=["/dogs/buddy"])
-
-        mock_async_client.post.assert_called_once_with(
-            "https://www.rescuedogs.me/api/revalidate",
-            headers={"x-revalidate-token": "secret"},
-            json={
-                "tags": ["animals", "statistics"],
-                "paths": ["/dogs/buddy"],
-            },
-        )
-
-    @pytest.mark.asyncio
-    async def test_uses_custom_frontend_url(self, monkeypatch, mock_async_client):
-        monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
-        monkeypatch.setenv("FRONTEND_URL", "https://staging.example.com/")
-        from services.revalidation_client import invalidate
-
-        await invalidate(tags=["foo"])
-
-        called_url = mock_async_client.post.call_args[0][0]
-        assert called_url == "https://staging.example.com/api/revalidate"
-
-    @pytest.mark.asyncio
-    async def test_filters_empty_string_entries(self, monkeypatch, mock_async_client):
-        monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
-        from services.revalidation_client import invalidate
-
-        await invalidate(tags=["animals", "", None], paths=["", "/ok"])
-
-        payload = mock_async_client.post.call_args.kwargs["json"]
-        assert payload == {"tags": ["animals"], "paths": ["/ok"]}
-
-    @pytest.mark.asyncio
-    async def test_swallows_http_status_error(self, monkeypatch, caplog):
-        monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
-        from services.revalidation_client import invalidate
-
-        mock_response = MagicMock()
-        mock_response.status_code = 401
-        mock_response.raise_for_status = MagicMock(
-            side_effect=httpx.HTTPStatusError(
-                "401 Unauthorized",
-                request=MagicMock(),
-                response=mock_response,
-            )
-        )
-        mock_client_instance = AsyncMock()
-        mock_client_instance.post = AsyncMock(return_value=mock_response)
-
-        with patch("services.revalidation_client.httpx.AsyncClient") as mock_class:
-            mock_class.return_value.__aenter__ = AsyncMock(return_value=mock_client_instance)
-            mock_class.return_value.__aexit__ = AsyncMock(return_value=None)
-            with caplog.at_level(logging.WARNING):
-                await invalidate(tags=["foo"])
-
-        assert "cache invalidation network failure" in caplog.text
-
-    @pytest.mark.asyncio
-    async def test_swallows_network_error(self, monkeypatch, caplog):
-        monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
-        from services.revalidation_client import invalidate
-
-        mock_client_instance = AsyncMock()
-        mock_client_instance.post = AsyncMock(side_effect=httpx.ConnectError("connection refused"))
-
-        with patch("services.revalidation_client.httpx.AsyncClient") as mock_class:
-            mock_class.return_value.__aenter__ = AsyncMock(return_value=mock_client_instance)
-            mock_class.return_value.__aexit__ = AsyncMock(return_value=None)
-            with caplog.at_level(logging.WARNING):
-                await invalidate(tags=["foo"])
-
-        assert "cache invalidation network failure" in caplog.text
-
-    @pytest.mark.asyncio
-    async def test_logs_traceback_on_unexpected_error(self, monkeypatch, caplog):
-        """Programmer errors (TypeError, AttributeError) go to logger.exception
-        so the traceback reaches Sentry — never silently swallowed."""
-        monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
-        from services.revalidation_client import invalidate
-
-        mock_client_instance = AsyncMock()
-        mock_client_instance.post = AsyncMock(side_effect=TypeError("boom"))
-
-        with patch("services.revalidation_client.httpx.AsyncClient") as mock_class:
-            mock_class.return_value.__aenter__ = AsyncMock(return_value=mock_client_instance)
-            mock_class.return_value.__aexit__ = AsyncMock(return_value=None)
-            with caplog.at_level(logging.ERROR):
-                await invalidate(tags=["foo"])
-
-        assert "cache invalidation unexpected error" in caplog.text
+def _levels(caplog) -> list[str]:
+    return [r.levelname for r in caplog.records if r.name == revalidation_client.logger.name]
 
 
 @pytest.mark.unit
 class TestInvalidateSync:
-    """Behavior of the sync invalidate_sync() function."""
+    @pytest.mark.parametrize("environment, level", [("production", "ERROR"), ("development", "WARNING")])
+    def test_a_missing_token_is_an_error_only_in_production(self, monkeypatch, caplog, post, environment, level):
+        monkeypatch.delenv("REVALIDATION_TOKEN")
+        monkeypatch.setattr(revalidation_client, "ENVIRONMENT", environment)
 
-    def test_skips_when_token_missing(self, monkeypatch, caplog):
-        monkeypatch.delenv("REVALIDATION_TOKEN", raising=False)
-        from services.revalidation_client import invalidate_sync
+        invalidate_sync(tags=["animals"])
 
-        with patch("services.revalidation_client.httpx.Client") as mock_client:
-            with caplog.at_level(logging.WARNING):
-                invalidate_sync(tags=["animals"])
+        post.assert_not_called()
+        assert _levels(caplog) == [level]
 
-        mock_client.assert_not_called()
-        assert "REVALIDATION_TOKEN" in caplog.text
+    @pytest.mark.parametrize("tags, paths", [((), ()), (["", None], [""])])
+    def test_nothing_to_invalidate_sends_nothing(self, post, tags, paths):
+        invalidate_sync(tags=tags, paths=paths)
+        post.assert_not_called()
 
-    def test_skips_when_no_tags_or_paths(self, monkeypatch):
-        monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
-        from services.revalidation_client import invalidate_sync
+    def test_posts_with_token_and_payload(self, post):
+        invalidate_sync(tags=["animals", "", None], paths=["", "/dogs/buddy"])
 
-        with patch("services.revalidation_client.httpx.Client") as mock_client:
-            invalidate_sync()
-
-        mock_client.assert_not_called()
-
-    def test_posts_with_token_and_payload(self, monkeypatch, mock_sync_client):
-        monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
-        monkeypatch.delenv("FRONTEND_URL", raising=False)
-        from services.revalidation_client import invalidate_sync
-
-        invalidate_sync(tags=["animals"], paths=["/x"])
-
-        mock_sync_client.post.assert_called_once_with(
-            "https://www.rescuedogs.me/api/revalidate",
+        post.assert_called_once_with(
+            URL,
             headers={"x-revalidate-token": "secret"},
-            json={"tags": ["animals"], "paths": ["/x"]},
+            json={"tags": ["animals"], "paths": ["/dogs/buddy"]},
+            timeout=5.0,
         )
 
-    def test_swallows_network_error(self, monkeypatch, caplog):
-        monkeypatch.setenv("REVALIDATION_TOKEN", "secret")
-        from services.revalidation_client import invalidate_sync
+    def test_uses_custom_frontend_url(self, monkeypatch, post):
+        monkeypatch.setenv("FRONTEND_URL", "https://staging.example.com/")
+        invalidate_sync(tags=["foo"])
+        assert post.call_args.args[0] == "https://staging.example.com/api/revalidate"
 
-        mock_client_instance = MagicMock()
-        mock_client_instance.post = MagicMock(side_effect=httpx.ConnectError("connection refused"))
+    @pytest.mark.parametrize("failure", [httpx.ReadTimeout("slow"), _answer(500)])
+    def test_fails_once_then_works(self, post, caplog, stub_clock, failure):
+        post.side_effect = [failure, _answer(200)]
 
-        with patch("services.revalidation_client.httpx.Client") as mock_class:
-            mock_class.return_value.__enter__ = MagicMock(return_value=mock_client_instance)
-            mock_class.return_value.__exit__ = MagicMock(return_value=None)
-            with caplog.at_level(logging.WARNING):
-                invalidate_sync(tags=["foo"])
+        with caplog.at_level(logging.INFO):
+            invalidate_sync(tags=["animals"])
 
-        assert "cache invalidation network failure" in caplog.text
+        assert post.call_count == 2
+        assert _levels(caplog) == ["WARNING", "INFO"]
+        assert stub_clock.calls == [2.0]
+
+    @pytest.mark.parametrize("failure", [httpx.ConnectError("refused"), _answer(401)])
+    def test_always_fails_is_one_error_and_never_raises(self, post, caplog, failure):
+        post.side_effect = [failure] * 3
+
+        invalidate_sync(tags=["animals"])
+
+        assert post.call_count == 3
+        assert _levels(caplog) == ["WARNING", "WARNING", "ERROR"]
+        assert "secret" not in caplog.text
+
+    def test_an_unexpected_error_is_logged_with_its_traceback(self, post, caplog):
+        post.side_effect = TypeError("boom")
+
+        invalidate_sync(tags=["foo"])
+
+        assert _levels(caplog) == ["ERROR"]
+        assert "TypeError: boom" in caplog.text
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_the_async_version_does_the_same(post):
+    await invalidate(tags=["animals"], paths=["/x"])
+    assert post.call_args.kwargs["json"] == {"tags": ["animals"], "paths": ["/x"]}
