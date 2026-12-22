@@ -3,9 +3,7 @@
 This module provides pure functions to normalize and standardize data extracted
 from MisisRescue website "Things you should know" sections.
 
-MIGRATION NOTICE: This module uses shared extraction utilities for consolidation.
-Age, breed, sex, and weight extraction logic has been moved to:
-- utils.shared_extraction_patterns
+Age and weight extraction are shared: utils.shared_extraction_patterns.
 """
 
 import re
