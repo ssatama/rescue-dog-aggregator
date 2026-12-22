@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from api.services.animal_service import AnimalService
+from api.services.breed_service import BreedService
 from tests.conftest import override_get_db_cursor
 
 PROFILES = [
@@ -30,7 +30,7 @@ def test_breed_traits_are_counted_case_insensitively():
                 (9901 + i, f"Podenco {i}", f"podenco-{i}", f"http://example.com/{i}", json.dumps({"personality_traits": traits})),
             )
 
-        stats = AnimalService(cursor).get_breed_stats()
+        stats = BreedService(cursor).get_breed_stats()
 
         podenco = next(b for b in stats["qualifying_breeds"] if b["primary_breed"] == "Podenco")
         assert podenco["personality_traits"] == ["Affectionate", "Sensitive", "Gentle"]

@@ -1,4 +1,4 @@
-"""Unit tests for AnimalService breed-related methods."""
+"""Unit tests for BreedService."""
 
 from unittest.mock import MagicMock
 
@@ -6,11 +6,11 @@ import psycopg2
 import pytest
 from psycopg2.extras import RealDictCursor
 
-from api.services.animal_service import AnimalService
+from api.services.breed_service import BreedService
 
 
-class TestAnimalServiceBreeds:
-    """Test breed-specific methods in AnimalService."""
+class TestBreedService:
+    """Test BreedService."""
 
     @pytest.fixture
     def mock_cursor(self):
@@ -20,8 +20,8 @@ class TestAnimalServiceBreeds:
 
     @pytest.fixture
     def service(self, mock_cursor):
-        """Create AnimalService instance with mock cursor."""
-        return AnimalService(mock_cursor)
+        """Create BreedService instance with mock cursor."""
+        return BreedService(mock_cursor)
 
     def test_get_breed_stats_basic_aggregation(self, service, mock_cursor):
         """Test basic breed statistics aggregation."""

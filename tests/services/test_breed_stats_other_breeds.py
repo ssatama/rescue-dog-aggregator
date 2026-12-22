@@ -2,7 +2,7 @@
 
 import pytest
 
-from api.services.animal_service import AnimalService
+from api.services.breed_service import BreedService
 from tests.conftest import override_get_db_cursor
 
 DOGS = [
@@ -32,7 +32,7 @@ def test_breeds_below_the_page_threshold_are_listed_with_their_counts():
                 (9801 + i, f"Dog {i}", f"dog-{i}", f"http://example.com/{i}", breed, slug, breed_type, group),
             )
 
-        stats = AnimalService(cursor).get_breed_stats()
+        stats = BreedService(cursor).get_breed_stats()
 
         other = {b["primary_breed"]: b["count"] for b in stats["other_breeds"]}
         assert "Podenco" in {b["primary_breed"] for b in stats["qualifying_breeds"]}

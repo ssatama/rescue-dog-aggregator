@@ -11,7 +11,7 @@ import json
 
 import pytest
 
-from api.services.animal_service import AnimalService
+from api.services.breed_service import BreedService
 from tests.conftest import override_get_db_cursor
 
 PROFILES = [
@@ -43,7 +43,7 @@ def podenco():
                 """,
                 (9911 + i, f"Podenco {i}", f"podenco-{i}", f"http://example.com/{i}", json.dumps(profile)),
             )
-        stats = AnimalService(cursor).get_breed_stats()
+        stats = BreedService(cursor).get_breed_stats()
         yield next(b for b in stats["qualifying_breeds"] if b["primary_breed"] == "Podenco")
     finally:
         cursor.connection.rollback()

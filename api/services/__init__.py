@@ -8,7 +8,9 @@ for the API, abstracting away database details from the routes.
 """
 
 from .animal_service import AnimalService
+from .breed_service import BreedService
 
 __all__ = [
     "AnimalService",
+    "BreedService",
 ]
