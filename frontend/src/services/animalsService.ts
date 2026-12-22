@@ -6,8 +6,10 @@ import { logger, reportError } from "../utils/logger";
 import {
   ApiDogSchema,
   BreedStatsSchema,
+  SitemapDogSchema,
   StatisticsSchema,
 } from "../schemas/animals";
+import type { SitemapDog } from "../schemas/animals";
 import { FilterCountsResponseSchema } from "../schemas/common";
 import {
   transformApiDogToDog,
@@ -199,51 +201,12 @@ export async function getStatistics(): Promise<z.infer<typeof StatisticsSchema>>
   });
 }
 
-export async function getAllAnimals(
-  params: AnimalParams = {},
-): Promise<Dog[]> {
-  logger.log("Fetching all animals");
-  return getAnimals({
-    ...params,
-    limit: 10000,
-  });
-}
-
-export async function getAllAnimalsForSitemap(
-  params: AnimalParams = {},
-): Promise<Dog[]> {
-  logger.log("Fetching all animals for sitemap with pagination");
-
-  const allAnimals: Dog[] = [];
-  const limit = 1000;
-  let offset = 0;
-  let hasMore = true;
-
-  while (hasMore) {
-    try {
-      const batch = await getAnimals({
-        ...params,
-        limit,
-        offset,
-      });
-
-      allAnimals.push(...batch);
-
-      hasMore = batch.length === limit;
-      offset += limit;
-
-      logger.log(
-        `Fetched ${batch.length} animals at offset ${offset - limit}, total so far: ${allAnimals.length}`,
-      );
-    } catch (error) {
-      logger.error(`Error fetching animals at offset ${offset}:`, error);
-      reportError(error, { context: "getAllAnimalsForSitemap", offset });
-      hasMore = false;
-    }
-  }
-
-  logger.log(`Sitemap fetch complete: ${allAnimals.length} total animals`);
-  return allAnimals;
+/**
+ * Every listed dog, with only what the sitemaps and generateStaticParams use.
+ * A failure throws: a sitemap that is missing dogs must never be cached (#852).
+ */
+export async function getAllAnimalsForSitemap(): Promise<SitemapDog[]> {
+  return get("/api/animals/sitemap", {}, { schema: z.array(SitemapDogSchema) });
 }
 
 export async function getFilterCounts(
