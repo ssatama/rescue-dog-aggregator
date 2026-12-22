@@ -1,139 +1,40 @@
-# Deployment Guide - Rescue Dog Aggregator
+# Deployment
 
-Complete guide for deploying the Rescue Dog Aggregator platform with Railway database integration, LLM configuration, and automated scraping operations.
+A merge to `main` deploys what it changed: Vercel the frontend, Railway the
+API and the scraper cron. Nothing else is needed for an ordinary change. How
+production is set up, what breaks and how to fix it is in
+`docs/technical/operational-knowledge.md` (services, secrets, the database
+tunnel, backups, hung cron runs, caching).
 
-## Prerequisites
+| Part | Where | Runs |
+| --- | --- | --- |
+| Frontend | Vercel | `frontend/` |
+| API | Railway | `start.sh` |
+| Scrapers | Railway cron, Mon/Thu/Sat 15:00 UTC | `start.sh` with `SERVICE_TYPE=cron` |
+| Database | Railway, PostgreSQL 16 | |
+| Browser | Railway, Browserless | |
 
-### Required Environment Variables
+Don't merge scraper or service changes from two hours before a cron run until
+it has finished.
 
-**Backend Core:**
-```bash
-# Database
-DB_HOST=your-postgres-host
-DB_NAME=rescue_dogs_production
-DB_USER=your-db-user
-DB_PASSWORD=your-db-password
+`.env.example` lists the backend's main variables. Production gets the database as
+`DATABASE_URL`, and needs `ENVIRONMENT=production` and `ALLOWED_ORIGINS`: the
+API doesn't start without the origins. The frontend's are in
+`frontend/.env.example`.
 
-# Security
-TESTING=false  # Critical: Must be false in production
-
-# R2 and Cloudflare Images (Required)
-R2_ACCOUNT_ID=your-r2-account-id
-R2_ACCESS_KEY_ID=your-access-key-id
-R2_SECRET_ACCESS_KEY=your-secret-access-key
-R2_BUCKET_NAME=your-bucket-name
-R2_CUSTOM_DOMAIN=your-custom-domain.com
-CLOUDFLARE_IMAGES_DELIVERY_URL=https://imagedelivery.net/your-account-hash
-```
-
-**LLM Configuration:**
-```bash
-# Core LLM API
-OPENROUTER_API_KEY=sk-or-v1-xxx...  # Required
-LLM_DEFAULT_MODEL=google/gemini-3.8-flash  # Pinned; also the code default
-```
-
-**Railway Database:**
-```bash
-RAILWAY_DATABASE_URL=postgresql://user:pass@host:5432/db
-```
-
-**Frontend:**
-```bash
-NEXT_PUBLIC_API_URL=https://your-api-domain.com
-NEXT_PUBLIC_R2_CUSTOM_DOMAIN=your-custom-domain.com
-NEXT_PUBLIC_CLOUDFLARE_IMAGES_DELIVERY_URL=https://imagedelivery.net/your-account-hash
-```
-
-## Local Development Setup
-
-### 1. Database Setup
-```bash
-# Create local database
-createdb rescue_dogs_local
-
-# Apply schema
-psql rescue_dogs_local < database/schema.sql
-
-# Local databases are built from schema.sql above; Alembic targets production
-# only, via RAILWAY_DATABASE_URL. See "Applying migrations" below.
-```
-
-### 2. Environment Configuration
-```bash
-# Create .env file
-ENVIRONMENT=development
-OPENROUTER_API_KEY=sk-or-v1-dev-key
-LLM_DEFAULT_MODEL=anthropic/claude-3-haiku
-```
-
-### 3. Dependencies
-```bash
-# Backend
-uv sync
-
-# Frontend
-cd frontend
-pnpm install
-```
-
-### 4. Test Setup
-```bash
-# Backend tests (125 test files)
-uv run pytest tests/ -m "unit or fast" -v
-
-# Frontend tests (267 test files)
-cd frontend && pnpm test
-```
-
-## Railway Database Deployment
-
-### 1. Railway Setup
-```bash
-# Create Railway account and PostgreSQL service
-# Get DATABASE_URL from Railway dashboard
-export RAILWAY_DATABASE_URL="postgresql://username:password@host:port/database"
-```
-
-### 2. Schema
-Production's schema changes only through Alembic, run by hand. See "Applying
-migrations" below. Scrapers write to production directly, so there is no data
-sync from a laptop.
-
-## Production Deployment
-
-### 1. Pre-Deployment Tests
-```bash
-# Critical test suite
-uv run pytest tests/integration/ tests/security/ tests/resilience/ -v
-
-# Frontend build test
-cd frontend && pnpm build
-
-# Code quality check
-uv run ruff check .
-```
-
-### 2. Database Setup
-```bash
-# An empty production database: the migrations alone build it, without schema.sql
-createdb rescue_dogs_production
-export RAILWAY_DATABASE_URL="postgresql://<user>:<password>@<host>/rescue_dogs_production"
-uv run alembic -c migrations/railway/alembic.ini upgrade head
-```
-
-### Applying migrations
+## Applying migrations
 
 Migrations are **not** run on deploy. `start.sh` launches either uvicorn or the
 scraper cron and never invokes Alembic, so a schema change reaches production
 only when someone runs it by hand.
 
 Apply the migration **before** merging code that depends on the new column, or
-the next scraper run (Mon/Thu/Sat 15:00 UTC) fails on every animal. Additive
-nullable columns are safe to apply ahead of the code.
+the next scraper run fails on every animal. Additive nullable columns are safe
+to apply ahead of the code.
 
 ```bash
-export RAILWAY_DATABASE_URL="<the Railway Postgres connection string>"
+# Through the tunnel: "Railway" in docs/technical/operational-knowledge.md
+export RAILWAY_DATABASE_URL="<the Railway Postgres connection string, with the tunnel's host and port>"
 uv run alembic -c migrations/railway/alembic.ini current   # confirm the target
 uv run alembic -c migrations/railway/alembic.ini upgrade head
 ```
@@ -142,229 +43,15 @@ uv run alembic -c migrations/railway/alembic.ini upgrade head
 only a placeholder, so a missing variable fails loudly rather than silently
 migrating a local database.
 
-### 3. Service Verification
+The same two commands build an empty production database, without
+`schema.sql`.
+
+## Checking a deploy
+
 ```bash
-# Test integrations
-uv run python -c "
-import os
-from utils.r2_service import R2Service
-print('R2 configured:', R2Service()._s3_client is not None)
-print('LLM configured:', bool(os.getenv('OPENROUTER_API_KEY')))
-"
+curl https://api.rescuedogs.me/health
+curl "https://api.rescuedogs.me/api/animals/?limit=1"
 ```
 
-### 4. Deploy Applications
-
-**Backend (FastAPI):**
-1. Deploy to your platform (Railway, Heroku, AWS, etc.)
-2. Set all environment variables
-3. Verify health: `GET /health`
-4. Test API: `GET /api/animals?limit=5`
-
-**Frontend (Next.js):**
-1. Deploy to Vercel (recommended)
-2. Set frontend environment variables
-3. Verify build and image loading
-
-## Weekly Scraping Automation
-
-### 1. Cron Job Setup
-```bash
-# Edit crontab
-crontab -e
-
-# Scrapers run on Railway cron (Mon/Thu/Sat at 3pm UTC)
-# For local/manual runs:
-uv run python management/railway_scraper_cron.py           # Run all enabled
-uv run python management/railway_scraper_cron.py --org=dogstrust  # Single org
-uv run python management/railway_scraper_cron.py --dry-run # Preview
-```
-
-### 2. Log Rotation
-```bash
-# Create /etc/logrotate.d/rescue-scraper
-/var/log/scraper.log {
-    weekly
-    rotate 8
-    compress
-    delaycompress
-    missingok
-    notifempty
-    create 644 rescue rescue
-}
-```
-
-### 3. Health Monitoring
-```bash
-#!/bin/bash
-# Daily health check script
-DB_NAME="rescue_dogs_production"
-
-# Check recent failures
-FAILURES=$(psql -t $DB_NAME -c "
-SELECT COUNT(*) FROM scrape_logs 
-WHERE status = 'error' AND started_at > NOW() - INTERVAL '24 hours';
-")
-
-if [ "$FAILURES" -gt "0" ]; then
-    echo "WARNING: $FAILURES failed scrapes" | mail -s "Scraper Alert" admin@site.com
-fi
-
-# Schedule: 0 8 * * * /opt/monitoring/health_check.sh
-```
-
-## Monitoring and Maintenance
-
-### 1. Health Checks
-```bash
-# API health
-curl https://your-api-domain.com/health
-
-# Test availability system
-curl "https://your-api-domain.com/api/animals?limit=5"
-
-# Verify 12 organizations
-curl "https://your-api-domain.com/api/organizations" | jq 'length'
-```
-
-### 2. Data Quality Monitoring
-```sql
--- Check availability distribution
-SELECT status, availability_confidence, COUNT(*) as count
-FROM animals 
-GROUP BY status, availability_confidence 
-ORDER BY status, availability_confidence;
-
--- Recent scrape performance
-SELECT o.name, sl.status, sl.dogs_found, sl.data_quality_score
-FROM scrape_logs sl 
-JOIN organizations o ON sl.organization_id = o.id 
-WHERE sl.started_at > NOW() - INTERVAL '7 days'
-ORDER BY sl.started_at DESC;
-```
-
-### 3. LLM Service Monitoring
-```bash
-# Check LLM configuration
-uv run python -c "
-from services.llm.config import get_llm_config
-print(get_llm_config())
-"
-
-# Coverage per rescue
-uv run python management/llm_commands.py stats
-```
-
-## Troubleshooting
-
-### Common Issues
-
-**Images not loading:**
-```bash
-# Check R2 integration
-uv run python -c "
-from utils.r2_service import R2Service
-service = R2Service()
-print('R2 configured:', service._s3_client is not None)
-"
-```
-
-**API errors:**
-```bash
-# Check database connection
-psql rescue_dogs_production -c "SELECT COUNT(*) FROM animals;"
-
-# Verify environment variables
-echo $TESTING  # Should be 'false' in production
-```
-
-**LLM service issues:**
-```bash
-# Is the key set, and which model is used?
-uv run python -c "
-import os
-from services.llm.config import get_llm_config
-print('key set:', bool(os.getenv('OPENROUTER_API_KEY')), get_llm_config())
-"
-```
-
-**Scraper failures:**
-```bash
-# Manual recovery
-uv run python management/config_commands.py run pets-in-turkey
-
-# Debug specific scraper
-uv run python -c "
-from scrapers.pets_in_turkey.dogs_scraper import PetsInTurkeyScraper
-with PetsInTurkeyScraper(config_id='pets-in-turkey') as scraper:
-    animals = scraper.collect_data()
-    print(f'Found {len(animals)} animals')
-"
-```
-
-### Performance Issues
-
-**Database optimization:**
-```sql
--- Analyze tables
-ANALYZE animals;
-ANALYZE scrape_logs;
-ANALYZE organizations;
-
--- Update statistics
-VACUUM ANALYZE;
-```
-
-## Security Checklist
-
-- [ ] `TESTING=false` in production
-- [ ] Database credentials secured
-- [ ] API keys in environment variables only
-- [ ] CORS properly configured
-- [ ] SSL/TLS enabled
-- [ ] Regular security updates
-- [ ] LLM API key secured and rotated
-
-## Regular Maintenance Tasks
-
-**Daily:**
-- Monitor scraper logs
-- Check API health
-- Verify data quality scores
-
-**Weekly:**
-- Run database maintenance
-- Review availability confidence distribution
-- Update dependencies if needed
-
-**Monthly:**
-- Security audit
-- Performance optimization review
-- LLM usage and cost analysis
-- Backup verification
-
-## Emergency Procedures
-
-**Database failure:**
-- API returns cached responses
-- Frontend displays error messages
-- Restore a `pg_dump` file: "Backups" in `docs/technical/operational-knowledge.md`
-
-**Image CDN failure:**
-- Images fall back to original URLs
-- System continues functioning
-
-**LLM service failure:**
-- Disable LLM features via feature flags
-- Continue core functionality
-- Monitor service restoration
-
-**Critical security issue:**
-```bash
-# Run security tests
-uv run pytest tests/security/ -v
-# Review recent deployments
-# Update dependencies if needed
-```
-
-This deployment guide provides comprehensive coverage for all aspects of the platform deployment, from initial setup through ongoing maintenance and monitoring.
+Sentry shows new errors. To undo a deploy, revert the pull request; both hosts
+can also go back to an earlier build from their dashboards.

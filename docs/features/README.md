@@ -13,8 +13,7 @@ Documentation for the platform's user-facing capabilities. See
 
 ## Platform summary
 
-- 1,500+ active dogs aggregated from 13 configured organizations, 12 of them
-  LLM-enriched
+- 1,500+ active dogs from 12 rescues, all with AI profiles
 - Scrapers run on Railway cron, Mon/Thu/Sat at 15:00 UTC
 - Frontend on Vercel, backend and PostgreSQL on Railway
 - Accessibility target: WCAG 2.1 AA

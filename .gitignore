@@ -31,7 +31,6 @@ frontend/build/
 .env
 .env.*
 .env*.local
-!.env.sample
 !.env.example
 !frontend/.env.example
 

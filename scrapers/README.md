@@ -1,139 +1,18 @@
 # Scrapers
 
-Configuration-driven web scrapers for rescue dog organizations.
+One folder per rescue, on top of `base_scraper.py`. A scraper reads the site and
+returns dogs; the base class standardizes, saves, uploads photos, retires dogs
+that are gone and has new ones profiled.
 
-## Architecture
-
-### Modern Design Patterns
-
-```python
-# Context Manager Pattern - automatic resource cleanup
-with MyScraper(config_id="org-name") as scraper:
-    result = scraper.run()
-
-# Dependency Injection - for testing and customization
-scraper = MyScraper(
-    config_id="org-name",
-    metrics_collector=CustomMetricsCollector(),
-    session_manager=CustomSessionManager()
-)
-```
-
-### Base Scraper Features
-
-- **Template Method Pattern**: Consistent scraping phases
-- **Null Object Pattern**: No conditional service checks
-- **Context Manager**: Automatic connection handling
-- **Service Injection**: Clean dependency management
-- **Error Recovery**: Automatic retries with backoff
-- **Session Management**: Per-organization tracking
-
-## Adding a New Scraper
-
-The end-to-end path for a new rescue (checks, disabled config, the cron's
-module whitelist, rollout) is `docs/technical/scraper-architecture.md`,
-"Adding a New Rescue". The notes below cover only the code.
-
-### 1. Create Configuration
-
-```yaml
-# configs/organizations/new-org.yaml
-organization:
-  name: "New Organization"
-  website: "https://example.org"
-  
-scraper:
-  config:
-    base_url: "https://example.org/dogs"
-    detail_url_pattern: "https://example.org/dogs/{id}"
-    
-  selectors:
-    list: ".dog-card"
-    name: ".dog-name"
-    age: ".dog-age"
-    description: ".dog-description"
-```
-
-### 2. Implement Scraper
-
-```python
-# scrapers/new_org/new_org_scraper.py
-from scrapers.base_scraper import BaseScraper
-
-class NewOrgScraper(BaseScraper):
-    def extract_dog_data(self, element):
-        """Extract data from listing element."""
-        return {
-            'name': self.safe_extract(element, self.config['selectors']['name']),
-            'age': self.safe_extract(element, self.config['selectors']['age']),
-            # ... more fields
-        }
-```
-
-### 3. Test First (TDD)
-
-```python
-# tests/scrapers/test_new_org_scraper.py
-def test_extract_dog_data():
-    scraper = NewOrgScraper(config_id="new-org")
-    html = '<div class="dog-card">...</div>'
-    
-    result = scraper.extract_dog_data(html)
-    
-    assert result['name'] == "Expected Name"
-    assert result['age'] == "2 years"
-```
-
-## Running Scrapers
+- How it all works: `docs/technical/scraper-architecture.md`
+- A new rescue, from the first look at its site to going live: "Adding a New
+  Rescue" in the same file
+- The YAML each scraper reads: `configs/README.md`
+- Which rescues are active, and how each is read: the table in `README.md`
 
 ```bash
-# List all organizations
-uv run python management/config_commands.py list
-
-# Run single scraper
-uv run python management/config_commands.py run new-org
-
-# Run all scrapers
-uv run python management/config_commands.py run --all
-
-# Test mode (no database writes)
-uv run python management/config_commands.py run new-org --test
+uv run python management/config_commands.py list                    # every rescue
+uv run python management/config_commands.py show rean               # one rescue
+uv run python management/config_commands.py run rean                # scrape into the database in .env
+uv run python management/backfill_commands.py plan --org rean       # maintainers: what a scrape would change on production, read-only
 ```
-
-## Data Standardization
-
-The base scraper automatically standardizes:
-- **Ages**: Converts to months (e.g., "2 years" → 24)
-- **Sizes**: Maps to standard sizes (small/medium/large/giant)
-- **Breeds**: Normalizes breed names
-- **Locations**: Extracts country/region
-- **Availability**: Tracks with confidence levels
-
-## Quality Monitoring
-
-```bash
-# Monitor scraper health
-tail -f logs/scraper.log
-```
-
-## Current Organizations (12 active)
-
-**HTTP-based scrapers:**
-1. Tierschutzverein Europa (Germany)
-2. Pets in Turkey (Turkey)
-3. Animal Rescue Bosnia (Bosnia)
-4. Santer Paws Bulgarian Rescue (Bulgaria)
-5. The Underdog (Malta)
-6. Furry Rescue Italy (Italy)
-7. REAN (Romania/UK)
-8. Daisy Family Rescue (Germany)
-
-**Playwright-based scrapers:**
-9. Dogs Trust (UK/Ireland)
-10. Many Tears Rescue (UK)
-11. Woof Project (UK)
-12. MISIS Rescue (Montenegro)
-
----
-
-*For complete documentation, see [docs/](../docs/)*

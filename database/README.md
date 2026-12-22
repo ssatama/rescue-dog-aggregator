@@ -10,7 +10,7 @@ runs a plain local instance.
 | `schema.sql` | Single source of truth for the dev/CI schema |
 | `db_setup.py` | Creates and initialises a local database from `schema.sql` |
 | `migration_history.md` | Log of applied schema changes - update it when you add one |
-| `../migrations/railway/` | Alembic environment for the production database (7 revisions) |
+| `../migrations/railway/` | Alembic environment for the production database (one file per revision) |
 
 ## Local setup
 
@@ -65,5 +65,3 @@ restore a dump into a local database.
 ## Schema reference
 
 Column-level documentation lives in `docs/reference/database-schema.md`.
-`animals` has 39 columns and `organizations` 21, with GIN indexes on the JSONB
-columns (`properties`, `dog_profiler_data`, `ships_to`).

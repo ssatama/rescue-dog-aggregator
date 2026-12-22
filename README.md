@@ -9,7 +9,6 @@ An open-source platform that aggregates rescue dog listings from multiple Europe
 | Active Dogs   | 1,500+                                |
 | Organizations | 12 active                             |
 | AI Profiling  | 97%+ success rate                     |
-| Test Coverage | 133 backend + 270 frontend test files |
 
 ---
 
@@ -90,18 +89,17 @@ YAML configs + LLM prompts
 
 ```
 api/                    # FastAPI backend
-├── routes/             # 8 route modules (animals, swipe, llm, etc.)
-services/               # 16 core services
-├── llm/                # LLM profiling pipeline (20 files)
+├── routes/             # Endpoints (animals, organizations, search, swipe, etc.)
+services/               # What a scrape uses (database, photos, sessions)
+├── llm/                # LLM profiling pipeline
 scrapers/               # 14 organization scrapers
 frontend/src/
 ├── app/                # Next.js App Router pages
-├── components/         # Feature-organized UI (22 dirs)
+├── components/         # Feature-organized UI
 configs/organizations/  # YAML configs (14 orgs)
-tests/                  # 133 backend test files
-frontend/src/           # 270 frontend test files (colocated)
+tests/                  # Backend tests (frontend tests sit in frontend/src)
 migrations/             # Alembic database migrations
-management/             # CLI tools (19 scripts)
+management/             # CLI tools
 ```
 
 ### Active Organizations
@@ -127,10 +125,10 @@ Galgos del Sol (Spain) and Furry Rescue Italy have scrapers but are disabled.
 
 ```
 /api/animals           # Browse and filter dogs
-/api/swipe            # Tinder-like discovery interface
-/api/organizations    # Organization management
-/api/llm              # Enrichment, translation, batch processing
-/api/monitoring       # Health checks, scraper status
+/api/dogs/swipe       # Tinder-like discovery interface
+/api/organizations    # Rescues and their dogs
+/api/search           # Search suggestions
+/health               # Health check
 /docs                 # Interactive API documentation
 ```
 
@@ -140,40 +138,43 @@ Galgos del Sol (Spain) and Furry Rescue Italy have scrapers but are disabled.
 
 ### Prerequisites
 
-- Python 3.12+
-- PostgreSQL 15+
-- Node.js 18+
+- Python 3.12 or 3.13
+- PostgreSQL 16+
+- Node.js 20+
 - [uv](https://docs.astral.sh/uv/) (Python package manager)
 - [pnpm](https://pnpm.io/) (Node.js package manager)
 
 ### Installation
 
 ```bash
-# Clone repository
 git clone https://github.com/ssatama/rescue-dog-aggregator.git
 cd rescue-dog-aggregator
+uv sync --python 3.12
+cp .env.example .env
+```
 
-# Setup backend
-uv sync
+Set `DB_USER` and `DB_PASSWORD` in `.env` to your Postgres role, then create the
+database with the rescues and made-up dogs, and start the API at
+http://localhost:8000:
 
-# Setup database (local schema comes from schema.sql, not Alembic)
+```bash
 createdb rescue_dogs
 uv run python database/db_setup.py
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your database credentials
-
-# Start backend
+uv run python management/config_commands.py sync
+uv run python management/seed_dev_data.py
 uv run uvicorn api.main:app --reload
-# API at http://localhost:8000
+```
 
-# Setup frontend (new terminal)
+In a second terminal, start the site at http://localhost:3000:
+
+```bash
 cd frontend
 pnpm install
+echo "NEXT_PUBLIC_API_URL=http://localhost:8000" > .env.local
 pnpm dev
-# Frontend at http://localhost:3000
 ```
+
+A missing Postgres role, the test database and more: [Installation](docs/guides/installation.md).
 
 ---
 
@@ -181,44 +182,17 @@ pnpm dev
 
 The project follows strict test-driven development.
 
-### Backend Tests
-
 ```bash
-# Tier 1: Quick feedback (2-3 min)
-uv run pytest -m "unit or fast" --maxfail=5
+uv run pytest -m "unit"             # Quick feedback, no database needed
+uv run pytest -m "not browser"      # What CI runs
 
-# Tier 2: CI tests (5-8 min)
-uv run pytest -m "not slow and not browser" --maxfail=3
-
-# Tier 3: Full suite (10-15 min)
-uv run pytest
-
-# Single test
-uv run pytest tests/api/test_swipe_endpoint.py::test_name -v
-```
-
-### Frontend Tests
-
-```bash
 cd frontend
-
-pnpm test              # Unit tests
-pnpm test -- --watch   # Watch mode
-pnpm build             # Build verification
+pnpm jest --watchAll=false          # Unit tests
+pnpm build                          # Build verification
 ```
 
-### Test Markers
-
-Markers say what a test **needs**, not how fast it is. `--strict-markers` is
-on, so an unregistered marker is an error rather than a silent no-op.
-
-- `@pytest.mark.database` - Requires a PostgreSQL database
-- `@pytest.mark.browser` - Requires a real browser (Playwright)
-- `@pytest.mark.external` - Requires external APIs or credentials
-- `@pytest.mark.real_clock` - Must observe real elapsed time
-- `@pytest.mark.unit` - Pure logic, no I/O
-- `@pytest.mark.integration` - Exercises more than one internal component
-- `@pytest.mark.benchmark` - Measures performance rather than asserting behaviour
+Markers say what a test needs, not how fast it is. The test database, the
+markers and how to write tests: [Testing](docs/guides/testing.md).
 
 ---
 
@@ -237,17 +211,11 @@ uv run python management/config_commands.py sync
 uv run python management/config_commands.py profile --org-id 11
 uv run python management/llm_commands.py generate-profiles
 
-# Cost report
-uv run python management/llm_commands.py cost-report
+# Profile coverage per rescue
+uv run python management/llm_commands.py stats
 ```
 
-### Adding a New Organization
-
-1. Create YAML config: `configs/organizations/[slug].yaml`
-2. Create scraper: `scrapers/[slug]/scraper.py` (extend `BaseScraper`)
-3. Add LLM prompt: `prompts/organizations/[slug].yaml`
-4. Sync: `uv run python management/config_commands.py sync`
-5. Test: `uv run pytest tests/scrapers/test_[slug].py -v`
+A new rescue: [Adding a New Rescue](docs/technical/scraper-architecture.md#adding-a-new-rescue).
 
 ---
 
@@ -263,25 +231,10 @@ uv run python management/llm_commands.py cost-report
 ### Monitoring
 
 - **Sentry**: Error tracking for both frontend and backend
-- **Health checks**: `/api/monitoring/health` endpoint
+- **Health check**: `/health`
 - **Metrics**: Performance and business metrics collection
 
-### Environment Variables
-
-```bash
-# Backend
-DATABASE_URL=postgresql://user:pass@localhost/rescue_dogs
-OPENROUTER_API_KEY=xxx
-SENTRY_DSN_BACKEND=xxx
-
-# Browser automation (production)
-BROWSERLESS_WS_ENDPOINT=wss://chrome.browserless.io
-BROWSERLESS_TOKEN=xxx
-
-# Frontend
-NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_SENTRY_DSN=xxx
-```
+`.env.example` lists the main environment variables the backend reads.
 
 ---
 
@@ -307,8 +260,8 @@ We welcome contributions to help rescue dogs find homes.
 5. Run pre-commit validation:
    ```bash
    uv run ruff check . --fix && uv run ruff format . && \
-   uv run pytest -m 'not slow and not browser' --maxfail=3 && \
-   cd frontend && pnpm lint && pnpm test -- --passWithNoTests --watchAll=false
+   uv run pytest -m 'not browser' --maxfail=3 && \
+   cd frontend && pnpm tsc --noEmit && pnpm lint && pnpm jest --watchAll=false
    ```
 6. Submit a pull request
 

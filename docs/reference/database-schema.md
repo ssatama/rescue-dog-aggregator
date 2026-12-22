@@ -9,7 +9,7 @@ The database is designed around a central challenge: **normalizing heterogeneous
 - **Dual Data Storage**: Preserving original scraped values alongside normalized, standardized fields
 - **Data Quality Tracking**: Monitoring availability confidence and scrape operation metrics
 - **Flexible Metadata**: Using JSONB fields for semi-structured data that varies by source
-- **Performance Optimization**: Strategic indexing including full-text search capabilities
+- **Performance Optimization**: Indexes for the listing, slug and rescue lookups
 - **LLM Enhancement**: AI-powered enrichment fields for improved descriptions and profiling
 - **Global Test Isolation**: Comprehensive fixtures prevent test data contamination
 
@@ -221,59 +221,13 @@ organizations (1) ──── (many) scrape_logs
 - `service_regions.organization_id + country` must be unique
 - All foreign key relationships are enforced with referential integrity
 
-## Indexing Strategy
+## Indexes
 
-The database employs a comprehensive indexing strategy with 50+ indexes optimized for common query patterns:
-
-### Performance-Critical Composite Indexes
-
-#### Homepage Optimization
-- `idx_animals_homepage_optimized`: (status, availability_confidence, created_at DESC) WHERE status = 'available'
-  - Optimizes homepage queries with 60-80% performance improvement
-- `idx_organizations_active_country`: (active, country, id) WHERE active = true
-  - Speeds up organization JOINs by 40-50%
-
-#### Search and Filtering
-- `idx_animals_size_breed_status`: (status, standardized_size, breed_group, created_at DESC)
-  - Supports multi-filter search queries
-- `idx_animals_location_composite`: (status, location_country, location_region)
-  - Optimizes location-based filtering
-
-#### Analytics Coverage
-- `idx_animals_analytics_covering`: (status, organization_id, standardized_size, breed_group, sex, availability_confidence, created_at)
-  - Covering index for dashboard analytics with 70-90% improvement
-
-### B-Tree Indexes (Standard Queries)
-- All foreign key columns for fast JOINs
-- Single column indexes: `status`, `breed`, `size`, `sex`, `availability_confidence`
-- Temporal columns: `last_seen_at`, `created_at`, `updated_at`
-- Breed-related: `breed_type`, `breed_confidence`, `primary_breed`, `secondary_breed`
-- Unique indexes: `animals.slug`, `organizations.slug`, `organizations.config_id`
-
-### GIN Indexes (Advanced Search)
-- **Full-Text Search**: 
-  - `idx_animals_name_gin`: to_tsvector on name field
-  - `idx_animals_breed_gin`: to_tsvector on breed field
-  - `idx_animals_search_enhanced`: Combined tsvector on (name + breed + description)
-  - `idx_animals_name_trgm`: Trigram index for fuzzy name matching
-- **JSONB Queries**: 
-  - `animals.properties`: General properties access
-  - `animals.dog_profiler_data`: AI profiling data
-  - `animals.translations`: Multi-language support
-  - `organizations.social_media`, `organizations.ships_to`, `organizations.service_regions`
-  - `scrape_logs.detailed_metrics`
-
-### Specialized Indexes
-- **Quality Filtering**: `idx_animals_quality_score` for high-quality profiles
-- **Swipe Feature**: `idx_animals_swipe_composite` for mobile swipe functionality
-- **SEO/Sitemap**: `idx_animals_sitemap_quality` for content quality ranking
-
-### Performance Considerations
-- Partial indexes with WHERE clauses reduce index size and improve query speed
-- Covering indexes eliminate table lookups for analytics queries
-- Strategic use of DESC ordering in indexes matches common sort patterns
-- JSONB GIN indexes enable efficient key-value queries within JSON documents
-- Trigram indexes support fuzzy text matching for improved search UX
+`database/schema.sql` lists every index, and CI checks that production's
+migrations build the same ones. GIN indexes exist only on
+`organizations.ships_to`, `organizations.service_regions` and
+`scrape_logs.detailed_metrics`: a filter on a JSONB column of `animals` scans
+the table, which is fine at this size.
 
 ## Data Quality & Standardization
 
@@ -325,17 +279,10 @@ WHERE detailed_metrics->>'parsing_errors'::int > 5;
 - **Breed Standardization**: `breed_confidence`, `breed_type`, `primary_breed`, `secondary_breed`, `breed_slug`
 - **Adoption Tracking**: `adoption_check_data`, `adoption_checked_at`, status constraint
 - **Image Optimization**: `blur_data_url` for placeholder loading, `original_image_url` for fallback
-- **Performance**: 50+ strategic indexes for query optimization (composite, partial, GIN)
 
 ### Migration Strategy
 - **Dev/CI**: `database/schema.sql` is the single source of truth (see `database/migration_history.md`)
 - **Production**: Alembic in `migrations/railway/`
-
-### Performance Metrics
-- **Homepage Load**: 200ms → 40ms (80% improvement)
-- **Search Queries**: 50-70% faster with composite indexes
-- **Analytics Queries**: 70-90% faster with covering indexes
-- **Full-Text Search**: Enhanced with trigram matching for fuzzy search
 
 ### Environment Configuration
 - **Development**: Local PostgreSQL with test isolation

@@ -73,9 +73,14 @@ function main() {
   duplicates.forEach(dup => console.log(`  - ${dup}`));
   console.log('');
   
-  if (interactive) {
-    console.log('Removing .jsx files (keeping .tsx versions)...\n');
+  // check:duplicates only reports; fix:duplicates deletes
+  if (!interactive) {
+    console.log('❌ Keep one of each. `pnpm fix:duplicates` deletes the .jsx files.');
+    process.exitCode = 1;
+    return;
   }
+
+  console.log('Removing .jsx files (keeping .tsx versions)...\n');
   
   const { removed, errors } = removeDuplicateJsxFiles(duplicates, interactive);
   
