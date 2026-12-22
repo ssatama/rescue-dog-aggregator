@@ -12,7 +12,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 from scrapers.animalrescuebosnia.animalrescuebosnia_scraper import AnimalRescueBosniaScraper
-from scrapers.daisy_family_rescue.dog_detail_scraper import DaisyFamilyRescueDogDetailScraper
+from scrapers.daisy_family_rescue.dogs_scraper import photo_urls as daisy_photo_urls
 from scrapers.dogstrust.dogstrust_scraper import DogsTrustScraper
 from scrapers.misis_rescue.scraper import MisisRescueScraper
 from scrapers.santerpawsbulgarianrescue.santerpawsbulgarianrescue_scraper import SanterPawsBulgarianRescueScraper
@@ -163,13 +163,9 @@ class TestSanterPawsGallery:
 @pytest.mark.unit
 class TestDaisyFamilyGallery:
     def test_hero_then_gallery_and_slider_without_the_logo(self):
-        scraper = DaisyFamilyRescueDogDetailScraper.__new__(DaisyFamilyRescueDogDetailScraper)
-        page = soup("daisy_massimo")
-        hero = scraper._extract_main_image_soup(page)
+        urls = daisy_photo_urls(soup("daisy_massimo"))
 
-        urls = scraper._extract_image_urls_soup(page, hero)
-
-        assert urls[0] == hero
+        assert urls[0].endswith("-768x1024.jpg")
         assert len(urls) == 8
         assert not any("Logo" in url for url in urls)
 

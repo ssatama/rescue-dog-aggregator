@@ -125,14 +125,14 @@ tail -f logs/scraper.log
 4. Santer Paws Bulgarian Rescue (Bulgaria)
 5. The Underdog (Malta)
 6. Furry Rescue Italy (Italy)
+7. REAN (Romania/UK)
+8. Daisy Family Rescue (Germany)
 
 **Playwright-based scrapers:**
-7. Dogs Trust (UK/Ireland)
-8. Many Tears Rescue (UK)
-9. REAN (Romania/UK)
-10. Woof Project (UK)
-11. MISIS Rescue (Montenegro)
-12. Daisy Family Rescue (Greece)
+9. Dogs Trust (UK/Ireland)
+10. Many Tears Rescue (UK)
+11. Woof Project (UK)
+12. MISIS Rescue (Montenegro)
 
 ---
 

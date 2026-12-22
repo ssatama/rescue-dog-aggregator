@@ -113,7 +113,7 @@ management/             # CLI tools (19 scripts)
 | REAN                         | UK       | HTTP                 |
 | Woof Project                 | Cyprus   | HTTP                 |
 | MISIs Animal Rescue          | Serbia   | Playwright           |
-| Daisy Family Rescue          | Germany  | Playwright           |
+| Daisy Family Rescue          | Germany  | HTTP                 |
 | Tierschutzverein Europa      | Germany  | HTTP                 |
 | Hunderettung Europa          | Germany  | HTTP (WordPress API) |
 | The Underdog                 | UK       | HTTP                 |

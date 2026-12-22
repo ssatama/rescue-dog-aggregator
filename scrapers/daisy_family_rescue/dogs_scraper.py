@@ -1,569 +1,221 @@
-import asyncio
-import hashlib
 import re
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
-from bs4 import BeautifulSoup
-from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+import requests
+from bs4 import BeautifulSoup, Tag
 
-from scrapers.base_scraper import BaseScraper, DetailPageError
-from services.playwright_browser_service import (
-    PlaywrightOptions,
-    get_playwright_service,
+from scrapers.base_scraper import BaseScraper, DetailPageError, ListingIncompleteError
+from utils.birth_dates import age_columns
+from utils.dog_size import awaits_grown_size, size_from_height_text
+from utils.shared_extraction_patterns import gallery_urls
+
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; rescue-dog-aggregator)"}
+
+# The labels of the Steckbrief, one text widget per line: "Alter: 01/2026"
+_STECKBRIEF_LINE = re.compile(
+    r"(Alter|Geschlecht|Rasse|Herkunft|Aufenthaltsort|Gewicht|Schulterhöhe|Charakter|Verträgt sich mit \w+|Verträglich mit \w+"
+    r"|Als Zweithund(?: geeignet)?|Halter|Traumzuhause|Schutzgebühr)\s*:\s*(.*)"
 )
+# Kept in German, as the rescue writes them: the profile prompt reads German (#863)
+_GERMAN_PROPERTIES = {
+    "Geschlecht": "sex_german",
+    "Charakter": "character_german",
+    "Halter": "ideal_owner_german",
+    "Traumzuhause": "ideal_home_german",
+}
+# Short widgets on a dog's page are its name and Steckbrief lines; story paragraphs run from ~119 characters
+MIN_STORY_WIDGET_CHARS = 80
 
-from .dog_detail_scraper import DaisyFamilyRescueDogDetailScraper
-from .translations import normalize_name, translate_dog_data
+_CARD_BIRTH_DATE = re.compile(r"\b\d{1,2}/\d{4}\b")
+_IMAGE = re.compile(r"\.(?:jpe?g|png|webp)(?:\?|$)", re.IGNORECASE)
+# "in Hessisch Lichtenau", "PS in Holzwickede" (Pflegestelle), "in der Südheide", "in 21401 Thomasburg"
+_BEFORE_PLACE = re.compile(r"^(?:PS\s+)?(?:bald\s+)?(?:(?:in|im)\s+)?(?:(?:der|dem)\s+)?(?:\d{5}\s+)?")
+_ENGLISH_PLACES = {"München": "Munich", "Köln": "Cologne", "Nürnberg": "Nuremberg", "Hannover": "Hanover", "Deutschland": "Germany"}
+
+
+def _words(element: Tag) -> str:
+    return " ".join(element.get_text().split())
+
+
+def _outside_site_templates(element: Tag) -> bool:
+    """Not in the site's header or footer, which hold the logo and the bank details."""
+    return element.find_parent(attrs={"data-elementor-type": ["header", "footer"]}) is None
+
+
+def text_widgets(page: BeautifulSoup) -> list[str]:
+    return [_words(widget) for widget in page.select(".elementor-widget-text-editor") if _outside_site_templates(widget)]
+
+
+def steckbrief(page: BeautifulSoup) -> dict[str, str]:
+    """The Steckbrief's lines by label, blank ones left out."""
+    lines = (_STECKBRIEF_LINE.match(widget) for widget in text_widgets(page))
+    return {line.group(1): line.group(2).strip() for line in lines if line and line.group(2).strip()}
+
+
+def story_text(page: BeautifulSoup) -> str | None:
+    """The dog's story in the rescue's own German: the widgets long enough to be prose that aren't a Steckbrief line.
+
+    Only known labels count as one, because a story paragraph can open with
+    "Ich bin ... ein Menschenhund: ..." too.
+    """
+    return "\n\n".join(text for text in text_widgets(page) if len(text) >= MIN_STORY_WIDGET_CHARS and not _STECKBRIEF_LINE.match(text)) or None
+
+
+def photo_urls(page: BeautifulSoup) -> list[str]:
+    """The dog's photos: the hero, then the gallery and slider, which link to full-size uploads (#487)."""
+    images = [image.get("src", "") for image in page.select(".elementor-widget-image img") if _outside_site_templates(image)]
+    links = [link["href"] for link in page.select(".elementor-gallery__container a[href], .swiper-slide a[href]") if _outside_site_templates(link)]
+    hero = next(filter(_IMAGE.search, images), None)
+    return gallery_urls(hero, [link for link in links if _IMAGE.search(link)])
+
+
+def birth_text(stated: str | None, card: str) -> str | None:
+    """The page's "Alter", or the card's birth date when the page's is missing or a typo ("01/2027", "07/20218")."""
+    if stated and age_columns({"age_text": stated, "date_of_birth": stated}).birth_date_min:
+        return stated
+    on_card = _CARD_BIRTH_DATE.search(card)
+    return on_card.group(0) if on_card else stated
+
+
+def sex(stated: str) -> str | None:
+    text = stated.lower()
+    if re.search(r"weiblich|hündin", text):
+        return "Female"
+    return "Male" if re.search(r"männlich|rüde", text) else None
+
+
+def breed(stated: str | None) -> str | None:
+    """The rescue's own words; the breed registry reads German.
+
+    It takes any "Schäferhund" for a German Shepherd, but Belgian, White Swiss
+    and Caucasian ones are Schäferhunde too, so only "Deutscher" is one (#571).
+    """
+    return re.sub(r"(?<!deutscher )schäferhund", "Shepherd", stated, flags=re.IGNORECASE) if stated else None
+
+
+def place(stated: str) -> str | None:
+    """ "in Hannover" -> "Hanover", "in Nordmazedonien, häusliches Umfeld" -> "North Macedonia"."""
+    if "nordmazedonien" in stated.lower():
+        return "North Macedonia"
+    name = _BEFORE_PLACE.sub("", stated.strip())
+    for german, english in _ENGLISH_PLACES.items():
+        name = re.sub(rf"\b{german}\b", english, name)
+    return name or None
+
+
+def measure(stated: str | None, unit: str) -> int | float | None:
+    """The first number with this unit: "12,5 kg" -> 12.5."""
+    match = re.search(rf"(\d+(?:[.,]\d+)?)\s*{unit}", stated or "", re.IGNORECASE)
+    if not match:
+        return None
+    value = float(match.group(1).replace(",", "."))
+    return int(value) if value.is_integer() else value
 
 
 class DaisyFamilyRescueScraper(BaseScraper):
-    """Daisy Family Rescue e.V. scraper for German and North Macedonian rescue dogs.
+    """Daisy Family Rescue e.V.: one listing page, then a page per dog, both plain HTML.
 
-    Integrates listing scraper, detail scraper, and translation services
-    following the production-ready patterns from BaseScraper.
+    Text stays in German. A word-by-word translation used to replace parts of
+    words ("jagt" became "yesgt") and lost breeds (#863).
     """
 
     def __init__(self, config_id="daisyfamilyrescue", organization_id=None):
-        """Initialize Daisy Family Rescue scraper with configuration."""
         if organization_id is not None:
-            # Legacy mode - use organization_id
             super().__init__(organization_id=organization_id)
         else:
-            # New mode - use config_id
             super().__init__(config_id=config_id)
-
-        self.base_url: str = "https://daisyfamilyrescue.de"
-        self.listing_url: str = "https://daisyfamilyrescue.de/unsere-hunde/"
-
-        # Keyword lists rather than exact section strings — admins have reworded
-        # these headings at least once ("Bei einer Pflegestelle…" →
-        # "Aktuell bei einer Pflegestelle…", "Hündinnen in Nordmazedonien" →
-        # "Unsere Hündinnen"), and the exact-match predicate previously fell
-        # through to the "unknown section → include" fallback branch silently.
-        self.target_section_keywords = ["pflegestelle", "hündinnen", "rüden"]
-        self.skip_section_keywords = ["reserviert"]
-
-        # Initialize detail scraper for enhanced data extraction
-        self.detail_scraper = None
+        self.listing_url = "https://daisyfamilyrescue.de/unsere-hunde/"
 
     def collect_data(self) -> list[dict[str, Any]]:
-        """Main entry point - implements abstract method from BaseScraper.
-
-        Orchestrates the complete scraping flow:
-        1. Extract basic dog listings from main page
-        2. Enhance each dog with detailed information
-        3. Apply German-to-English translation
-        4. Return standardized data for BaseScraper processing
-
-        Exceptions propagate to BaseScraper._run_with_connection, which routes
-        them through capture_scraper_error (a real Sentry exception with a
-        stack trace) and handle_scraper_failure (status="error" in
-        scrape_logs). Catching here flattened a Browserless session drop, a
-        navigation timeout and a selector change into the same signal - an
-        empty list, a `warning` run, and dogs_found = 0 with no cause.
-        """
-        # Step 1: Extract dogs using browser automation with section filtering
-        all_dogs = asyncio.run(self._extract_with_playwright())
-
-        if len(all_dogs) == 0:
-            self.logger.warning("No dogs extracted from main listing")
-            return []
-
-        # Step 2: Apply translation before returning to BaseScraper
-        # This ensures all German text is translated to English for standardization
-        return self._translate_and_normalize_dogs(all_dogs)
-
-    def _translate_and_normalize_dogs(self, dogs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Translate German data to English using comprehensive translation service.
-
-        This is the critical integration point where raw German data is translated
-        to English before being passed to BaseScraper's standardization methods.
-        Follows the same pattern as tierschutzverein_europa scraper.
-        """
-        translated_dogs = []
-        translation_errors = 0
-
-        for dog in dogs:
-            try:
-                # Create copy to avoid modifying original
-                translated_dog = dog.copy()
-
-                # Normalize name using our translation service
-                if translated_dog.get("name"):
-                    normalized_name = normalize_name(translated_dog["name"])
-                    if normalized_name:
-                        translated_dog["name"] = normalized_name
-
-                # Apply comprehensive translation using our translation service
-                translated_dog = translate_dog_data(translated_dog)
-
-                # Ensure language properties are set for BaseScraper
-                if "properties" not in translated_dog:
-                    translated_dog["properties"] = {}
-                translated_dog["properties"]["language"] = "en"
-                translated_dog["properties"]["original_language"] = "de"
-                translated_dog["properties"]["translation_service"] = "daisy_family_rescue"
-
-                translated_dogs.append(translated_dog)
-
-            except Exception as e:
-                self.logger.error(f"Translation failed for {dog.get('name', 'unknown')}: {e}")
-                translation_errors += 1
-
-                # Return original with error flag rather than lose the dog
-                dog_with_error = dog.copy()
-                if "properties" not in dog_with_error:
-                    dog_with_error["properties"] = {}
-                dog_with_error["properties"]["translation_error"] = str(e)
-                dog_with_error["properties"]["language"] = "de"  # Keep original language
-                translated_dogs.append(dog_with_error)
-
-        if translation_errors > 0:
-            self.logger.warning(f"Translation errors occurred for {translation_errors} dogs")
-
-        # World-class logging: Translation stats handled by centralized system
-        return translated_dogs
-
-    async def _extract_with_playwright(self) -> list[dict[str, Any]]:
-        """Extract dogs using Playwright with section filtering.
-
-        Async implementation using Playwright for Browserless v2 compatibility.
-        """
-        all_dogs = []
-
-        headless = True
-        if hasattr(self, "org_config") and self.org_config:
-            scraper_config = self.org_config.get_scraper_config_dict()
-            headless = scraper_config.get("headless", True)
-
-        playwright_service = get_playwright_service()
-        options = PlaywrightOptions(
-            headless=headless,
-            viewport_width=1920,
-            viewport_height=1080,
-            timeout=30000,
-            stealth_mode=True,
-        )
-
-        async with playwright_service.get_browser(options) as browser_result:
-            page = browser_result.page
-            self.logger.info(f"Using {'remote Browserless' if browser_result.is_remote else 'local Chromium'} for Daisy Family Rescue scraping")
-
-            try:
-                await page.goto(self.listing_url, wait_until="domcontentloaded")
-                await page.wait_for_selector("body", timeout=30000)
-
-                # Handle lazy loading
-                await self._handle_lazy_loading_playwright(page)
-
-                # Get page content and parse with BeautifulSoup
-                html_content = await page.content()
-                soup = BeautifulSoup(html_content, "html.parser")
-
-                # Find and filter sections using BeautifulSoup
-                valid_dog_containers = self._filter_dogs_by_section_soup(soup)
-
-                # First pass: Extract basic dog data from containers
-                basic_dogs_data = []
-
-                for i, container in enumerate(valid_dog_containers):
-                    try:
-                        dog_data = self._extract_dog_from_container_soup(container, i + 1)
-                        if dog_data:
-                            basic_dogs_data.append(dog_data)
-                    except Exception as e:
-                        self.logger.warning(f"Error processing dog container {i + 1}: {e}")
-                        continue
-
-                # Apply skip_existing_animals filtering
-                # Uses self.filtering_service.filter_existing_animals() which records ALL external_ids
-                # BEFORE filtering to ensure mark_found_animals_as_seen() works correctly
-                if self.skip_existing_animals and basic_dogs_data:
-                    basic_dogs_data = self.filtering_service.filter_existing_animals(basic_dogs_data)
-                else:
-                    # Every listed dog is found, even one whose page then fails (#558)
-                    self._record_all_found_external_ids(basic_dogs_data)
-
-                # Second pass: each dog's detail page, within the rate limit (#567)
-                all_dogs.extend(await self.fetch_details_async(basic_dogs_data, self._enhance_with_detail_page, url=lambda dog: dog.get("adoption_url") or str(id(dog)), attempts=self.max_retries + 1))
-
-            except Exception as e:
-                self.logger.error(f"Failed to extract dogs with Playwright: {e}")
-                raise
-
-        return all_dogs
-
-    async def _handle_lazy_loading_playwright(self, page):
-        """Handle lazy loading with Playwright."""
-        last_height = await page.evaluate("document.body.scrollHeight")
-
-        for i in range(3):
-            await page.evaluate(f"window.scrollTo(0, {(i + 1) * last_height // 3})")
-            await asyncio.sleep(2)
-
-        await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-        await asyncio.sleep(2)
-
-        await page.evaluate("window.scrollTo(0, 0)")
-        await asyncio.sleep(1)
-
-    def _classify_section(self, header_text: str) -> str | None:
-        """Classify a section heading as 'target', 'skip', or None.
-
-        Case-insensitive substring match against keyword lists. Skip wins over
-        target so a conflicting header (e.g. 'Reserviert für Hündinnen') never
-        leaks reserved dogs into the listing.
-        """
-        text_lower = header_text.lower()
-        if any(kw in text_lower for kw in self.skip_section_keywords):
-            return "skip"
-        if any(kw in text_lower for kw in self.target_section_keywords):
-            return "target"
-        return None
-
-    def _filter_dogs_by_section_soup(self, soup: BeautifulSoup) -> list:
-        """Filter dog containers to only include those from target sections using BeautifulSoup."""
-        valid_containers = []
-        section_headers = []
-        all_dog_containers = []
-        section_positions = {}
-
-        try:
-            section_headers = soup.select("h2.elementor-heading-title.elementor-size-default")
-            all_dog_containers = soup.select("article.elementor-post.elementor-grid-item.ecs-post-loop")
-
-            all_elements = list(soup.find_all(True))
-
-            for header in section_headers:
-                section_text = header.get_text(strip=True)
-                if self._classify_section(section_text) is None:
-                    continue
-                try:
-                    header_position = all_elements.index(header)
-                    section_positions[section_text] = header_position
-                except ValueError:
-                    continue
-
-            for container in all_dog_containers:
-                # Early-drop containers that Elementor slipped in without a dog
-                # link (newsletter signup, promo blocks). Previously surfaced as
-                # noisy "Could not find dog link in container N" warnings.
-                if not container.select_one("a[href*='/hund-']"):
-                    continue
-
-                try:
-                    container_position = all_elements.index(container)
-                except ValueError:
-                    valid_containers.append(container)
-                    continue
-
-                container_section = self._find_container_section(container_position, section_positions)
-                kind = self._classify_section(container_section) if container_section else None
-
-                if kind == "skip":
-                    self.logger.debug(f"Skipping container in section: {container_section}")
-                    continue
-                valid_containers.append(container)
-
-        except Exception as e:
-            self.logger.warning(f"Section filtering failed, using all containers: {e}")
-            valid_containers = soup.select("article.elementor-post.elementor-grid-item.ecs-post-loop")
-
-        if not valid_containers:
-            # A zero-dog run used to report only the symptom. These three counts
-            # separate the causes: no headers and no containers means the page
-            # never rendered, containers with no matched section means the
-            # headings were reworded, and matched sections with no containers
-            # means the article selector changed.
-            #
-            # WARNING, not ERROR, on purpose: Sentry's LoggingIntegration turns
-            # ERROR into its own event, which would compete with the
-            # alert_zero_dogs_found event BaseScraper already raises for this
-            # exact condition. At WARNING these counts ride along as a breadcrumb
-            # on that alert, which is where the cause belongs.
-            self.logger.warning(
-                f"Section filtering produced no dog containers: {len(section_headers)} section headers, "
-                f"{len(all_dog_containers)} dog containers on the page, {len(section_positions)} matched a known section"
-            )
-
-        return valid_containers
-
-    def _extract_dog_from_container_soup(self, container, container_num: int) -> dict[str, Any] | None:
-        """Extract dog data from a single container element using BeautifulSoup."""
-        try:
-            dog_link = None
-            dog_url = None
-            link_text = ""
-
-            link_selectors = ["a[href*='/hund-']", "a[href*='/dog']", "a"]
-
-            for selector in link_selectors:
-                links = container.select(selector)
-                for link in links:
-                    href = link.get("href", "")
-                    if href and ("hund-" in href or "/hund" in href):
-                        text = link.get_text(strip=True)
-                        if text:
-                            link_text = text
-                            dog_link = link
-                            dog_url = href
-                            break
-                if dog_link:
-                    break
-
-            if not dog_link or not dog_url:
-                self.logger.warning(f"Could not find dog link in container {container_num}")
-                return None
-
-            name, location = self._parse_name_and_location(link_text)
-            if not name:
-                self.logger.warning(f"Could not extract name from container {container_num}")
-                return None
-
-            image_url = self._extract_image_from_container_soup(container)
-            external_id = self._extract_external_id_from_url(dog_url)
-            container_text = container.get_text(separator=" ", strip=True)
-            additional_info = self._extract_additional_info_from_text(container_text)
-
-            dog_data = {
-                "name": name,
-                "external_id": external_id,
-                "adoption_url": dog_url,
-                "primary_image_url": image_url,
-                "status": "available",
-                "animal_type": "dog",
-                "properties": {
-                    "source": "daisyfamilyrescue.de",
-                    "country": "DE",
-                    "extraction_method": "playwright_listing",
-                    "language": "de",
-                    "location": location,
-                    "container_text": container_text[:200],
-                },
-            }
-
-            # Facts, not columns: they belong in properties (#568)
-            dog_data["properties"].update(additional_info)
-
-            if self._validate_dog_data(dog_data):
-                return dog_data
-            else:
-                self.logger.warning(f"Data validation failed for dog in container {container_num}")
-                return None
-
-        except Exception as e:
-            self.logger.error(f"Error extracting dog from container {container_num}: {e}")
-            return None
-
-    def _extract_image_from_container_soup(self, container) -> str | None:
-        """Extract image URL from container using BeautifulSoup."""
-        try:
-            img_element = container.find("img")
-            if img_element:
-                img_src = img_element.get("src", "")
-                if img_src and self._is_valid_image_url(img_src):
-                    return img_src
-        except Exception as e:
-            self.logger.warning(f"Error extracting image: {e}")
-        return None
-
-    async def _enhance_with_detail_page(self, basic_dog_data: dict[str, Any]) -> dict[str, Any]:
-        """Enhance basic dog data with detailed information from the dog's detail page.
-
-        Uses DaisyFamilyRescueDogDetailScraper to extract comprehensive information
-        from individual dog profile pages, including Steckbrief data.
-
-        Async to avoid nested asyncio.run() when called from _extract_with_playwright.
-        """
-        adoption_url = basic_dog_data.get("adoption_url")
-        if not adoption_url:
-            self.logger.warning(f"No adoption URL for dog {basic_dog_data.get('name')}")
-            return basic_dog_data
-
-        try:
-            # Lazy initialize detail scraper to avoid circular imports
-            if self.detail_scraper is None:
-                self.detail_scraper = DaisyFamilyRescueDogDetailScraper()
-
-            # Extract detailed information — use async to avoid nested event loops
-            detailed_data = await self.detail_scraper.async_extract_dog_details(adoption_url, self.logger)
-
-            if detailed_data:
-                # Merge basic data with detailed data
-                # Detailed data takes precedence for overlapping fields
-                merged_data = basic_dog_data.copy()
-
-                # Update with detailed information
-                for key, value in detailed_data.items():
-                    if key == "properties":
-                        # Merge properties dictionaries
-                        merged_properties = merged_data.get("properties", {})
-                        merged_properties.update(value)
-                        merged_data["properties"] = merged_properties
-                    else:
-                        # Direct override for other fields
-                        merged_data[key] = value
-
-                # Ensure we have the basic fields from listing page
-                if not merged_data.get("name") and basic_dog_data.get("name"):
-                    merged_data["name"] = basic_dog_data["name"]
-
-                self.logger.debug(f"Successfully enhanced data for {merged_data.get('name')}")
-                return merged_data
-            else:
-                # A detail page that failed skips the dog and is counted (#567)
-                raise DetailPageError(f"{adoption_url}: no details extracted")
-
-        except (DetailPageError, TimeoutError, PlaywrightTimeoutError):
-            # A timeout is retried by fetch_details_async (#571)
-            raise
-        except Exception as e:
-            raise DetailPageError(f"{adoption_url}: {e}") from e
-
-    def _find_container_section(self, container_position: int, section_positions: dict[str, int]) -> str | None:
-        """Find which section a container belongs to based on DOM positions."""
-        # Find the section header that comes before this container
-        closest_section = None
-        closest_distance = float("inf")
-
-        for section_name, section_position in section_positions.items():
-            if section_position < container_position:
-                distance = container_position - section_position
-                if distance < closest_distance:
-                    closest_distance = distance
-                    closest_section = section_name
-
-        return closest_section
-
-    def _parse_name_and_location(self, link_text: str) -> tuple[str | None, str | None]:
-        """Parse dog name and location from link text like 'Brownie - in München'."""
-        if not link_text:
-            return None, None
-
-        # Pattern: "Name - in Location" or "Name - Location"
-        if " - " in link_text:
-            parts = link_text.split(" - ", 1)
-            name = parts[0].strip()
-            location = parts[1].strip()
-
-            # Remove "in " prefix from location
-            if location.startswith("in "):
-                location = location[3:].strip()
-            elif location.startswith("im "):
-                location = location[3:].strip()
-
-            return name, location
+        dogs = self.get_animal_list()
+        if self.skip_existing_animals:
+            dogs = self.filtering_service.filter_existing_animals(dogs)
         else:
-            # Fallback: treat entire text as name
-            return link_text.strip(), None
+            # Every listed dog is found, even one whose page then fails (#558)
+            self._record_all_found_external_ids(dogs)
+        return self.fetch_details(dogs, self._fetch_dog, attempts=self.max_retries + 1)
 
-    def _is_valid_image_url(self, url: str) -> bool:
-        """Validate that URL points to a valid image."""
-        if not url:
-            return False
+    def get_animal_list(self) -> list[dict[str, Any]]:
+        """The dogs on the listing, without the section of reserved ones.
 
-        # Check for image file extensions or known image patterns
-        image_patterns = [
-            ".jpg",
-            ".jpeg",
-            ".png",
-            ".gif",
-            ".webp",
-            "beitragsbild",
-            "elementor/thumbs",
-        ]  # Specific to this site
-
-        url_lower = url.lower()
-        return any(pattern in url_lower for pattern in image_patterns)
-
-    def _extract_external_id_from_url(self, url: str) -> str:
-        """Extract external ID from dog detail page URL."""
-        try:
-            # URL pattern: https://daisyfamilyrescue.de/hund-{name}/
-            parsed = urlparse(url)
-            path_parts = parsed.path.strip("/").split("/")
-
-            if len(path_parts) >= 1 and path_parts[0].startswith("hund-"):
-                return path_parts[0]  # e.g., "hund-brownie"
-
-        except Exception as e:
-            self.logger.warning(f"Error extracting external ID from URL {url}: {e}")
-
-        # Fallback: generate ID from URL
-        return hashlib.md5(url.encode()).hexdigest()[:8]
-
-    def _extract_additional_info_from_text(self, container_text: str) -> dict[str, Any]:
-        """Extract additional information from container text."""
-        additional_info = {}
-
-        # Look for date patterns (birth date)
-        date_pattern = r"(\d{2}/\d{4})"
-        date_match = re.search(date_pattern, container_text)
-        if date_match:
-            additional_info["birth_date"] = date_match.group(1)
-
-        # Look for size/weight patterns
-        size_pattern = r"(\d+)cm"
-        size_match = re.search(size_pattern, container_text)
-        if size_match:
-            additional_info["height_cm"] = int(size_match.group(1))
-
-        weight_pattern = r"(\d+)kg"
-        weight_match = re.search(weight_pattern, container_text)
-        if weight_match:
-            additional_info["weight_kg"] = int(weight_match.group(1))
-
-        return additional_info
-
-    def _validate_dog_data(self, dog_data: dict[str, Any]) -> bool:
-        """Validate dog data before processing.
-
-        Ensures data meets minimum requirements for BaseScraper processing.
+        Headings and cards are siblings in page order, so a card belongs to the
+        last heading before it. The rescue rewords the headings, so any section
+        that isn't "reserviert" counts.
         """
-        try:
-            # Required fields check
-            required_fields = ["name", "external_id"]
-            for field in required_fields:
-                if not dog_data.get(field):
-                    self.logger.warning(f"Missing required field: {field}")
-                    return False
+        page = BeautifulSoup(self.get_listing_page(self.listing_url, headers=HEADERS).content, "html.parser")
+        dogs, reserved, cards, links = [], False, 0, 0
+        for element in page.select("h2.elementor-heading-title, article.ecs-post-loop"):
+            if element.name == "h2":
+                reserved = "reserviert" in element.get_text().lower()
+                continue
+            cards += 1
+            # A card has a link around its photo, too; a newsletter card has none to a dog
+            link = next((link for link in element.select("a[href*='/hund-']") if _words(link)), None)
+            if link is None:
+                continue
+            links += 1
+            if reserved:
+                continue
+            url = urljoin(self.listing_url, link["href"])
+            dogs.append(
+                {
+                    "external_id": urlparse(url).path.strip("/").split("/")[0],
+                    "name": _words(link).split(" - ")[0].strip(),
+                    "adoption_url": url,
+                    "card": element.get_text(" ", strip=True),
+                }
+            )
+        if not links:
+            raise ListingIncompleteError(f"{self.listing_url} has {cards} cards but no dog links")
+        return dogs
 
-            # Name validation
-            name = dog_data.get("name", "")
-            if len(name.strip()) < 2:
-                self.logger.warning(f"Name too short: '{name}'")
-                return False
+    def _fetch_dog(self, listed: dict[str, Any]) -> dict[str, Any]:
+        response = requests.get(listed["adoption_url"], headers=HEADERS, timeout=self.timeout)
+        response.raise_for_status()
+        return self.build_dog(listed, BeautifulSoup(response.content, "html.parser"))
 
-            # External ID validation
-            external_id = dog_data.get("external_id", "")
-            if len(external_id.strip()) < 3:
-                self.logger.warning(f"External ID too short: '{external_id}'")
-                return False
+    def build_dog(self, listed: dict[str, Any], page: BeautifulSoup) -> dict[str, Any]:
+        facts = steckbrief(page)
+        if not facts:
+            raise DetailPageError(f"{listed['adoption_url']} has no Steckbrief")
 
-            # URL validation
-            adoption_url = dog_data.get("adoption_url")
-            if adoption_url and not adoption_url.startswith("http"):
-                self.logger.warning(f"Invalid adoption URL: {adoption_url}")
-                return False
+        heading = page.select_one("h1.elementor-heading-title")
+        name = (_words(heading) if heading else "") or listed["name"]
+        stated_sex = facts.get("Geschlecht", "")
+        height = facts.get("Schulterhöhe")
+        age_text = birth_text(facts.get("Alter"), listed["card"])
+        # A puppy's height today isn't its adult size (#860)
+        age_months = age_columns({"age_text": age_text, "date_of_birth": age_text}).age_min_months
+        size = size_from_height_text(height, age_months)
+        compatibility = [f"{label.rsplit(' ', 1)[1]}: {value}" for label, value in facts.items() if label.startswith(("Verträgt", "Verträglich"))]
 
-            return True
-
-        except Exception as e:
-            self.logger.error(f"Error validating dog data: {e}")
-            return False
-
-    def generate_external_id(self, name: str, url: str) -> str:
-        """Generate unique external ID for a dog."""
-        # Use URL-based ID as primary
-        url_id = self._extract_external_id_from_url(url)
-        if url_id:
-            return url_id
-
-        # Fallback: generate from name
-        normalized_name = re.sub(r"[^\w\s-]", "", name.lower())
-        normalized_name = re.sub(r"\s+", "-", normalized_name.strip())
-
-        # Add hash for uniqueness
-        hash_suffix = hashlib.md5(f"{name}-{url}".encode()).hexdigest()[:6]
-        return f"{normalized_name}-{hash_suffix}"
+        properties = {
+            "description": story_text(page),
+            **{key: facts.get(label) for label, key in _GERMAN_PROPERTIES.items()},
+            "compatibility_german": ", ".join(compatibility),
+            "origin": place(facts.get("Herkunft", "")),
+            "current_location": place(facts.get("Aufenthaltsort", "")),
+            "weight_kg": measure(facts.get("Gewicht"), "kg"),
+            "height_cm": measure(height, "cm"),
+            "adoption_fee_eur": measure(facts.get("Schutzgebühr"), "€"),
+            "spayed_neutered": bool(re.search(r"(?<!un)(?<!nicht )(?:kastriert|sterilisiert)", stated_sex, re.IGNORECASE)),
+            # Skip-existing reads the dog again until its page gives a grown size (#631)
+            "size_pending": size is None and awaits_grown_size(height, age_months),
+        }
+        photos = photo_urls(page)
+        return {
+            "external_id": listed["external_id"],
+            "name": name.title() if name.islower() or name.isupper() else name,
+            "adoption_url": listed["adoption_url"],
+            "animal_type": "dog",
+            "status": "available",
+            "age_text": age_text,
+            "date_of_birth": age_text,  # "01/2026" (#561)
+            "sex": sex(stated_sex),
+            "breed": breed(facts.get("Rasse")),
+            "size": size,
+            "primary_image_url": photos[0] if photos else None,
+            "image_urls": photos,
+            "properties": {key: value for key, value in properties.items() if value},
+        }

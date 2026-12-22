@@ -8,7 +8,7 @@ scraper:
   config:
     rate_limit_delay: 2.5
     max_retries: 3
-    timeout: 240
+    timeout: 60
     skip_existing_animals: true
     enable_llm_profiling: true
     llm_organization_id: 12

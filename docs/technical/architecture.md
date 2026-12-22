@@ -175,7 +175,7 @@ Scrapers run automatically on Railway as a cron service (Mon/Thu/Sat 3pm UTC):
 | rean                      | Romania/UK | HTTP       |
 | woof_project              | UK         | HTTP       |
 | misis_rescue              | Montenegro | Playwright |
-| daisy_family_rescue       | Greece     | Playwright |
+| daisy_family_rescue       | Germany    | HTTP       |
 | tierschutzverein_europa   | Germany    | HTTP       |
 | theunderdog               | Malta      | HTTP       |
 | furryrescueitaly          | Italy      | HTTP       |

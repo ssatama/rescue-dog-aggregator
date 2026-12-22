@@ -359,6 +359,8 @@ breeds:
   group: Hound
   size: Medium
   aliases:
+  - bracke
+  - bracken
   - hound dog
 - canonical: Hungarian Vizsla
   group: Sporting
@@ -410,7 +412,9 @@ breeds:
   group: Working
   size: Large
   aliases:
+  - herdenschutz
   - herdenschutzhund
+  - hsh
 - canonical: Lurcher
   group: Hound
   size: Large
