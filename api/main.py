@@ -4,15 +4,15 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 
-import psycopg2
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from psycopg2.extras import RealDictCursor
 from pydantic import ValidationError as PydanticValidationError
 from starlette.middleware.base import BaseHTTPMiddleware
 
 # Import database initialization
-from api.database import initialize_pool
-from api.dependencies import get_database_connection
+from api.database import get_connection_pool, initialize_pool
+from api.dependencies import POOLED_CURSOR
 
 # Import middleware
 from api.middleware.cache_headers import CacheHeadersMiddleware
@@ -60,47 +60,15 @@ if ENVIRONMENT == "production":
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Open the connection pool at startup and close it at shutdown.
+
+    Without a database the startup fails: Railway then restarts the API, or keeps
+    the previous deployment. It used to start anyway and answer 503 for good.
+    Six attempts wait 31 seconds, enough for a Postgres restart.
     """
-    Manage application lifecycle - startup and shutdown.
-    Initialize the connection pool on startup with retry logic.
-    """
-    import os
-    import sys
-
-    # Skip pool initialization for unit tests
-    is_pytest = "pytest" in sys.modules
-    is_unit_test = os.environ.get("PYTEST_CURRENT_TEST", "").find("unit") != -1 or os.environ.get("PYTEST_CURRENT_TEST", "").find("fast") != -1
-    skip_pool = is_pytest and is_unit_test
-
-    if skip_pool:
-        logger.info("Skipping database pool initialization for unit tests")
-        yield
-        return
-
-    # Startup
-    logger.info("Starting application - initializing database connection pool")
-    try:
-        # Initialize the connection pool with retries
-        initialize_pool(max_retries=3)
-        logger.info("Database connection pool initialized successfully")
-    except Exception as e:
-        logger.error(f"Failed to initialize database connection pool: {e}")
-        # Allow the app to start but log the error prominently
-        # The pool will return proper error messages when accessed
-        logger.warning("Application starting without database connection pool - database operations will fail")
-
+    initialize_pool(max_retries=6)
     yield
-
-    # Shutdown
-    logger.info("Shutting down application - closing database connections")
-    try:
-        from api.database import get_connection_pool
-
-        pool = get_connection_pool()
-        pool.close_all()
-        logger.info("Database connections closed successfully")
-    except Exception as e:
-        logger.error(f"Error during shutdown: {e}")
+    get_connection_pool().close_all()
 
 
 # Create FastAPI app with lifespan handler
@@ -279,44 +247,15 @@ async def root():
 
 
 @app.api_route("/health", methods=["GET", "HEAD"], tags=["health"])
-def health_check(db_conn=Depends(get_database_connection)):
-    """
-    Basic health check endpoint for load balancers and monitoring systems.
-
-    Returns overall system health including database connectivity.
-    This endpoint is public and does not require authentication.
-    """
-    try:
-        # Test database connection
-        db_start = time.time()
-        cursor = db_conn.cursor()
-        cursor.execute("SELECT 1")
-        cursor.fetchone()
-        cursor.close()
-        db_response_time = (time.time() - db_start) * 1000  # Convert to milliseconds
-
-        db_status = {
-            "status": "connected",
-            "response_time_ms": round(db_response_time, 2),
-        }
-
-        # Determine overall health
-        overall_status = "healthy"
-        if db_response_time > 1000:  # More than 1 second
-            overall_status = "degraded"
-
-    except psycopg2.Error as db_err:
-        logger.error(f"Health check database error: {db_err}")
-        db_status = {"status": "error", "response_time_ms": None}
-        overall_status = "unhealthy"
-    except Exception as e:
-        logger.error(f"Health check unexpected error: {e}")
-        db_status = {"status": "error", "response_time_ms": None}
-        overall_status = "unhealthy"
+def health_check(cursor: RealDictCursor = POOLED_CURSOR):
+    """Whether the API can serve requests: 503 when the pool has no working connection."""
+    start = time.time()
+    cursor.execute("SELECT 1")
+    response_time_ms = (time.time() - start) * 1000
 
     return {
-        "status": overall_status,
+        "status": "degraded" if response_time_ms > 1000 else "healthy",
         "timestamp": datetime.now(),
         "version": "1.0.0",
-        "database": db_status,
+        "database": {"status": "connected", "response_time_ms": round(response_time_ms, 2)},
     }

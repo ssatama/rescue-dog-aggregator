@@ -104,11 +104,23 @@ waiting request held a connection, and about 50 at once emptied the pool
 (503 `POOL_EXHAUSTED`). A bigger pool doesn't help: in a load test 5
 connections beat 10 and 20. `DB_POOL_SIZE` changes it.
 
+**The API exits when it can't reach the database at startup** (#854), after
+six attempts in about 30 seconds, and Railway restarts it. It used to start
+without a pool and answer 503 until someone restarted it. The restart policy
+must stay `ALWAYS`: `ON_FAILURE` gives up after 10 restarts, and the API would
+stay down after a longer outage. `/health` uses the same pool as the routes, so
+it answers 503 when they would, and Railway also restarts a live API whose
+`/health` keeps failing. Queries stop after
+25 seconds (`statement_timeout`), and after a Postgres restart the dead
+connections are replaced without failing a request. Pool failures are logged as
+warnings, because every ERROR line is a Sentry event of its own and Sentry
+already reports the 503.
+
 **The API's DB pool retries a dropped new connection** (#624). A handshake
 the server drops ("server closed the connection unexpectedly") on
 `postgres.railway.internal` shows up a few times a week without a Postgres
 restart (PYTHON-FASTAPI-2N/3K/3M, 2026-09). `api/database/connection_pool.py`
-retries it against the stale-connection budget (3), connects with
+tries three times, connects with
 `connect_timeout` 5s (`DB_POOL_CONNECT_TIMEOUT`, because `getconn` holds the
 pool lock while connecting), and answers 503 `CONNECTION_REFUSED` if it never
 connects (`POOL_EXHAUSTED` means only a full pool). The cron's two

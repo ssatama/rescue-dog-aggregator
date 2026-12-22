@@ -33,10 +33,12 @@ logger = logging.getLogger(__name__)
 POOL_SIZE = int(os.getenv("DB_POOL_SIZE", "5"))
 POOL_ACQUIRE_RETRIES = int(os.getenv("DB_POOL_ACQUIRE_RETRIES", "5"))
 POOL_ACQUIRE_RETRY_DELAY = float(os.getenv("DB_POOL_ACQUIRE_RETRY_DELAY", "0.1"))
-# Discarding a stale connection is not a sign the pool is full, so it gets its
-# own budget. Sharing one meant two dead connections could spend every attempt
-# and fail the request with no error to report.
-POOL_STALE_CONNECTION_RETRIES = int(os.getenv("DB_POOL_STALE_CONNECTION_RETRIES", "3"))
+# Failed connects in a row before giving up. Neither these nor stale connections
+# say that the pool is full, so they don't spend its attempts.
+POOL_CONNECT_ATTEMPTS = 3
+# Below the 30-second request timeout, which doesn't stop the query: without
+# this, five stuck queries would hold all five connections.
+STATEMENT_TIMEOUT_MS = 25_000
 # Seconds to wait for a new connection, shared with the scraper pool
 POOL_CONNECT_TIMEOUT = CONNECT_TIMEOUT
 
@@ -114,7 +116,7 @@ class ConnectionPool:
                     return
                 except Exception as e:
                     last_error = e
-                    logger.error(f"Pool initialization attempt {attempt} failed: {e}")
+                    logger.warning(f"Pool initialization attempt {attempt} failed: {e}")
 
                     if attempt < self._max_retries:
                         retry_delay = self._base_retry_delay * (2 ** (attempt - 1))  # Exponential backoff
@@ -124,8 +126,7 @@ class ConnectionPool:
             # All retries failed
             ConnectionPool._initialization_error = last_error
             error_msg = f"Failed to initialize connection pool after {self._max_retries} attempts: {last_error}"
-            logger.error(error_msg)
-            raise RuntimeError(error_msg)
+            raise RuntimeError(error_msg) from last_error
 
     def _create_pool(self):
         """Create the connection pool with configuration."""
@@ -137,6 +138,7 @@ class ConnectionPool:
             # getconn holds the pool's lock while it connects: an unanswered
             # connect must fail fast, or every request queues behind it
             "connect_timeout": POOL_CONNECT_TIMEOUT,
+            "options": f"-c statement_timeout={STATEMENT_TIMEOUT_MS}",
         }
         if DB_CONFIG["password"]:
             conn_params["password"] = DB_CONFIG["password"]
@@ -196,13 +198,14 @@ class ConnectionPool:
     def _acquire_connection_with_retry(self) -> psycopg2.extensions.connection:
         """Acquire a connection, retrying past pool exhaustion and stale or failed connections.
 
-        The two retry budgets are separate on purpose: a stale connection says
-        nothing about how full the pool is, so discarding one must not spend an
-        attempt that a genuinely exhausted pool needs.
+        The budgets are separate on purpose. After a Postgres restart every
+        connection in the pool is stale, so all of them may be discarded before
+        a new one is opened.
         """
         last_error: Exception | None = None
         attempt = 0
         stale_discarded = 0
+        failed_connects = 0
 
         while attempt < POOL_ACQUIRE_RETRIES:
             try:
@@ -212,24 +215,24 @@ class ConnectionPool:
 
                 if not self._check_connection_health(conn):
                     stale_discarded += 1
-                    logger.warning(f"Stale connection detected, closing and retrying (stale {stale_discarded}/{POOL_STALE_CONNECTION_RETRIES})")
+                    logger.warning(f"Stale connection detected, closing and retrying (stale {stale_discarded}/{POOL_SIZE})")
                     self._discard_stale_connection(conn)
-                    if stale_discarded >= POOL_STALE_CONNECTION_RETRIES:
+                    if stale_discarded > POOL_SIZE:
                         raise DatabaseUnreachableError(f"Pool returned {stale_discarded} stale connections in a row; the database is not reachable")
                     continue
 
-                if attempt > 0 or stale_discarded > 0:
-                    logger.info(f"Connection acquired after {attempt + 1} attempts and {stale_discarded} stale or failed connections")
+                if attempt or stale_discarded or failed_connects:
+                    logger.info(f"Connection acquired after {attempt + 1} attempts, {stale_discarded} stale connections and {failed_connects} failed connects")
                 return conn
             except psycopg2.OperationalError as e:
                 # A new connection the server dropped mid-handshake: like a stale
                 # one, it says the database is unreachable, not that the pool is full
                 if is_permanent_connect_error(e):
                     raise DatabaseUnreachableError(f"Connecting failed permanently: {e}") from e
-                stale_discarded += 1
-                if stale_discarded >= POOL_STALE_CONNECTION_RETRIES:
-                    raise DatabaseUnreachableError(f"{stale_discarded} connection attempts in a row failed; the database is not reachable") from e
-                logger.warning(f"Connecting failed, retrying (unreachable {stale_discarded}/{POOL_STALE_CONNECTION_RETRIES}): {e}")
+                failed_connects += 1
+                if failed_connects >= POOL_CONNECT_ATTEMPTS:
+                    raise DatabaseUnreachableError(f"{failed_connects} connection attempts in a row failed; the database is not reachable") from e
+                logger.warning(f"Connecting failed, retrying ({failed_connects}/{POOL_CONNECT_ATTEMPTS}): {e}")
                 time.sleep(POOL_ACQUIRE_RETRY_DELAY)
             except pool.PoolError as e:
                 last_error = e
@@ -239,7 +242,6 @@ class ConnectionPool:
                     logger.warning(f"Pool exhausted, retrying in {delay:.2f}s (attempt {attempt}/{POOL_ACQUIRE_RETRIES})")
                     time.sleep(delay)
 
-        logger.error(f"Failed to acquire connection after {POOL_ACQUIRE_RETRIES} retries: {last_error}")
         raise PoolExhaustedError(f"Connection pool exhausted after {POOL_ACQUIRE_RETRIES} retries: {last_error}")
 
     @contextmanager
@@ -263,7 +265,7 @@ class ConnectionPool:
             from fastapi import HTTPException
 
             if not isinstance(e, HTTPException):
-                logger.error(f"Error with pooled connection: {e}")
+                logger.warning(f"Error with pooled connection: {e}")
             raise
         finally:
             if conn and self._pool:

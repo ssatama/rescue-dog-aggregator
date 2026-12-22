@@ -8,7 +8,7 @@ from fastapi.responses import RedirectResponse
 from psycopg2.extras import RealDictCursor
 from pydantic import ValidationError
 
-from api.dependencies import get_db_cursor
+from api.dependencies import POOLED_CURSOR
 from api.exceptions import APIException, handle_database_error, handle_validation_error
 from api.models.organization import Organization
 from api.models.requests import OrganizationFilterRequest
@@ -22,7 +22,7 @@ router = APIRouter()
 @router.get("/", response_model=list[Organization])
 def get_organizations(
     filters: OrganizationFilterRequest = Depends(),
-    cursor: RealDictCursor = Depends(get_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """
     Get all organizations.
@@ -104,7 +104,7 @@ def get_organizations(
 
 
 @router.get("/enhanced", response_model=list[dict])
-def get_enhanced_organizations(cursor: RealDictCursor = Depends(get_db_cursor)):
+def get_enhanced_organizations(cursor: RealDictCursor = POOLED_CURSOR):
     """
     Get all organizations with statistics and recent dogs in a single optimized query.
 
@@ -217,7 +217,7 @@ def get_enhanced_organizations(cursor: RealDictCursor = Depends(get_db_cursor)):
 
 
 @router.get("/{organization_slug}", response_model=Organization)
-def get_organization_by_slug(organization_slug: str, cursor: RealDictCursor = Depends(get_db_cursor)):
+def get_organization_by_slug(organization_slug: str, cursor: RealDictCursor = POOLED_CURSOR):
     """
     Get a specific organization by slug, with legacy ID redirect support.
 
@@ -286,7 +286,7 @@ def get_organization_by_slug(organization_slug: str, cursor: RealDictCursor = De
 
 # --- Legacy ID Route (Explicit Redirect) ---
 @router.get("/id/{organization_id}", response_model=Organization)
-def get_organization_by_id_legacy(organization_id: int, cursor: RealDictCursor = Depends(get_db_cursor)):
+def get_organization_by_id_legacy(organization_id: int, cursor: RealDictCursor = POOLED_CURSOR):
     """Legacy endpoint - redirects to slug URL."""
     try:
         cursor.execute(
@@ -311,7 +311,7 @@ def get_organization_by_id_legacy(organization_id: int, cursor: RealDictCursor =
 def get_organization_recent_dogs(
     organization_id: int,
     limit: int = 3,
-    cursor: RealDictCursor = Depends(get_db_cursor),
+    cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """
     Get the most recent dogs from a specific organization for preview thumbnails.
@@ -354,7 +354,7 @@ def get_organization_recent_dogs(
 
 
 @router.get("/{organization_id}/statistics")
-def get_organization_statistics(organization_id: int, cursor: RealDictCursor = Depends(get_db_cursor)):
+def get_organization_statistics(organization_id: int, cursor: RealDictCursor = POOLED_CURSOR):
     """
     Get statistics for a specific organization.
 

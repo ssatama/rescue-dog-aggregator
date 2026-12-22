@@ -31,7 +31,8 @@ def scrub_sensitive_data(event: dict[str, Any], hint: dict[str, Any]) -> dict[st
             exc_value = str(value.get("value", ""))
             # Only filter actual HTTP 404 exceptions, not arbitrary errors containing "404"
             http_exception_types = ("HTTPException", "StarletteHTTPException", "NotFoundError")
-            if exc_type in http_exception_types and ("404" in exc_value or "Not Found" in exc_value):
+            # The text starts with the status code; a 503 can hold "404" in its correlation ID
+            if exc_type in http_exception_types and exc_value.startswith("404"):
                 return None
 
     if "request" in event and "headers" in event["request"]:
@@ -96,6 +97,7 @@ def init_sentry(app_environment: str) -> None:
         traces_sample_rate=0.1,  # 10% sampling to reduce span volume
         attach_stacktrace=True,
         send_default_pii=False,
+        include_local_variables=False,  # local variables can hold connection strings
         before_send=scrub_sensitive_data,
         before_send_transaction=filter_transactions,
         release=os.getenv("SENTRY_RELEASE", "unknown"),

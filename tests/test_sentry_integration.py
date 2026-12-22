@@ -45,6 +45,7 @@ class TestSentryConfiguration:
 
                 assert call_kwargs["environment"] == "production"
                 assert call_kwargs["send_default_pii"] is False
+                assert call_kwargs["include_local_variables"] is False
 
     def test_sentry_sampling_rates_for_low_traffic(self) -> None:
         from api.monitoring import init_sentry
@@ -115,6 +116,10 @@ class TestSentryConfiguration:
     def test_404_filtering_does_not_drop_legitimate_errors(self) -> None:
         """Test that errors containing '404' but not HTTP exceptions are NOT filtered."""
         from api.monitoring import scrub_sensitive_data
+
+        # A 503 whose correlation ID happens to contain "404" is the only event of its failure (#854)
+        pool_event = {"exception": {"values": [{"type": "HTTPException", "value": "503: {'code': 'POOL_EXHAUSTED', 'correlation_id': 'a404b'}"}]}}
+        assert scrub_sensitive_data(pool_event, {}) is not None
 
         # ValueError with "404" in message should NOT be filtered
         value_error_event = {"exception": {"values": [{"type": "ValueError", "value": "User with ID 404 not found"}]}}

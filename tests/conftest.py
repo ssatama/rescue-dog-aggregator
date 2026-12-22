@@ -22,7 +22,6 @@ project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_root)
 
 from api.dependencies import (  # noqa: E402
-    get_db_cursor,
     get_pooled_db_cursor,
 )
 from api.main import app  # noqa: E402
@@ -158,28 +157,6 @@ def initialize_database_pool(request):
 # handling
 def override_get_db_cursor():
     """Dependency override that connects to the TEST database."""
-    test_db_params = {
-        "host": TEST_DB_HOST,
-        "user": TEST_DB_USER,
-        "password": TEST_DB_PASSWORD,
-        "database": TEST_DB_NAME,
-    }
-    conn = psycopg2.connect(**test_db_params)
-    cursor = conn.cursor(cursor_factory=RealDictCursor)
-    try:
-        yield cursor
-        conn.commit()
-    finally:
-        cursor.close()
-        conn.close()
-
-
-def override_get_pooled_db_cursor():
-    """Dependency override for pooled cursor that connects to the TEST database.
-
-    This override ensures test isolation by not using the connection pool
-    and instead creating fresh connections for each test.
-    """
     test_db_params = {
         "host": TEST_DB_HOST,
         "user": TEST_DB_USER,
@@ -404,9 +381,7 @@ def client():
     # Clear any existing overrides first
     app.dependency_overrides.clear()
 
-    # Set our overrides for both cursor types
-    app.dependency_overrides[get_db_cursor] = override_get_db_cursor
-    app.dependency_overrides[get_pooled_db_cursor] = override_get_pooled_db_cursor
+    app.dependency_overrides[get_pooled_db_cursor] = override_get_db_cursor
 
     with TestClient(app) as test_client:
         print("[conftest client] TestClient created.")

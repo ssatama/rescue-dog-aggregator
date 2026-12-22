@@ -10,9 +10,10 @@ from datetime import datetime, timedelta
 
 import psycopg2
 from fastapi import APIRouter, Depends, HTTPException
+from psycopg2.extras import RealDictCursor
 
 from api.auth import verify_admin_key
-from api.dependencies import get_database_connection
+from api.dependencies import POOLED_CURSOR
 from api.exceptions import APIException, handle_database_error
 from api.models.requests import MonitoringFilterRequest
 from config import DB_CONFIG
@@ -24,7 +25,7 @@ logger = logging.getLogger(__name__)
 @router.get("/scrapers", dependencies=[Depends(verify_admin_key)])
 def get_scraper_status(
     filters: MonitoringFilterRequest = Depends(),
-    db_conn=Depends(get_database_connection),
+    pooled_cursor: RealDictCursor = POOLED_CURSOR,
 ):
     """
     Get comprehensive status of all scrapers including recent performance.
@@ -32,7 +33,7 @@ def get_scraper_status(
     Returns per-organization scraper status and overall summary metrics.
     """
     try:
-        cursor = db_conn.cursor()
+        cursor = pooled_cursor.connection.cursor()  # rows as tuples
 
         # Get all organizations with optional filtering
         query = """
@@ -208,14 +209,14 @@ def get_scraper_status(
 
 
 @router.get("/scrapers/{organization_id}", dependencies=[Depends(verify_admin_key)])
-def get_individual_scraper_details(organization_id: int, db_conn=Depends(get_database_connection)):
+def get_individual_scraper_details(organization_id: int, pooled_cursor: RealDictCursor = POOLED_CURSOR):
     """
     Get detailed information about a specific scraper.
 
     Returns comprehensive metrics, recent scrapes, and failure analysis.
     """
     try:
-        cursor = db_conn.cursor()
+        cursor = pooled_cursor.connection.cursor()  # rows as tuples
 
         # Get organization info
         cursor.execute(
@@ -336,14 +337,14 @@ def get_individual_scraper_details(organization_id: int, db_conn=Depends(get_dat
 
 
 @router.get("/failures", dependencies=[Depends(verify_admin_key)])
-def get_failure_detection_metrics(db_conn=Depends(get_database_connection)):
+def get_failure_detection_metrics(pooled_cursor: RealDictCursor = POOLED_CURSOR):
     """
     Get failure detection metrics and recent failure analysis.
 
     Returns categorized failure counts and threshold information.
     """
     try:
-        cursor = db_conn.cursor()
+        cursor = pooled_cursor.connection.cursor()  # rows as tuples
 
         # Get failure counts by type (last 24 hours)
         try:
@@ -481,14 +482,14 @@ def get_failure_detection_metrics(db_conn=Depends(get_database_connection)):
 
 
 @router.get("/performance", dependencies=[Depends(verify_admin_key)])
-def get_performance_metrics(db_conn=Depends(get_database_connection)):
+def get_performance_metrics(pooled_cursor: RealDictCursor = POOLED_CURSOR):
     """
     Get system and scraper performance metrics.
 
     Returns timing, quality, and resource utilization metrics.
     """
     try:
-        cursor = db_conn.cursor()
+        cursor = pooled_cursor.connection.cursor()  # rows as tuples
 
         # Get scraper performance metrics (last 7 days)
         cursor.execute(
@@ -638,14 +639,14 @@ async def get_alerting_configuration():
 
 
 @router.get("/alerts/active", dependencies=[Depends(verify_admin_key)])
-def get_active_alerts(db_conn=Depends(get_database_connection)):
+def get_active_alerts(pooled_cursor: RealDictCursor = POOLED_CURSOR):
     """
     Get currently active alerts and alert summary.
 
     Returns alerts that require attention and summary by severity.
     """
     try:
-        cursor = db_conn.cursor()
+        cursor = pooled_cursor.connection.cursor()  # rows as tuples
 
         active_alerts = []
 

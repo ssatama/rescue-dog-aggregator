@@ -61,12 +61,12 @@ async def get_async_db_connection() -> AsyncGenerator[asyncpg.Connection, None]:
         raise validation_err
     except asyncpg.PostgresError as db_err:
         logger.error(f"[async_dependencies.py] AsyncPG error: {db_err}")
-        raise HTTPException(status_code=500, detail=f"Async database connection error: {db_err}")
+        raise HTTPException(status_code=500, detail="Database error")
     except Exception as e:
         logger.exception(f"[async_dependencies.py] Unexpected error: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Internal server error in async dependency: {type(e).__name__}: {e}",
+            detail="Internal server error",
         )
     finally:
         if conn:
