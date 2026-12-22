@@ -84,6 +84,30 @@ describe("Server Animals Service", () => {
     (fetch as jest.Mock).mockImplementation(originalFetch);
   });
 
+  // A 404 cached only under the breed page window would outlive the breed's return
+  it.each([
+    ["a breed", () => getBreedBySlug("comeback-hound")],
+    ["the Mixed group", () => getMixedBreedPageData()],
+  ])("rechecks %s missing from the long-cached stats under the scrape-purged tag", async (_, load) => {
+    const originalFetch = (fetch as jest.Mock).getMockImplementation();
+    (fetch as jest.Mock).mockImplementation(async (url: string, options: { next: { tags: string[] } }) => ({
+      ok: true,
+      json: async () => {
+        if (!url.includes("/breeds/stats")) return [];
+        return options.next.tags.includes("breed-stats")
+          ? {
+              total_dogs: 3,
+              qualifying_breeds: [{ primary_breed: "Comeback Hound", breed_slug: "comeback-hound", count: 3 }],
+              breed_groups: [{ name: "Mixed", count: 3 }],
+            }
+          : { total_dogs: 0, qualifying_breeds: [], breed_groups: [] };
+      },
+    }));
+
+    expect((await load())?.count).toBe(3);
+    (fetch as jest.Mock).mockImplementation(originalFetch);
+  });
+
   // Every scrape purges the listing tags; a dog page whose fetches carried them
   // would expire with all ~11K others on each scrape (#759).
   describe("dog page caching", () => {
@@ -397,6 +421,10 @@ describe("Server Animals Service", () => {
         ok: true,
         json: async () => mockBreedStats,
       });
+      (fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockBreedStats,
+      });
 
       const result = await getBreedBySlug("non-existent-breed");
       expect(result).toBeNull();
@@ -654,6 +682,17 @@ describe("Server Animals Service", () => {
 
   describe("getBreedBySlug error handling", () => {
     it("should return null when breed not found in stats", async () => {
+      (fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          total_dogs: 0,
+          unique_breeds: 0,
+          breed_groups: [],
+          qualifying_breeds: [],
+          purebred_count: 0,
+          crossbreed_count: 0,
+        }),
+      });
       (fetch as jest.Mock).mockResolvedValueOnce({
         ok: true,
         json: async () => ({

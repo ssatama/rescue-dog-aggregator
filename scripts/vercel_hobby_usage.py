@@ -47,7 +47,8 @@ def usage(days: int) -> dict[str, dict[str, float]]:
     for project in json.loads(out)["groupBy"]["data"]:
         for service in project["services"]:
             if service["quantity"]:
-                totals.setdefault(service["name"], {})[project["name"]] = service["quantity"]
+                per_project = totals.setdefault(service["name"], {})
+                per_project[project["name"]] = per_project.get(project["name"], 0) + service["quantity"]
     return totals
 
 

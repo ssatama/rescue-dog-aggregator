@@ -414,26 +414,28 @@ export const getStatistics = cache(
   { total_dogs: 0, total_organizations: 0, countries: [], organizations: [] },
 );
 
+async function fetchBreedStats(
+  cacheOptions: FetchCacheOptions = BREED_STATS_CACHE,
+): Promise<BreedStats> {
+  const response = await fetchWithRetry(`${API_URL}/api/animals/breeds/stats`, {
+    next: cacheOptions,
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to fetch breed stats: ${response.statusText}`,
+    );
+  }
+
+  const raw: unknown = await response.json();
+  return BreedStatsSchema.parse(stripNulls(raw));
+}
+
 export const getBreedStats = cache(
-  async (
-    cacheOptions: FetchCacheOptions = BREED_STATS_CACHE,
-  ): Promise<BreedStats> => {
-    const response = await fetchWithRetry(`${API_URL}/api/animals/breeds/stats`, {
-      next: cacheOptions,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to fetch breed stats: ${response.statusText}`,
-      );
-    }
-
-    const raw: unknown = await response.json();
-    return BreedStatsSchema.parse(stripNulls(raw));
-  },
+  fetchBreedStats,
   {
     total_dogs: 0,
     unique_breeds: 0,
@@ -579,6 +581,17 @@ function pickGalleryDogs(candidateDogs: Dog[], label: string): GalleryDog[] {
   return topDogs;
 }
 
+/**
+ * Looks a breed page's row up in the breed stats. When the long-cached copy
+ * lacks it, asks again under the listing cache: that answer is fresh since the
+ * last scrape, and its "breed-stats" tag lets the next scrape purge a cached
+ * 404, so a breed that comes back isn't missing for BREED_PAGE_CACHE's 14 days.
+ * Not the memoized getBreedStats: a memo hit skips the fetch, and with it the tag.
+ */
+async function findInBreedStats<T>(pick: (stats: BreedStats) => T | undefined): Promise<T | undefined> {
+  return pick(await getBreedStats(BREED_PAGE_CACHE)) ?? pick(await fetchBreedStats());
+}
+
 // Neither of these catches: a failure fails the render, which keeps the last
 // good page and reaches Sentry once through onRequestError
 
@@ -589,8 +602,8 @@ function pickGalleryDogs(candidateDogs: Dog[], label: string): GalleryDog[] {
  * a null is never held past the stats it came from.
  */
 export async function getMixedBreedPageData(): Promise<BreedPageData | null> {
-  const [breedStats, candidateDogs] = await Promise.all([
-    getBreedStats(BREED_PAGE_CACHE),
+  const [mixedGroup, candidateDogs] = await Promise.all([
+    findInBreedStats((stats) => stats.breed_groups?.find((g) => g.name === "Mixed" && g.count)),
     getAnimals(
       {
         breed_group: "Mixed",
@@ -600,8 +613,7 @@ export async function getMixedBreedPageData(): Promise<BreedPageData | null> {
       BREED_PAGE_CACHE,
     ),
   ]);
-  const mixedGroup = breedStats.breed_groups?.find((g) => g.name === "Mixed");
-  if (!mixedGroup?.count) {
+  if (!mixedGroup) {
     logger.warn("No Mixed group in the breed stats");
     return null;
   }
@@ -620,12 +632,12 @@ export async function getMixedBreedPageData(): Promise<BreedPageData | null> {
   };
 }
 
-export const getBreedBySlug = cache(async (slug: string): Promise<BreedPageData | null> => {
+// Not memoized, for the same reason
+export async function getBreedBySlug(slug: string): Promise<BreedPageData | null> {
   // Throws rather than answer the fallback, whose empty list would read as
   // "no such breed" and 404
-  const breedStats = await getBreedStats(BREED_PAGE_CACHE);
-  const breedData = breedStats.qualifying_breeds?.find(
-    (breed) => breed.breed_slug === slug,
+  const breedData = await findInBreedStats((stats) =>
+    stats.qualifying_breeds?.find((breed) => breed.breed_slug === slug),
   );
 
   if (!breedData) {
@@ -657,7 +669,7 @@ export const getBreedBySlug = cache(async (slug: string): Promise<BreedPageData 
       : getBreedDescription(breedData.primary_breed) ||
         `${breedData.primary_breed} dogs are wonderful companions looking for loving homes.`,
   };
-});
+}
 
 type ListFilter =
   | { primary_breed: string }
