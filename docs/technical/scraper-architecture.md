@@ -691,6 +691,10 @@ another non-200, or HTML without the post body, falls back to the browser.
 - Age: the DOB bullet from its label on (DOB, date of birth, birthday; a bare
   "born" can be the dog's puppies) is `date_of_birth`. A stated age anchors at
   the post's `article:published_time`, passed as `age_stated_at`.
+- Size: by the expected adult weight when the fact with the weight gives one
+  ("8kg, should be expected to reach 25-27kg" is Large), else by today's;
+  `properties.weight` stays today's (#860).
+- A listing title marked "reserved" or "adopted" is not available.
 - Rate: a 429 backs off (4 × `rate_limit_delay`) and retries once, then skips
   the dog. Don't run MISIs dry runs back to back (two on 2026-09-26 got 196
   429s).
@@ -784,8 +788,9 @@ static Astro HTML (rebuilt December 2026, #807).
   sizes), else the site's word. A dog still
   growing (the text says so, or under 12 months) gets no size and the save
   falls back to the breed's, unless the rescue gives an adult size ("klein
-  bleibend", "Endgröße"). Two size words give none. A dog whose page says it
-  is still growing ("im Wachstum", "wächst noch", "nicht ausgewachsen") and is
+  bleibend", "Endgröße", "50-60 cm werdend") or the dog is already Large.
+  Daisy's "Schulterhöhe" is read by the same code (#860). Two size words give
+  none. A dog whose page says it is still growing ("im Wachstum", "wächst noch", "nicht ausgewachsen") and is
   under 24 months is stored with `properties.size_pending`, which
   skip-existing doesn't skip, so each run reads it again until the page gives
   a grown size or the dog turns 2. A plain puppy height ("ca. 35 cm" at 4

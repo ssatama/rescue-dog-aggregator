@@ -403,22 +403,52 @@ def normalize_size(weight_text: str | None) -> str | None:
         return "XLarge"
 
 
+_KG_NUMBER = r"(\d+(?:[.,]\d+)?)"
+# Not a number cut out of a date or a decimal; "approx.22 kg" is a whole one
+_WEIGHT = re.compile(r"(?<!\d)(?<!\d[/.,])(?<!\d\s,)" + _KG_NUMBER + r"\s*(?:[-–/]\s*" + _KG_NUMBER + r"\s*)?(?:kgs?|kilos?|kilograms?)\b")
+# "20-22kg when she's fully grown", "around 15kg as a fully grown dog", "20 kg at full size"
+_WHEN_GROWN = re.compile(r"\s*(?:kg\s*)?(?:(?:when|once|as|at)\b[^,.;]{0,20})?\bfull(?:y[\s-]+grown|[\s-]+(?:size|grown))\b")
+# "should be around 15kg", "expected to weigh up to 20 kg", "will grow to be around 22kg"
+_EXPECTED = re.compile(r"\b(?:should|will|expected|grow|reach|full size|fully grown)\b")
+
+
+def _weights(text: str) -> list[tuple[re.Match, float]]:
+    """Every weight in lower-case text, in kg; a range counts by its middle."""
+    weights = []
+    for match in _WEIGHT.finditer(text):
+        low = float(match.group(1).replace(",", "."))
+        high = float(match.group(2).replace(",", ".")) if match.group(2) else None
+        # "around 21-2 kg" is a typo for 21-22, not 11.5
+        weight = (low + high) / 2 if high is not None and high >= low else low
+        # "DOB 10/2023 - 18kg": a year run into a weight is not one
+        if weight > MAX_DOG_WEIGHT_KG:
+            weight = high if high is not None and high <= MAX_DOG_WEIGHT_KG else None
+        if weight is not None:
+            weights.append((match, weight))
+    return weights
+
+
 def extract_weight_kg_legacy(text: str | None) -> float | None:
     """The first weight in the text, in kg: "10 kg", "weighs around 22-25kg" (the middle of a range).
 
     The first is the current weight; posts add the expected adult weight after
     it ("weighs around 6kg, should be around 15kg at full size").
     """
-    if not text:
+    weights = _weights(text.lower()) if text else []
+    return weights[0][1] if weights else None
+
+
+def adult_weight_kg(text: str | None) -> float | None:
+    """The weight the dog's size goes by: the expected adult weight when the text gives one, else the current (#860)."""
+    text = (text or "").lower()
+    weights = _weights(text)
+    if not weights:
         return None
-    for match in re.finditer(r"(?<![\d/.,])(\d+(?:[.,]\d+)?)\s*(?:[-–]\s*(\d+(?:[.,]\d+)?)\s*)?(?:kgs?|kilos?|kilograms?)\b", text.lower()):
-        low = float(match.group(1).replace(",", "."))
-        high = float(match.group(2).replace(",", ".")) if match.group(2) else None
-        # "around 21-2 kg" is a typo for 21-22, not 11.5
-        weight = (low + high) / 2 if high is not None and high >= low else low
-        # "DOB 10/2023 - 18kg": a year run into a weight is not one
-        if weight <= MAX_DOG_WEIGHT_KG:
+    for match, weight in weights:
+        if _WHEN_GROWN.match(text, match.end()):
             return weight
-        if high is not None and high <= MAX_DOG_WEIGHT_KG:
-            return high
-    return None
+    starts = [0, *(match.end() for match, _ in weights)]
+    expected = [weight for (match, weight), start in zip(weights, starts) if _EXPECTED.search(text, start, match.start())]
+    # A lower number is about something else: "should lose 3-4 kg", "small dogs over 5kg"
+    today = weights[0][1]
+    return next((weight for weight in reversed(expected) if weight >= today), today)

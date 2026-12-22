@@ -74,12 +74,12 @@ class TestPostBody:
         for name in ("tea_things_you_have_to_know", "olly_2026_dob", "yuk_2026_story"):
             assert all(fact.strip() for fact in _parse(name)["properties"]["raw_bullet_points"])
 
-    def test_weight_with_a_space_sets_the_size(self):
-        """Yuk: "current weight is 10 kg"."""
+    def test_the_size_is_the_expected_adult_one(self):
+        """Yuk: "current weight is 10 kg. He will be a medium-sized dog when fully grown, around 15–17 kg." (#860)"""
         dog = _parse("yuk_2026_story")
 
         assert dog["properties"]["weight"] == "10.0kg"
-        assert dog["size"] == "Small"
+        assert dog["size"] == "Medium"
 
     def test_no_page_text_excerpt_is_stored(self):
         """It was the first 2,000 characters of the page, which start with the menu."""
@@ -124,7 +124,7 @@ class TestFetch(ScraperTestBase):
 
         browser.assert_not_called()
         assert (dog["name"], dog["external_id"], dog["adoption_url"]) == ("Yuk", "mar-__yuk", "https://www.misisrescue.com/post/__yuk")
-        assert dog["standardized_size"] == "Small"
+        assert dog["standardized_size"] == "Medium"
         assert dog["primary_image_url"]
 
     @pytest.mark.unit
@@ -230,6 +230,8 @@ def test_a_named_cross_is_the_breed(facts, breed):
         (["2.5 y old", "20-22kg"], "2.5 years"),
         (["nearly 4 months old", "Mixed breed"], "4 months"),
         (["5.5 months old"], "5 months"),
+        (["1 ,5 years old"], "1.5 years"),  # Nova was stored as 5 (#860)
+        (["Rescued in 2019 , 5 years old"], "5 years"),
         (["Spayed 2 months ago"], None),
         (["Estimated to be around 3 years old"], "3 years"),
         (["Arrived at 6 months, now 2 years old"], "2 years"),
@@ -298,12 +300,46 @@ def test_a_birthday_anniversary_is_not_a_date_of_birth():
         ("current weight is 10 kg", 10.0),
         ("DOB 10/2023 - 18kg", 18.0),
         ("DOB 2023 - 18kg", 18.0),
+        ("approx.22-3 kilos", 22.0),  # Lexy was stored as 3 kg (#860)
+        ("approx.14 kg", 14.0),
+        ("25/26kg", 25.5),
     ],
 )
 def test_weights_as_the_rescue_writes_them(fact, kg):
     from scrapers.misis_rescue.normalizer import extract_weight_kg_legacy
 
     assert extract_weight_kg_legacy(fact) == kg
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("facts", "weight", "size"),
+    [
+        # The expected adult weight, however the post puts it (#860)
+        (["weighs around 8kg, should be expected to reach 25-27kg"], 8.0, "Large"),
+        (["6-7 kg now, around 20 kg fully grown"], 6.5, "Medium"),
+        (["weighs around 6kg, should be around 15kg at full size"], 6.0, "Medium"),
+        (["Current weight around 15kg, 20-22kg when she's fully grown"], 15.0, "Medium"),
+        (["12-15kg, expected to weigh up to 20 kg ( short legged )"], 13.5, "Medium"),
+        (["8 kg, probably will grow to be around 22-3kg"], 8.0, "Medium"),
+        (["Currently around 8kg. Should be around 13kg once he is fully grown."], 8.0, "Medium"),
+        (["Weighs around 6-7kg, should be around 15kg kg as a fully grown dog"], 6.5, "Medium"),
+        (["approx.20kg at his full size"], 20.0, "Medium"),
+        (["4.5 kg and should be around 10kg as fully grown girl"], 4.5, "Small"),
+        (["currently 6kg, at full size 30kg"], 6.0, "Large"),
+        # No adult weight: today's, and only from the fact that gives it
+        (["around 12 kg and should get a couple of kilos due to muscle mass gains"], 12.0, "Medium"),
+        (["12 kg and should gain another 2-3 kg due to muscle mass gains"], 12.0, "Medium"),
+        (["28 kg, should lose 3-4 kg"], 28.0, "Large"),
+        (["27kg, will be happy with small dogs over 5kg"], 27.0, "Large"),
+        (["7kg", "should not live with dogs over 30 kg"], 7.0, "Small"),
+        (["mixed breed"], None, None),
+    ],
+)
+def test_the_size_is_the_adult_dogs(facts, weight, size):
+    from scrapers.misis_rescue.detail_parser import weight_and_size
+
+    assert weight_and_size(facts) == (weight, size)
 
 
 @pytest.mark.unit

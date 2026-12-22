@@ -11,9 +11,9 @@ from scrapers.tierschutzverein_europa.translations import (
     translate_age,
     translate_breed,
     translate_gender,
-    translate_size,
 )
 from services.database_service import scraped_columns
+from utils.dog_size import size_from_height_text
 from utils.standardization import standardize_age, standardize_breed
 from utils.unified_standardization import UnifiedStandardizer
 
@@ -197,7 +197,7 @@ class TestTranslationFunctions:
         ],
     )
     def test_translate_size_from_shoulder_height(self, height_text, expected):
-        assert translate_size(height_text, age_months=36) == expected
+        assert size_from_height_text(height_text, age_months=36) == expected
 
     @pytest.mark.unit
     @pytest.mark.parametrize(
@@ -215,6 +215,17 @@ class TestTranslationFunctions:
             ("ca. 35 cm, wächst noch (mittel bis groß)", 36, None),
             ("35 cm, 6 kg", 4, None),
             ("50 cm", 6, None),
+            # The adult's height after today's
+            ("aktuell ca. 35 cm (ca. 50 cm werdend)", 5, "Medium"),
+            ("aktuell 30 cm, ca. 60 cm werdend", 5, "Large"),
+            ("45 cm (ca. 60 cm ausgewachsen)", 5, "Large"),
+            ("35 cm (ca. 50-55 cm werdend)", 5, "Medium"),
+            ("ca. 45 cm groß werdend", 5, "Medium"),
+            ("ca. 35 cm mittelgroß werdend", 5, "Medium"),
+            ("30 cm klein bleibend", 5, "Small"),
+            ("ca. 60 cm werdend (aktuell 35 cm)", 5, "Large"),
+            ("ca. 63 cm", 8, "Large"),  # already Large: it won't shrink (#860)
+            ("ca. 60 cm, im Wachstum", 8, "Large"),
             ("mittelgroß", 11, None),
             # ...unless the rescue gives the adult's size
             ("klein bleibend, im Wachstum", 3, "Small"),
@@ -237,7 +248,7 @@ class TestTranslationFunctions:
         ],
     )
     def test_translate_size_of_a_growing_dog(self, height_text, age_months, expected):
-        assert translate_size(height_text, age_months) == expected
+        assert size_from_height_text(height_text, age_months) == expected
 
     @pytest.mark.unit
     def test_stated_age_months(self):

@@ -22,7 +22,7 @@ from bs4 import BeautifulSoup, Tag
 
 from utils.birth_dates import parse_birth_date
 
-from .normalizer import extract_breed, extract_sex, normalize_name, normalize_size
+from .normalizer import adult_weight_kg, extract_breed, extract_sex, normalize_name, normalize_size
 from .normalizer import extract_breed_from_text_legacy as extract_breed_from_text
 from .normalizer import extract_sex_from_text_legacy as extract_sex_from_text
 from .normalizer import extract_weight_kg_legacy as extract_weight_kg
@@ -43,9 +43,9 @@ FACT_SEPARATOR = re.compile(r"\s*[✔❣💕💙💛💜🧡❤️🩺🏡]+\ufe
 # "2.5 y old", "11 months old", "Age: 1,5-2 years", "Approx.2 years old"
 NOT_THE_AGE = re.compile(r"\b(?:over|under|than|for|since|after|when|at|in)\b", re.IGNORECASE)
 AGE_QUALIFIERS = re.compile(r"\b(?:approx|approximately|around|about|nearly|roughly|between|circa|ca)\b", re.IGNORECASE)
-# Group 4: the months of "2 years (and) 3 months", one age
+# Group 4: the months of "2 years (and) 3 months", one age. "1 ,5 years" is 1.5, not 5
 STATED_AGE = re.compile(
-    r"(\d+(?:[.,]\d+)?)\s*(?:[-–]\s*(\d+(?:[.,]\d+)?)\s*)?(y/o|yo|y|yrs?|years?|months?)\b(?:,?\s*(?:and\s+)?(\d+)\s*months?\b)?",
+    r"((?<!\d)\d\s,\d+|\d+(?:[.,]\d+)?)\s*(?:[-–]\s*(\d+(?:[.,]\d+)?)\s*)?(y/o|yo|y|yrs?|years?|months?)\b(?:,?\s*(?:and\s+)?(\d+)\s*months?\b)?",
     re.IGNORECASE,
 )
 
@@ -84,7 +84,7 @@ def stated_age(facts: list[str]) -> str | None:
         match = next((m for i, m in enumerate(matches) if _is_the_dogs_age(fact, m, matches[i - 1].end() if i else 0)), None)
         if not match:
             continue
-        low = float(match.group(1).replace(",", "."))
+        low = float(match.group(1).replace(" ", "").replace(",", "."))
         high = float(match.group(2).replace(",", ".")) if match.group(2) else None
         unit = "months" if match.group(3).lower().startswith("m") else "years"
         if unit == "years" and high is None and match.group(4):
@@ -167,6 +167,14 @@ def _meta_date(soup: BeautifulSoup, prop: str) -> str | None:
         return None
 
 
+def weight_and_size(facts: list[str]) -> tuple[float | None, str | None]:
+    """(weight today in kg, adult size) from the first fact that gives a weight (#860)."""
+    for fact in facts:
+        if weight_kg := extract_weight_kg(fact):
+            return weight_kg, normalize_size(f"{adult_weight_kg(fact)}kg")
+    return None, None
+
+
 class MisisRescueDetailParser:
     """Parser for MisisRescue dog detail pages."""
 
@@ -209,15 +217,12 @@ class MisisRescueDetailParser:
         result["breed"] = extract_breed(facts) or extract_breed_from_text(post_text)
         result["sex"] = extract_sex(facts) or extract_sex_from_text(post_text)
 
-        for fact in facts:
-            weight_kg = extract_weight_kg(fact)
-            if weight_kg:
-                result["properties"]["weight"] = f"{weight_kg}kg"
-                size = normalize_size(f"{weight_kg}kg")
-                if size:
-                    result["size"] = size
-                    result["properties"]["standardized_size"] = size
-                break
+        weight_kg, size = weight_and_size(facts)
+        if weight_kg:
+            result["properties"]["weight"] = f"{weight_kg}kg"
+        if size:
+            result["size"] = size
+            result["properties"]["standardized_size"] = size
 
         # The stated age was written when the rescue published the post, which
         # can be years before we read it (#561). Published, not modified: a

@@ -9,7 +9,8 @@ from services.playwright_browser_service import (
     PlaywrightOptions,
     get_playwright_service,
 )
-from utils.dog_size import size_from_height_cm
+from utils.birth_dates import age_columns
+from utils.dog_size import awaits_grown_size, size_from_height_text
 from utils.shared_extraction_patterns import gallery_urls
 
 # The footer is excluded by position, so this floor only has to keep out short
@@ -313,12 +314,19 @@ class DaisyFamilyRescueDogDetailScraper:
 
         # Process height and determine size
         if "Schulterhöhe:" in steckbrief_data:
-            height = self._parse_height(steckbrief_data["Schulterhöhe:"])
+            height_text = steckbrief_data["Schulterhöhe:"]
+            height = self._parse_height(height_text)
             if height:
                 processed_data.setdefault("properties", {})["height_cm"] = height
-                size = self._determine_size(height)
-                if size:
-                    processed_data["size"] = size
+
+            # A puppy's height today isn't its adult size (#860)
+            age_months = age_columns(processed_data).age_min_months
+            size = size_from_height_text(height_text, age_months)
+            if size:
+                processed_data["size"] = size
+            elif awaits_grown_size(height_text, age_months):
+                # Skip-existing reads the dog again until its page gives a grown size (#631)
+                processed_data.setdefault("properties", {})["size_pending"] = True
 
         # Process location/origin
         if "Herkunft:" in steckbrief_data:
@@ -402,32 +410,29 @@ class DaisyFamilyRescueDogDetailScraper:
         return breed_text
 
     def _parse_weight(self, weight_text: str) -> float | None:
-        """Parse weight from text like '19 kg'."""
+        """Parse weight from text like '19 kg' or '12,5 kg'."""
         if not weight_text:
             return None
 
         # Extract number followed by kg
-        weight_match = re.search(r"(\d+(?:\.\d+)?)\s*kg", weight_text.lower())
+        weight_match = re.search(r"(\d+(?:[.,]\d+)?)\s*kg", weight_text.lower())
         if weight_match:
-            return float(weight_match.group(1))
+            return float(weight_match.group(1).replace(",", "."))
 
         return None
 
-    def _parse_height(self, height_text: str) -> int | None:
-        """Parse height from text like '53 cm'."""
+    def _parse_height(self, height_text: str) -> int | float | None:
+        """Parse height from text like '53 cm' or '53,5 cm'."""
         if not height_text:
             return None
 
         # Extract number followed by cm
-        height_match = re.search(r"(\d+)\s*cm", height_text.lower())
+        height_match = re.search(r"(\d+(?:[.,]\d+)?)\s*cm", height_text.lower())
         if height_match:
-            return int(height_match.group(1))
+            height = float(height_match.group(1).replace(",", "."))
+            return int(height) if height.is_integer() else height
 
         return None
-
-    def _determine_size(self, height_cm: int) -> str | None:
-        """Size by shoulder height, on the scale shared with Tierschutzverein (#631)."""
-        return size_from_height_cm(height_cm)
 
     def _parse_location(self, location_text: str) -> str | None:
         """Parse location from text."""
