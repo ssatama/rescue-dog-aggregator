@@ -266,14 +266,6 @@ export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
       return [{ slug: "bella-labrador-mix" }];
     }
 
-    if (process.env.NODE_ENV === "test" && process.env.JEST_WORKER_ID) {
-      const { getAllAnimals } = await import("../../../services/animalsService");
-      const dogs = await getAllAnimals();
-      return dogs
-        .filter((dog): dog is Dog & { slug: string } => typeof dog.slug === "string" && dog.slug !== "")
-        .map((dog) => ({ slug: dog.slug }));
-    }
-
     const { getAllAnimalsForSitemap } = await import("../../../services/animalsService");
     const dogs = await getAllAnimalsForSitemap();
 

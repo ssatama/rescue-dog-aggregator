@@ -10,7 +10,6 @@ import {
   BreedStatsSchema,
   StatisticsSchema,
   CountryStatsResponseSchema,
-  EnhancedDogContentItemSchema,
 } from "../schemas/animals";
 import { FilterCountsResponseSchema } from "../schemas/common";
 import type { BreedStats } from "../schemas/animals";
@@ -525,44 +524,6 @@ export async function getAllMetadata(cacheOptions?: FetchCacheOptions): Promise<
   };
 }
 
-export const getAllAnimals = cache(
-  async (
-    params: { limit?: string | number; offset?: string | number } = {},
-
-
-  ): Promise<Dog[]> => {
-    const queryParams = new URLSearchParams();
-
-    if (params.limit) queryParams.append("limit", String(params.limit));
-    else queryParams.append("limit", "1000");
-
-    if (params.offset) queryParams.append("offset", String(params.offset));
-
-    const url = `${API_URL}/api/animals/?${queryParams.toString()}`;
-
-    const response = await fetchWithRetry(url, {
-      next: {
-        revalidate: 3600,
-        tags: ["all-animals"],
-      },
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to fetch all animals: ${response.statusText}`,
-      );
-    }
-
-    const raw: unknown = await response.json();
-    const parsed = z.array(ApiDogSchema).parse(stripNulls(raw));
-    return transformApiDogsToDogs(parsed);
-  },
-  [],
-);
-
  
 // The newest six with a photo and a page, for the breed page's gallery
 function pickGalleryDogs(candidateDogs: Dog[], label: string): GalleryDog[] {
@@ -709,76 +670,9 @@ async function fetchListCounts(
  */
 export const getListCounts = cache(fetchListCounts, null);
 
-interface EnhancedContent {
-  description: string;
-  tagline: string;
-}
-
-export const getEnhancedDogContent = cache(
-  async (animalId: number | string | null, slug?: string): Promise<EnhancedContent | null> => {
-    if (!animalId) return null;
-
-    try {
-      const url = `${API_URL}/api/animals/enhanced/detail-content?animal_ids=${animalId}`;
-
-      const response = await fetchWithRetry(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        next: {
-          revalidate: DOG_PAGE_REVALIDATE,
-          // The slug tag lets a dog's own purge (e.g. after profiling) refresh
-          // this too; nothing purges the other two (#759)
-          tags: ["enhanced", `animal-enhanced-${animalId}`, ...(slug ? [slug] : [])],
-        },
-      });
-
-      if (!response.ok) {
-        logger.warn(`Enhanced content not available for animal ${animalId}`);
-        return null;
-      }
-
-      const raw: unknown = await response.json();
-      const validated = z
-        .array(EnhancedDogContentItemSchema)
-        .parse(stripNulls(raw));
-
-      const enhanced = validated[0] || null;
-
-      if (
-        enhanced?.has_enhanced_data &&
-        enhanced.description &&
-        enhanced.tagline
-      ) {
-        return {
-          description: enhanced.description,
-          tagline: enhanced.tagline,
-        };
-      }
-
-      return null;
-    } catch (error) {
-      logger.error(
-        `Error fetching enhanced content for animal ${animalId}:`,
-        error,
-      );
-      reportError(error, { context: "getEnhancedDogContent", animalId });
-      Sentry.withScope((scope) => {
-        scope.setTag("feature", "animals");
-        scope.setTag("operation", "getEnhancedDogContent");
-        scope.setContext("request", { animalId });
-        Sentry.captureException(error);
-      });
-      return null;
-    }
-  },
-);
-
 export type DogWithLlm = Dog & {
   llm_description?: string;
   llm_tagline?: string;
-  has_llm_data?: boolean;
 };
 
 export const getAnimalBySlug = cache(async (slug: string): Promise<DogWithLlm | null> => {
@@ -814,25 +708,13 @@ export const getAnimalBySlug = cache(async (slug: string): Promise<DogWithLlm | 
     const parsed = ApiDogSchema.parse(stripNulls(raw));
     const animal = transformApiDogToDog(parsed);
 
-    // A retired dog's page shows no profile text, so don't fetch and cache it
+    // A retired dog's page shows no profile text
     if (animal.active === false) return animal;
 
-    try {
-      const enhanced = await getEnhancedDogContent(parsed.id, slug);
-      if (enhanced) {
-        return {
-          ...animal,
-          llm_description: enhanced.description,
-          llm_tagline: enhanced.tagline,
-          has_llm_data: true,
-        };
-      }
-    } catch (enhancedError) {
-      logger.warn(`Enhanced content unavailable for ${slug}:`, enhancedError);
-      reportError(enhancedError, { context: "getAnimalBySlug.enhanced", slug });
-    }
+    const { description, tagline } = animal.dog_profiler_data ?? {};
+    if (!description || !tagline) return animal;
 
-    return animal;
+    return { ...animal, llm_description: description, llm_tagline: tagline };
   } catch (error) {
     logger.error(`Error fetching animal ${slug}:`, error);
     reportError(error, { context: "getAnimalBySlug", slug });

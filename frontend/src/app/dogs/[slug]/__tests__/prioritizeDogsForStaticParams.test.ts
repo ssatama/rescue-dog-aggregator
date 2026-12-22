@@ -1,26 +1,22 @@
 import { prioritizeDogsForStaticParams } from "../prioritizeDogsForStaticParams";
-import type { Dog } from "../../../../types/dog";
+import type { SitemapDog } from "../../../../schemas/animals";
 
 const NOW = new Date("2026-04-28T00:00:00Z");
 const RECENT_DATE = new Date("2026-04-15T00:00:00Z").toISOString();
 const OLD_DATE = new Date("2025-12-01T00:00:00Z").toISOString();
 
-const buildDog = (overrides: Partial<Dog>): Dog =>
-  ({
-    id: 1,
-    slug: "default-slug",
-    name: "Default",
-    organization_id: 1,
-    status: "available",
-    ...overrides,
-  }) as Dog;
+const buildDog = (overrides: Partial<SitemapDog>): SitemapDog => ({
+  id: 1,
+  slug: "default-slug",
+  name: "Default",
+  ...overrides,
+});
 
 describe("prioritizeDogsForStaticParams", () => {
   it("drops dogs without a slug", () => {
     const dogs = [
       buildDog({ slug: "a-1", primary_image_url: "x" }),
       buildDog({ slug: "", primary_image_url: "x" }),
-      buildDog({ slug: undefined as unknown as string, primary_image_url: "x" }),
     ];
     expect(prioritizeDogsForStaticParams(dogs, 10, NOW)).toEqual([{ slug: "a-1" }]);
   });
@@ -30,10 +26,10 @@ describe("prioritizeDogsForStaticParams", () => {
       buildDog({ slug: "no-signals" }),
       buildDog({ slug: "recent-only", created_at: RECENT_DATE }),
       buildDog({ slug: "image-only", primary_image_url: "x" }),
-      buildDog({ slug: "llm-only", llm_description: "blurb" }),
+      buildDog({ slug: "llm-only", profile_description: "blurb" }),
       buildDog({
         slug: "all-signals",
-        llm_description: "blurb",
+        profile_description: "blurb",
         primary_image_url: "x",
         created_at: RECENT_DATE,
       }),
@@ -48,19 +44,6 @@ describe("prioritizeDogsForStaticParams", () => {
       "recent-only",
       "no-signals",
     ]);
-  });
-
-  it("treats dog_profiler_data.description as LLM content", () => {
-    const dogs = [
-      buildDog({ slug: "plain" }),
-      buildDog({
-        slug: "profiler",
-        dog_profiler_data: { description: "Friendly", tagline: "" } as Dog["dog_profiler_data"],
-      }),
-    ];
-
-    const result = prioritizeDogsForStaticParams(dogs, 10, NOW);
-    expect(result[0].slug).toBe("profiler");
   });
 
   it("treats dogs older than 30 days as not recent", () => {
@@ -108,7 +91,7 @@ describe("prioritizeDogsForStaticParams", () => {
     const dogs = [
       buildDog({
         slug: "a-1",
-        llm_description: "x",
+        profile_description: "x",
         primary_image_url: "x",
         created_at: RECENT_DATE,
       }),

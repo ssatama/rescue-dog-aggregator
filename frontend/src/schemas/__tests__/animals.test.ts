@@ -7,7 +7,6 @@ import {
   SwipeResponseSchema,
   StatisticsSchema,
   CountryStatsResponseSchema,
-  EnhancedDogContentItemSchema,
 } from "../animals";
 import { FilterCountsResponseSchema } from "../common";
 import { SwipeCountrySchema } from "../swipe";
@@ -450,37 +449,6 @@ describe("CountryStatsResponseSchema", () => {
     expect(() =>
       CountryStatsResponseSchema.parse({ total: 100 }),
     ).toThrow(ZodError);
-  });
-});
-
-describe("EnhancedDogContentItemSchema", () => {
-  it("parses valid enhanced content", () => {
-    const result = EnhancedDogContentItemSchema.parse({
-      id: 123,
-      description: "A playful dog",
-      tagline: "Your best friend",
-      has_enhanced_data: true,
-    });
-    expect(result.id).toBe(123);
-    expect(result.has_enhanced_data).toBe(true);
-  });
-
-  it("accepts empty object", () => {
-    const result = EnhancedDogContentItemSchema.parse({});
-    expect(result).toBeDefined();
-  });
-
-  it("handles null values after stripNulls", () => {
-    const raw = {
-      id: 123,
-      description: null,
-      tagline: null,
-      has_enhanced_data: false,
-    };
-    const result = EnhancedDogContentItemSchema.parse(stripNulls(raw));
-    expect(result.description).toBeUndefined();
-    expect(result.tagline).toBeUndefined();
-    expect(result.has_enhanced_data).toBe(false);
   });
 });
 

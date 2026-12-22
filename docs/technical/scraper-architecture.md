@@ -519,7 +519,7 @@ through and are skipped.
   `getAgeCategory`, and JSON-LD and the compare view use `formatCurrentAge`,
   both from the months (#635).
 - **The story is `properties.description`** (#568), the one key every reader
-  uses (sitemap filter, prompt, page). The LLM grounding check
+  uses (sitemap captions, prompt, page). The LLM grounding check
   (`services/llm/grounding.py`) takes the longest string, or list of strings,
   in `properties`.
 - **Each run profiles new dogs and up to 10 older ones still without a
