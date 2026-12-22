@@ -73,14 +73,16 @@ def _tags_from(mock_invalidate_sync) -> list[str]:
 
 @pytest.mark.unit
 class TestCompleteScrapeLogCacheInvalidation:
-    """``complete_scrape_log`` purges on success, and on any status when dogs changed (#557)."""
+    """``complete_scrape_log`` purges on any status, but only when dogs changed (#557)."""
 
-    def test_fires_on_success(self, scraper, mock_invalidate_sync):
+    def test_fires_when_dogs_changed(self, scraper, mock_invalidate_sync):
+        scraper.mark_animal_changed(1)
         scraper.complete_scrape_log(status="success", animals_found=10)
         mock_invalidate_sync.assert_called_once()
         assert AGGREGATE_TAGS.issubset(set(_tags_from(mock_invalidate_sync)))
 
     def test_fires_even_when_the_log_write_raises(self, scraper, mock_invalidate_sync):
+        scraper.mark_animal_changed(1)
         scraper.database_service.complete_scrape_log.side_effect = RuntimeError("write failed")
 
         with pytest.raises(RuntimeError):
@@ -129,6 +131,7 @@ class TestInvalidationIsScopedToChangedDogs:
 
     def test_never_sends_fanout_tags(self, scraper, mock_invalidate_sync):
         """The whole point of the change: "animal"/"enhanced" purge ~1,300 pages."""
+        scraper.mark_animal_changed(1)
         scraper.complete_scrape_log(status="success", animals_found=10)
         sent = set(_tags_from(mock_invalidate_sync))
         assert not (sent & FANOUT_TAGS), f"fan-out tags leaked into invalidation: {sent & FANOUT_TAGS}"
@@ -146,12 +149,12 @@ class TestInvalidationIsScopedToChangedDogs:
         assert "bella-lab-102" in sent
         assert AGGREGATE_TAGS.issubset(sent)
 
-    def test_no_changed_dogs_sends_only_aggregate_tags(self, scraper, mock_db, mock_invalidate_sync):
-        """A scrape where nothing changed must not purge any detail page."""
+    def test_a_run_with_no_changed_dogs_purges_nothing(self, scraper, mock_db, mock_invalidate_sync):
+        """Purging the listings anyway re-rendered them for every quiet rescue (#758)."""
         scraper.complete_scrape_log(status="success", animals_found=50)
 
         mock_db.get_slugs_for_animals.assert_not_called()
-        assert set(_tags_from(mock_invalidate_sync)) == AGGREGATE_TAGS
+        mock_invalidate_sync.assert_not_called()
 
     def test_deduplicates_repeated_animal_ids(self, scraper, mock_db, mock_invalidate_sync):
         """An animal touched twice in one run must be requested once."""
@@ -184,23 +187,3 @@ class TestInvalidationIsScopedToChangedDogs:
         scraper.complete_scrape_log(status="success", animals_found=1)
 
         mock_db.get_slugs_for_animals.assert_not_called()
-
-
-@pytest.mark.unit
-class TestIndexNowNotification:
-    """Changed dog pages are pushed to IndexNow alongside the cache purge (#440)."""
-
-    def test_submits_the_changed_dog_slugs(self, scraper, mock_db, mock_invalidate_sync):
-        scraper.mark_animal_changed(101)
-        mock_db.get_slugs_for_animals.return_value = ["rex-terrier-101"]
-
-        with patch("services.indexnow_client.submit_dog_urls_sync") as submit:
-            scraper.complete_scrape_log(status="success", animals_found=1)
-
-        submit.assert_called_once_with(["rex-terrier-101"])
-
-    def test_nothing_changed_submits_nothing(self, scraper, mock_db, mock_invalidate_sync):
-        with patch("services.indexnow_client.submit_dog_urls_sync") as submit:
-            scraper.complete_scrape_log(status="success", animals_found=50)
-
-        submit.assert_not_called()

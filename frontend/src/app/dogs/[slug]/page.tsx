@@ -9,6 +9,7 @@ import {
   generateFallbackDescription,
 } from "../../../utils/descriptionQuality";
 import DogDetailClient from "./DogDetailClient";
+import RetiredDogPage from "../../../components/dogs/detail/RetiredDogPage";
 import DogDetailSkeleton from "../../../components/ui/DogDetailSkeleton";
 import Layout from "../../../components/layout/Layout";
 import { prioritizeDogsForStaticParams } from "./prioritizeDogsForStaticParams";
@@ -223,6 +224,16 @@ export async function DogDetailPageAsync(props: DogDetailPageProps): Promise<Rea
     if (initialDog.slug && initialDog.slug !== resolvedParams.slug) {
       permanentRedirect(`/dogs/${initialDog.slug}`);
     }
+  }
+
+  // About 9 in 10 dog pages are retired dogs, visited almost only by crawlers.
+  // A small page with no client payload keeps their ISR writes down (#758).
+  if (initialDog?.active === false) {
+    return (
+      <Layout>
+        <RetiredDogPage dog={initialDog} />
+      </Layout>
+    );
   }
 
   // Server-fetched so the HTML carries real links to the dog's breed page and to three

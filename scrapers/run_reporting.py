@@ -81,7 +81,9 @@ class RunReporting:
             self._unwritten_completion = None if written else write
         finally:
             # After the write, even one that raised: the changed dogs are saved either way
-            if status == "success" or self._changed_animal_ids:
+            # A run that changed no dog purges nothing: every purge re-renders the
+            # listings, and Vercel Hobby caps ISR writes (#758)
+            if self._changed_animal_ids:
                 try:
                     self._invalidate_frontend_cache()
                 except Exception as e:
@@ -170,24 +172,6 @@ class RunReporting:
             ]
         )
         self.logger.info("Cache invalidation: listings + %d changed dog page(s)", len(slug_tags))
-        self._notify_search_engines(slug_tags)
-
-    def _notify_search_engines(self, slugs: list[str]) -> None:
-        """Push the changed dog pages to IndexNow (Bing, DuckDuckGo's main source) (#440).
-
-        Imported lazily behind an ImportError guard like the cache hook above: the cron
-        container has failed to import new modules before, and a missing module must
-        cost a log line, not the scrape.
-        """
-        if not slugs:
-            return
-        try:
-            from services.indexnow_client import submit_dog_urls_sync
-        except ImportError as e:
-            self.logger.warning("IndexNow hook unavailable: %s", e)
-            return
-
-        submit_dog_urls_sync(slugs)
 
     def _alert_detail_failures(self) -> None:
         """Sentry hears when more than LOSS_ALERT_RATE of the detail pages failed: new dogs would stop arriving quietly."""

@@ -30,9 +30,11 @@ updates:
 
   - package-ecosystem: "npm"
     directory: "/frontend"
+    # Monthly: each frontend merge deploys to Vercel and starts the ISR cache
+    # cold, which the Hobby write limit can't take weekly (#781). Security
+    # updates ignore the schedule.
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "monthly"
       time: "05:00"
       timezone: "Europe/Berlin"
     cooldown:

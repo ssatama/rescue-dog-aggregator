@@ -1,17 +1,16 @@
-"""Vercel usage against the Hobby limits: the last 7 days scaled to 30 (#763).
+"""Vercel usage against the Hobby limits: the last 30 days, and the last 7 scaled to 30.
 
 rescuedogs.me and Berlin Sun Seeker share one Hobby account. Going over a limit
-pauses the projects instead of billing them, so the weekly run flags anything
-projected above 60% of a limit. Observability keeps only about 10 days, so a
-month-to-date total isn't available; a 7-day rate is.
+can pause the projects or block deploys, so the weekly run flags anything
+projected above 60% of a limit.
 
     uv run python scripts/vercel_hobby_usage.py            # table, exit 1 if any >60%
     uv run python scripts/vercel_hobby_usage.py --threshold 0.8
 
-Needs the Vercel CLI, logged in to the team; a CLI error ends in a traceback.
-The billing-cycle total is on the team dashboard's Usage tab. Limits are the Hobby included
-usage as of November 2026; check https://vercel.com/docs/plans/hobby if Vercel
-changes them.
+Reads ``vercel billing usage``, because ``vercel metrics`` needs Observability
+Plus, which Hobby can't buy. So there is no split by route or bot. Needs the
+Vercel CLI, logged in to the team; a CLI error ends in a traceback. Limits are
+the Hobby included usage as of December 2026: https://vercel.com/docs/plans/hobby
 """
 
 import argparse
@@ -20,33 +19,36 @@ import subprocess
 import sys
 
 TEAM = "sampos-projects-3759789d"
-PROJECTS = ("rescue-dog-aggregator", "berlin-sun-seeker", "berlin-classical")
+MONTH_DAYS = 30
+WEEK_DAYS = 7
 
-# (label, metric, aggregation, divisor to the limit's unit, Hobby limit)
+# (label, billing service name, divisor to the limit's unit, Hobby limit)
+# Storage is billed in GB-days, and its limit is the 30-day average.
 METRICS = (
-    ("ISR writes (units)", "vercel.isr_operation.write_units", "sum", 1, 200_000),
-    ("ISR reads (units)", "vercel.isr_operation.read_units", "sum", 1, 1_000_000),
-    ("Active CPU (hours)", "vercel.function_invocation.function_cpu_time_ms", "sum", 3_600_000, 4),
-    ("Fast Origin Transfer (GB)", "vercel.function_invocation.fot_total_bytes", "sum", 1e9, 10),
-    ("Function invocations", "vercel.function_invocation.count", "count", 1, 1_000_000),
-    ("CDN requests", "vercel.request.count", "count", 1, 1_000_000),
+    ("ISR writes (units)", "ISR Writes", 1, 200_000),
+    ("ISR reads (units)", "ISR Reads", 1, 1_000_000),
+    ("Active CPU (hours)", "Fluid Active CPU", 1, 4),
+    ("Fast Origin Transfer (GB)", "Fast Origin Transfer", 1, 10),
+    ("Function invocations", "Function Invocations", 1, 1_000_000),
+    ("Deployment storage (GB)", "Deployment Storage", MONTH_DAYS, 10),
+    ("Function storage (GB)", "Function Storage", MONTH_DAYS, 10),
 )
 
 
-WINDOW_DAYS = 7
-MONTH_DAYS = 30
-
-
-def last_week(metric: str, aggregation: str, project: str) -> float:
+def usage(days: int) -> dict[str, dict[str, float]]:
+    """Quantity per service per project over the last ``days`` days."""
     out = subprocess.run(
-        ["vercel", "--scope", TEAM, "metrics", metric, "-p", project, "-s", f"{WINDOW_DAYS}d", "--granularity", "1d", "--aggregation", aggregation, "--json"],
+        ["vercel", "--scope", TEAM, "billing", "usage", "--since", f"{days}d", "--group-by", "project", "--json"],
         capture_output=True,
         text=True,
         check=True,
     ).stdout
-    data = json.loads(out)
-    key = next(k for k in data["summary"][0] if k.startswith("vercel_")) if data.get("summary") else None
-    return float(data["summary"][0][key]) if key else 0.0
+    totals: dict[str, dict[str, float]] = {}
+    for project in json.loads(out)["groupBy"]["data"]:
+        for service in project["services"]:
+            if service["quantity"]:
+                totals.setdefault(service["name"], {})[project["name"]] = service["quantity"]
+    return totals
 
 
 def main() -> int:
@@ -54,17 +56,17 @@ def main() -> int:
     parser.add_argument("--threshold", type=float, default=0.6, help="Flag projections above this share of a limit")
     args = parser.parse_args()
 
+    month, week = usage(MONTH_DAYS), usage(WEEK_DAYS)
     flagged = []
-    print(f"Vercel Hobby usage: last {WINDOW_DAYS} days, projected to {MONTH_DAYS}")
-    print(f"{'metric':28} {'7 days':>12} {'projected':>12} {'limit':>12} {'share':>7}  by project")
-    for label, metric, aggregation, divisor, limit in METRICS:
-        per_project = {p: last_week(metric, aggregation, p) / divisor for p in PROJECTS}
+    print(f"{'metric':28} {'30 days':>12} {'7d x 30/7':>12} {'limit':>12} {'share':>7}  by project (7 days)")
+    for label, service, divisor, limit in METRICS:
+        per_project = week.get(service, {})
         so_far = sum(per_project.values())
-        projected = so_far * MONTH_DAYS / WINDOW_DAYS
+        projected = so_far * MONTH_DAYS / WEEK_DAYS / divisor
         share = projected / limit
         mark = "  <-- over threshold" if share > args.threshold else ""
-        split = ", ".join(f"{p} {v / so_far:.0%}" for p, v in per_project.items() if so_far and v >= so_far * 0.005)
-        print(f"{label:28} {so_far:12,.1f} {projected:12,.1f} {limit:12,} {share:7.0%}  {split}{mark}")
+        split = ", ".join(f"{p} {v / so_far:.0%}" for p, v in per_project.items() if v >= so_far * 0.005)
+        print(f"{label:28} {sum(month.get(service, {}).values()) / divisor:12,.1f} {projected:12,.1f} {limit:12,} {share:7.0%}  {split}{mark}")
         if share > args.threshold:
             flagged.append(label)
 

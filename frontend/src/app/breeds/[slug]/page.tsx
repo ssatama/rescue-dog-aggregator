@@ -10,6 +10,7 @@ import {
   getAnimals,
   getListCounts,
   getAllMetadata,
+  BREED_PAGE_CACHE,
 } from "@/services/serverAnimalsService";
 import { FILTER_DEFAULTS } from "@/constants/filters";
 import { averageAgeSentence } from "@/utils/breedMetadata";
@@ -19,7 +20,8 @@ interface BreedPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export const revalidate = 604800;
+// Must be a literal for Next; keep equal to BREED_PAGE_CACHE.revalidate.
+export const revalidate = 1209600;
 
 const MIXED = "mixed";
 
@@ -138,9 +140,9 @@ async function fetchBreedPageData(slug: string) {
   const breedFilter = slug === MIXED ? { breed_group: "Mixed" } : { primary_breed: breedData.primary_breed };
   // The catalog's first page, in its default order
   const [initialDogs, breedCounts, metadata] = await Promise.all([
-    getAnimals({ ...breedFilter, sort: FILTER_DEFAULTS.SORT, limit: 20, offset: 0 }),
-    getListCounts(breedFilter),
-    getAllMetadata(),
+    getAnimals({ ...breedFilter, sort: FILTER_DEFAULTS.SORT, limit: 20, offset: 0 }, BREED_PAGE_CACHE),
+    getListCounts(breedFilter, BREED_PAGE_CACHE),
+    getAllMetadata(BREED_PAGE_CACHE),
   ]);
 
   return { breedData, initialDogs, breedCounts, metadata };

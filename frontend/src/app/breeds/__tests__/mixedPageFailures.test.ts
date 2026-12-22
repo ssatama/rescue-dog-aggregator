@@ -1,5 +1,5 @@
 import BreedDetailPage from "../[slug]/page";
-import { getAllMetadata, getAnimals, getMixedBreedPageData, getListCounts } from "@/services/serverAnimalsService";
+import { BREED_PAGE_CACHE, getAllMetadata, getAnimals, getMixedBreedPageData, getListCounts } from "@/services/serverAnimalsService";
 
 jest.mock("@/services/serverAnimalsService", () => ({
   getMixedBreedPageData: jest.fn(),
@@ -7,6 +7,7 @@ jest.mock("@/services/serverAnimalsService", () => ({
   getAnimals: Object.assign(jest.fn(), { orFallback: jest.fn() }),
   getListCounts: Object.assign(jest.fn(), { orFallback: jest.fn() }),
   getAllMetadata: jest.fn(),
+  BREED_PAGE_CACHE: { revalidate: 1209600, tags: ["breed-pages"] },
 }));
 
 jest.mock("next/navigation", () => ({
@@ -55,14 +56,14 @@ describe("/breeds/mixed whose data fails (#659)", () => {
   it("lists the Mixed group", async () => {
     await BreedDetailPage({ params: Promise.resolve({ slug: "mixed" }) });
 
-    expect(getAnimals).toHaveBeenCalledWith(expect.objectContaining({ breed_group: "Mixed" }));
-    expect(getListCounts).toHaveBeenCalledWith({ breed_group: "Mixed" });
+    expect(getAnimals).toHaveBeenCalledWith(expect.objectContaining({ breed_group: "Mixed" }), BREED_PAGE_CACHE);
+    expect(getListCounts).toHaveBeenCalledWith({ breed_group: "Mixed" }, BREED_PAGE_CACHE);
   });
 
   it("never takes the fallback variants", async () => {
     await BreedDetailPage({ params: Promise.resolve({ slug: "mixed" }) });
 
-    expect(getAllMetadata).toHaveBeenCalledWith();
+    expect(getAllMetadata).toHaveBeenCalledWith(BREED_PAGE_CACHE);
     expect(getAnimals.orFallback).not.toHaveBeenCalled();
     expect(getListCounts.orFallback).not.toHaveBeenCalled();
   });

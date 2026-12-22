@@ -160,6 +160,17 @@ const LISTING_CACHE: FetchCacheOptions = { revalidate: 86400, tags: ["animals"] 
 const BREED_STATS_CACHE: FetchCacheOptions = { revalidate: 604800, tags: ["breed-stats"] };
 
 /**
+ * Everything a breed page fetches. Like dog pages, breed pages must not carry
+ * the listing tags: every scrape purges those, and re-rendering the breed
+ * pages after each one was 20% of the site's ISR writes. A breed page can be
+ * two weeks behind; a dog that left meanwhile has its "no longer listed" page.
+ */
+export const BREED_PAGE_CACHE: FetchCacheOptions = {
+  revalidate: 1209600, // 14 days
+  tags: ["breed-pages"],
+};
+
+/**
  * Dog detail pages regenerate at their shortest fetch revalidate, and are
  * purged by every tag any of their fetches carries. Each content change already
  * purges exactly its own page by slug tag (new, updated, retired, reactivated,
@@ -241,12 +252,11 @@ export const getAnimals = cache(
 );
 
 export const getStandardizedBreeds = cache(
-  async (): Promise<string[]> => {
+  async (
+    cacheOptions: FetchCacheOptions = { revalidate: 86400, tags: ["breeds"] },
+  ): Promise<string[]> => {
     const response = await fetchWithRetry(`${API_URL}/api/animals/meta/breeds`, {
-      next: {
-        revalidate: 86400,
-        tags: ["breeds"],
-      },
+      next: cacheOptions,
     });
 
     if (!response.ok) {
@@ -260,14 +270,13 @@ export const getStandardizedBreeds = cache(
 );
 
 export const getLocationCountries = cache(
-  async (): Promise<string[]> => {
+  async (
+    cacheOptions: FetchCacheOptions = { revalidate: 86400, tags: ["location-countries"] },
+  ): Promise<string[]> => {
     const response = await fetchWithRetry(
       `${API_URL}/api/animals/meta/location_countries`,
       {
-        next: {
-          revalidate: 86400,
-          tags: ["location-countries"],
-        },
+        next: cacheOptions,
       },
     );
 
@@ -284,14 +293,13 @@ export const getLocationCountries = cache(
 );
 
 export const getAvailableCountries = cache(
-  async (): Promise<string[]> => {
+  async (
+    cacheOptions: FetchCacheOptions = { revalidate: 86400, tags: ["available-countries"] },
+  ): Promise<string[]> => {
     const response = await fetchWithRetry(
       `${API_URL}/api/animals/meta/available_countries`,
       {
-        next: {
-          revalidate: 86400,
-          tags: ["available-countries"],
-        },
+        next: cacheOptions,
       },
     );
 
@@ -334,12 +342,11 @@ export const getAvailableRegions = cache(
 );
 
 export const getOrganizations = cache(
-  async (): Promise<z.infer<typeof ApiOrganizationEmbeddedSchema>[]> => {
+  async (
+    cacheOptions: FetchCacheOptions = { revalidate: 86400, tags: ["organizations"] },
+  ): Promise<z.infer<typeof ApiOrganizationEmbeddedSchema>[]> => {
     const response = await fetchWithRetry(`${API_URL}/api/organizations/`, {
-      next: {
-        revalidate: 86400,
-        tags: ["organizations"],
-      },
+      next: cacheOptions,
     });
 
     if (!response.ok) {
@@ -482,13 +489,13 @@ interface AllMetadata {
  * The catalog's filter options. A failed fetch throws rather than leaving
  * that filter with only its "Any" option in a cached page (#659).
  */
-export async function getAllMetadata(): Promise<AllMetadata> {
+export async function getAllMetadata(cacheOptions?: FetchCacheOptions): Promise<AllMetadata> {
   const [breeds, locationCountries, availableCountries, organizations] =
     await Promise.all([
-      getStandardizedBreeds(),
-      getLocationCountries(),
-      getAvailableCountries(),
-      getOrganizations(),
+      getStandardizedBreeds(cacheOptions),
+      getLocationCountries(cacheOptions),
+      getAvailableCountries(cacheOptions),
+      getOrganizations(cacheOptions),
     ]);
 
   return {
@@ -583,12 +590,15 @@ function pickGalleryDogs(candidateDogs: Dog[], label: string): GalleryDog[] {
  */
 export async function getMixedBreedPageData(): Promise<BreedPageData | null> {
   const [breedStats, candidateDogs] = await Promise.all([
-    getBreedStats(),
-    getAnimals({
-      breed_group: "Mixed",
-      limit: 30,
-      sort: "newest",
-    }),
+    getBreedStats(BREED_PAGE_CACHE),
+    getAnimals(
+      {
+        breed_group: "Mixed",
+        limit: 30,
+        sort: "newest",
+      },
+      BREED_PAGE_CACHE,
+    ),
   ]);
   const mixedGroup = breedStats.breed_groups?.find((g) => g.name === "Mixed");
   if (!mixedGroup?.count) {
@@ -613,7 +623,7 @@ export async function getMixedBreedPageData(): Promise<BreedPageData | null> {
 export const getBreedBySlug = cache(async (slug: string): Promise<BreedPageData | null> => {
   // Throws rather than answer the fallback, whose empty list would read as
   // "no such breed" and 404
-  const breedStats = await getBreedStats();
+  const breedStats = await getBreedStats(BREED_PAGE_CACHE);
   const breedData = breedStats.qualifying_breeds?.find(
     (breed) => breed.breed_slug === slug,
   );
@@ -623,11 +633,14 @@ export const getBreedBySlug = cache(async (slug: string): Promise<BreedPageData 
     return null;
   }
 
-  const candidateDogs = await getAnimals({
-    primary_breed: breedData.primary_breed,
-    limit: 30,
-    sort: "newest",
-  });
+  const candidateDogs = await getAnimals(
+    {
+      primary_breed: breedData.primary_breed,
+      limit: 30,
+      sort: "newest",
+    },
+    BREED_PAGE_CACHE,
+  );
 
   // Only what the page uses: the stats row carries distributions and
   // personality data that would otherwise ship to every visitor
@@ -653,13 +666,16 @@ type ListFilter =
   | { age_category: string }
   | Record<string, never>;
 
-async function fetchListCounts(listFilter: ListFilter): Promise<FilterCountsResponse | null> {
+async function fetchListCounts(
+  listFilter: ListFilter,
+  cacheOptions: FetchCacheOptions = { revalidate: 86400, tags: ["list-counts"] },
+): Promise<FilterCountsResponse | null> {
   // Its own fetch: getFilterCounts revalidates every minute, and a page
   // regenerates at its shortest fetch revalidate, not its own weekly one
   const query = new URLSearchParams({ ...listFilter, age_known: "true" });
   try {
     const response = await fetchWithRetry(`${API_URL}/api/animals/meta/filter_counts?${query.toString()}`, {
-      next: { revalidate: 86400, tags: ["list-counts"] },
+      next: cacheOptions,
     });
     if (!response.ok) {
       throw new Error(response.statusText);
@@ -785,6 +801,9 @@ export const getAnimalBySlug = cache(async (slug: string): Promise<DogWithLlm | 
     const raw: unknown = await response.json();
     const parsed = ApiDogSchema.parse(stripNulls(raw));
     const animal = transformApiDogToDog(parsed);
+
+    // A retired dog's page shows no profile text, so don't fetch and cache it
+    if (animal.active === false) return animal;
 
     try {
       const enhanced = await getEnhancedDogContent(parsed.id, slug);

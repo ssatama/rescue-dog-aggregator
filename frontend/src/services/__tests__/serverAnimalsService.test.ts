@@ -13,6 +13,7 @@ import {
   getListCounts,
   getMixedBreedPageData,
   clearCache,
+  BREED_PAGE_CACHE,
   DOG_PAGE_EXTRAS_CACHE,
   DOG_PAGE_REVALIDATE,
 } from "../serverAnimalsService";
@@ -55,6 +56,32 @@ describe("Server Animals Service", () => {
       }),
     );
     expect(result).toMatchObject(mockResponse);
+  });
+
+  // Same for breed pages: one fetch with a shorter window or a listing tag puts
+  // the whole page back on that schedule (#758)
+  it("makes every breed page fetch under the breed page cache", async () => {
+    const originalFetch = (fetch as jest.Mock).getMockImplementation();
+    const ok = (body: unknown) => ({ ok: true, json: async () => body });
+    (fetch as jest.Mock).mockImplementation(async (url: string) =>
+      ok(
+        url.includes("/breeds/stats")
+          ? { total_dogs: 14, qualifying_breeds: [{ primary_breed: "Greyhound", breed_slug: "greyhound", count: 5 }], breed_groups: [{ name: "Mixed", count: 9 }] }
+          : url.includes("filter_counts")
+            ? {}
+            : [],
+      ),
+    );
+
+    await getBreedBySlug("greyhound");
+    await getMixedBreedPageData();
+    await getListCounts({ primary_breed: "Greyhound" }, BREED_PAGE_CACHE).catch(() => null);
+    await getAllMetadata(BREED_PAGE_CACHE);
+
+    const calls = (fetch as jest.Mock).mock.calls;
+    expect(calls.length).toBeGreaterThanOrEqual(9);
+    for (const [, options] of calls) expect(options.next).toEqual(BREED_PAGE_CACHE);
+    (fetch as jest.Mock).mockImplementation(originalFetch);
   });
 
   // Every scrape purges the listing tags; a dog page whose fetches carried them
