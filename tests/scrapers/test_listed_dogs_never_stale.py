@@ -154,6 +154,7 @@ class TestTooManyNotSavedIsAPartialFailure:
     def test_a_30_percent_save_failure_run_is_a_partial_failure_and_skips_stale_detection(self):
         session_manager = Mock()
         session_manager.get_historical_average_dogs_found.return_value = None
+        session_manager.retired_animal_ids = []
         scraper = _scraper(session_manager)
         scraper.dogs = [_dog(f"d{i}") for i in range(10)]
         failing = {"d0", "d1", "d2"}
@@ -175,6 +176,7 @@ class TestTooManyNotSavedIsAPartialFailure:
     def test_a_20_percent_save_failure_run_still_runs_stale_detection(self):
         session_manager = Mock()
         session_manager.get_historical_average_dogs_found.return_value = None
+        session_manager.retired_animal_ids = []
         scraper = _scraper(session_manager)
         scraper.dogs = [_dog(f"d{i}") for i in range(10)]
 
@@ -194,6 +196,7 @@ class TestTooManyNotSavedIsAPartialFailure:
         """A rescue with photo-less dogs is rejected the same way every run; it must keep stale detection."""
         session_manager = Mock()
         session_manager.get_historical_average_dogs_found.return_value = None
+        session_manager.retired_animal_ids = []
         scraper = _scraper(session_manager)
         scraper.dogs = [_dog(f"d{i}") for i in range(10)]
         scraper.dogs[:5] = [{**d, "primary_image_url": None} for d in scraper.dogs[:5]]
@@ -212,6 +215,7 @@ class TestTooManyNotSavedIsAPartialFailure:
     def test_stale_detection_is_skipped_when_found_dogs_cannot_be_marked(self):
         session_manager = Mock()
         session_manager.get_historical_average_dogs_found.return_value = None
+        session_manager.retired_animal_ids = []
         session_manager.mark_found_animals_as_seen.return_value = None
         scraper = _scraper(session_manager)
         scraper.dogs = [_dog("a")]
@@ -232,6 +236,7 @@ class TestTooManyNotSavedIsAPartialFailure:
         """With skip_existing_animals only new dogs are collected; the rate is over found dogs."""
         session_manager = Mock()
         session_manager.get_historical_average_dogs_found.return_value = None
+        session_manager.retired_animal_ids = []
         scraper = _scraper(session_manager)
         scraper.dogs = [_dog("new")]
 
@@ -265,6 +270,7 @@ class TestTooManyNotSavedIsAPartialFailure:
     def test_a_failed_stale_update_is_noted(self):
         session_manager = Mock()
         session_manager.get_historical_average_dogs_found.return_value = None
+        session_manager.retired_animal_ids = []
         session_manager.update_stale_data_detection.return_value = False
         scraper = _scraper(session_manager)
         scraper.dogs = [_dog("a")]

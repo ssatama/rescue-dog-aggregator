@@ -310,6 +310,19 @@ def alert_detail_pages_failed(org_name: str, attempted: int, failed_urls: list[s
     )
 
 
+def alert_many_dogs_retired(org_name: str, retired: int, still_listed: int, org_id: int | None = None, scrape_log_id: int | None = None) -> None:
+    """Warning: a run took an unusual share of a rescue's dogs offline."""
+    _send_alert(
+        "many_dogs_retired",
+        f"{org_name}: {retired} dogs went offline at once, {still_listed} are still listed",
+        "warning",
+        org_name,
+        org_id,
+        {"retired": retired, "still_listed": still_listed},
+        scrape_log_id=scrape_log_id,
+    )
+
+
 def alert_dogs_not_saved(
     org_name: str,
     dogs_collected: int,

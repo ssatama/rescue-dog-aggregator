@@ -51,6 +51,23 @@ _STALE_UPDATE_SQL = """
     RETURNING animals.id, previous.was_active AND NOT animals.active AS retired
 """
 
+# How many dogs a rescue usually has: (count, number of runs it rests on).
+# The average of its last runs, but never more than the best of the last three,
+# so a lasting drop becomes the new normal after three runs (#856). Warning runs
+# count, because every run after a real drop is one.
+_USUAL_COUNT_SQL = """
+    SELECT LEAST(AVG(dogs_found), MAX(dogs_found) FILTER (WHERE runs_ago <= 3)), COUNT(*)
+    FROM (
+        SELECT dogs_found, ROW_NUMBER() OVER (ORDER BY started_at DESC, id DESC) AS runs_ago
+        FROM scrape_logs
+        WHERE organization_id = %s
+        AND status IN ('success', 'warning')
+        AND dogs_found > 0
+        ORDER BY started_at DESC, id DESC
+        LIMIT %s
+    ) recent_scrapes
+"""
+
 
 class SessionManager:
     """Service for session management and stale data detection extracted from BaseScraper."""
@@ -428,7 +445,7 @@ class SessionManager:
         limit: int = 9,
         minimum_historical_scrapes: int = 3,
     ) -> float | None:
-        """Return AVG(dogs_found) over the last `limit` successful scrapes.
+        """How many dogs this rescue usually has, from its last `limit` runs (see _USUAL_COUNT_SQL).
 
         Returns None in all failure modes — no baseline, insufficient history,
         missing connection, or DB error — and logs at error level so the miss
@@ -436,30 +453,18 @@ class SessionManager:
         "skip the alert", never as "re-raise". This matches the error contract
         of its sibling `detect_partial_failure`.
         """
-        query = """
-            SELECT AVG(dogs_found), COUNT(*)
-            FROM (
-                SELECT dogs_found
-                FROM scrape_logs
-                WHERE organization_id = %s
-                AND status = 'success'
-                AND dogs_found > 0
-                ORDER BY started_at DESC
-                LIMIT %s
-            ) recent_scrapes
-        """
         params = (self.organization_id, limit)
 
         try:
             if self.connection_pool:
                 with self.connection_pool.get_connection_context() as conn:
                     cursor = conn.cursor()
-                    cursor.execute(query, params)
+                    cursor.execute(_USUAL_COUNT_SQL, params)
                     result = cursor.fetchone()
                     cursor.close()
             elif self.conn:
                 cursor = self.conn.cursor()
-                cursor.execute(query, params)
+                cursor.execute(_USUAL_COUNT_SQL, params)
                 result = cursor.fetchone()
                 cursor.close()
             else:
@@ -550,18 +555,7 @@ class SessionManager:
 
                     # Get historical average of animals found
                     cursor.execute(
-                        """
-                        SELECT AVG(dogs_found), COUNT(*)
-                        FROM (
-                            SELECT dogs_found
-                            FROM scrape_logs
-                            WHERE organization_id = %s
-                            AND status = 'success'
-                            AND dogs_found > 0
-                            ORDER BY started_at DESC
-                            LIMIT %s
-                        ) recent_scrapes
-                        """,
+                        _USUAL_COUNT_SQL,
                         (
                             self.organization_id,
                             minimum_historical_scrapes * 3,
@@ -595,18 +589,7 @@ class SessionManager:
 
             # Get historical average of animals found
             cursor.execute(
-                """
-                SELECT AVG(dogs_found), COUNT(*)
-                FROM (
-                    SELECT dogs_found
-                    FROM scrape_logs
-                    WHERE organization_id = %s
-                    AND status = 'success'
-                    AND dogs_found > 0
-                    ORDER BY started_at DESC
-                    LIMIT %s
-                ) recent_scrapes
-                """,
+                _USUAL_COUNT_SQL,
                 (
                     self.organization_id,
                     minimum_historical_scrapes * 3,

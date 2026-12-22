@@ -38,6 +38,7 @@ def scraper():
     s.image_processing_service = None
     s.session_manager = Mock()
     s.session_manager.get_historical_average_dogs_found.return_value = None
+    s.session_manager.retired_animal_ids = []
     s.llm_handler = Mock()
     s._check_robots_permission = Mock(return_value=True)
     return s
