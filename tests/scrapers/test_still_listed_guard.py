@@ -168,6 +168,22 @@ def test_a_third_miss_retires_the_dogs_and_a_large_share_is_a_warning(pool, list
     assert third._run_notes == [f"5 dogs no longer listed, {len(kept)} still are"]
 
 
+@pytest.mark.parametrize("found, warns", [(75, False), (74, True)])
+def test_fewer_than_three_quarters_of_the_usual_count_is_a_warning(pool, listed_dogs, found, warns):
+    _history(pool, [100] * 3)
+    scraper = _finish_run(pool, [f"new-{i}" for i in range(found)])
+    assert scraper.alerts == (["few"] if warns else [])
+
+
+@pytest.mark.parametrize("retired, found, warns", [(5, 14, True), (5, 15, False), (4, 1, False)])
+def test_more_than_a_quarter_and_at_least_five_dogs_retired_is_a_warning(retired, found, warns):
+    scraper = _scraper()
+    scraper.session_manager = Mock(retired_animal_ids=list(range(retired)))
+    with patch("scrapers.stale_detection.alert_many_dogs_retired", side_effect=RuntimeError("Sentry down")) as alert:
+        scraper._warn_if_many_retired(found)  # a failing alert doesn't end the run
+    assert alert.called is warns
+
+
 def test_the_services_a_real_run_gets_can_tell_which_dogs_are_listed(pool, listed_dogs):
     """Every other test replaces _inject_services, so nothing checked what it builds."""
     _history(pool, [len(listed_dogs)] * 3)

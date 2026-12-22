@@ -80,7 +80,11 @@ class StaleDetection:
         """A large share of the listing went offline at once."""
         retired = len(self.session_manager.retired_animal_ids)
         if retired >= self.RETIRED_WARNING_MINIMUM and retired > (animals_found + retired) * self.RETIRED_WARNING_SHARE:
-            alert_many_dogs_retired(self.get_organization_name(), retired, animals_found, org_id=self.organization_id, scrape_log_id=self.scrape_log_id)
+            try:
+                alert_many_dogs_retired(self.get_organization_name(), retired, animals_found, org_id=self.organization_id, scrape_log_id=self.scrape_log_id)
+            except Exception as e:
+                # A failed alert must not end a good run as an error
+                self.logger.error(f"Failed to emit many-dogs-retired Sentry alert: {e}")
             self._run_notes.append(f"{retired} dogs no longer listed, {animals_found} still are")
 
     def _purge_retired(self):

@@ -85,7 +85,8 @@ from scrapers.sentry_integration import (
 | Alert                    | Trigger                          | Severity |
 | ------------------------ | -------------------------------- | -------- |
 | `zero_dogs_found`        | Scraper returns 0 dogs           | Warning  |
-| `partial_failure`        | Dogs < 50% of historical average | Warning  |
+| `partial_failure`        | Dogs < 75% of the usual count    | Warning  |
+| `many_dogs_retired`      | > 25% of the listing (5+) retired at once | Warning |
 | `llm_enrichment_failure` | LLM fails for multiple dogs      | Warning  |
 | `scraper_error`          | Exception during scraping        | Error    |
 
