@@ -327,16 +327,6 @@ with PetsInTurkeyScraper(config_id='pets-in-turkey') as scraper:
 "
 ```
 
-**Railway sync issues:**
-```sql
--- Check data mismatches
-SELECT 'organizations' as table_name, COUNT(*) FROM organizations
-UNION ALL
-SELECT 'animals', COUNT(*) FROM animals
-UNION ALL
-SELECT 'scrape_logs', COUNT(*) FROM scrape_logs;
-```
-
 ### Performance Issues
 
 **Database optimization:**
@@ -380,7 +370,6 @@ LLM_BATCH_CONCURRENT=15
 - Run database maintenance
 - Review availability confidence distribution
 - Update dependencies if needed
-- Sync Railway database
 
 **Monthly:**
 - Security audit
@@ -393,7 +382,7 @@ LLM_BATCH_CONCURRENT=15
 **Database failure:**
 - API returns cached responses
 - Frontend displays error messages
-- Restore from backup
+- Restore a `pg_dump` file: "Backups" in `docs/technical/operational-knowledge.md`
 
 **Image CDN failure:**
 - Images fall back to original URLs

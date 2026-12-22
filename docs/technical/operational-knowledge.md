@@ -64,6 +64,21 @@ tunnel with a client at least as new as the server (Postgres 16):
 `/opt/homebrew/opt/postgresql@17/bin/pg_dump -h localhost -p 54329 -U postgres -d railway -Fc -f <file>`.
 The database was about 80 MB (12 MB dumped) on 2026-10-23.
 
+Restoring, with `pg_restore` from the same folder:
+
+- **To a laptop** (tested 2026-12-22 with a production dump):
+  `pg_restore --clean --if-exists --no-owner --no-acl -d rescue_dogs <file>`.
+  It replaces what is in that database.
+- **To production** (not tested, and only with the maintainer's go-ahead):
+  1. Make sure no cron run is active or due soon.
+  2. Restore the file to a laptop first and check the row counts.
+  3. Open the tunnel and take a fresh dump of production as it is now.
+  4. `pg_restore --clean --if-exists --single-transaction -h localhost -p 54329 -U postgres -d railway <file>`.
+     Leave out `--no-acl`, or `claude_ro` loses its access. The single
+     transaction means a failure changes nothing.
+  5. Everything scraped since the dump is gone until the next cron run.
+     Purge the site's cache afterwards, or dog pages keep the old data.
+
 **Cron schedule** is Mon/Thu/Sat 15:00 UTC (dashboard, 2026-07-15). Neither
 the CLI nor the Railway MCP exposes `cronSchedule`; only the dashboard's Cron
 Runs tab does. Repo docs once claimed "Tue/Thu/Sat 6am" and caused a false

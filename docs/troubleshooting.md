@@ -95,7 +95,8 @@ pnpm test -- --detectOpenHandles --forceExit
 #### Railway Database Connection Failing
 ```bash
 # Check connection
-RAILWAY_DATABASE_URL=$RAILWAY_DATABASE_URL psql -c "SELECT 1;"
+# (from a laptop, open the tunnel first: operational-knowledge.md)
+psql "$RAILWAY_DATABASE_URL" -c "SELECT 1;"
 
 # Check for migrations
 uv run alembic -c migrations/railway/alembic.ini current
@@ -267,9 +268,9 @@ git push --force
 
 ### Data Recovery
 ```bash
-# Restore a pg_dump file into a local database. Taking one:
-# docs/technical/operational-knowledge.md, "Backups"
-pg_restore --no-owner -d rescue_dogs <file>
+# Replace a local database with a production dump. Taking one, and restoring
+# production: docs/technical/operational-knowledge.md, "Backups"
+pg_restore --clean --if-exists --no-owner --no-acl -d rescue_dogs <file>
 ```
 
 ## Getting Help
