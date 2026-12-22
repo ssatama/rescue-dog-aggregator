@@ -20,6 +20,7 @@ def _dog(external_id, **overrides):
         "external_id": external_id,
         "adoption_url": f"https://example.org/dogs/{external_id}",
         "primary_image_url": f"https://example.org/{external_id}.jpg",
+        "sex": "Female",
     }
     dog.update(overrides)
     return dog
@@ -166,6 +167,12 @@ class TestRejectionReason:
             ({"name": "12345"}, "invalid_name"),
             ({"primary_image_url": ""}, "no_image"),
             ({"primary_image_url": None}, "no_image"),
+            # A page that wasn't understood; any one of sex, age and story is enough (#862)
+            ({"sex": None}, "no_details"),
+            ({"sex": None, "age_text": "", "properties": {"description": "", "location": "Sofia"}}, "no_details"),
+            ({"sex": None, "age_text": "2 years"}, None),
+            ({"sex": None, "date_of_birth": "03/10/2025"}, None),
+            ({"sex": None, "properties": {"description": "Rex loves walks."}}, None),
         ],
     )
     def test_reason_matches_validation(self, overrides, reason):
@@ -192,9 +199,9 @@ class TestImageCounts:
         conn = Mock()
         conn.cursor.return_value.fetchall.return_value = [("https://example.org/old.jpg", "https://images.rescuedogs.me/org/old.jpg")]
         dogs = [
-            {"name": "Old", "primary_image_url": "https://example.org/old.jpg"},
-            {"name": "New", "primary_image_url": "https://example.org/new.jpg"},
-            {"name": "Broken", "primary_image_url": "https://example.org/broken.jpg"},
+            {"name": "Old", "primary_image_url": "https://example.org/old.jpg", "sex": "Female"},
+            {"name": "New", "primary_image_url": "https://example.org/new.jpg", "sex": "Female"},
+            {"name": "Broken", "primary_image_url": "https://example.org/broken.jpg", "sex": "Female"},
         ]
         counts = ScrapeStats()
 

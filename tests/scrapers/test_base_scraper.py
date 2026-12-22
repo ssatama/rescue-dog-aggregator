@@ -20,6 +20,7 @@ class ConcreteTestScraper(BaseScraper):
                 "name": "Test Dog",
                 "external_id": "test-1",
                 "primary_image_url": "https://example.com/dog.jpg",
+                "sex": "Female",
             },
         ]
 
@@ -81,6 +82,7 @@ class TestBaseScraperBehavior:
             "organization_id": 1,
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": "",  # Empty string should be rejected
+            "sex": "Female",
         }
 
         # Validate should return False for empty image URL
@@ -93,6 +95,7 @@ class TestBaseScraperBehavior:
             "organization_id": 1,
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": None,  # None should be rejected (crashes downstream)
+            "sex": "Female",
         }
 
         # Validate should return False for None image URL
@@ -105,6 +108,7 @@ class TestBaseScraperBehavior:
             "organization_id": 1,
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": "https://example.com/dog.jpg",  # Valid URL
+            "sex": "Female",
         }
 
         # Validate should return True for valid image URL
@@ -190,6 +194,7 @@ class TestNameValidationAndNormalization:
             "external_id": "test-1",
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": "https://example.com/dog.jpg",
+            "sex": "Female",
         }
 
         is_valid = scraper._validate_animal_data(animal_data)
@@ -203,6 +208,7 @@ class TestNameValidationAndNormalization:
             "external_id": "test-1",
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": "https://example.com/dog.jpg",
+            "sex": "Female",
         }
 
         assert not scraper._validate_animal_data(animal_data)
@@ -214,6 +220,7 @@ class TestNameValidationAndNormalization:
             "external_id": "test-1",
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": "https://example.com/dog.jpg",
+            "sex": "Female",
         }
 
         is_valid = scraper._validate_animal_data(animal_data)

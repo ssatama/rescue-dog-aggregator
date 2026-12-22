@@ -752,15 +752,15 @@ class TestMisisRescueNavigationResilience(ScraperTestBase):
 
     def test_detail_navigation_retries_then_skips_only_that_dog(self, scraper):
         """A detail page that stalls on every attempt must be retried and then
-        skipped (None) — losing one dog, not the whole organization. This is
-        deliberately different from the listing, which must raise."""
+        counted as failed (#862): fetch_details then skips that one dog, not
+        the whole organization."""
         goto = AsyncMock(side_effect=PlaywrightTimeoutError("Page.goto: Timeout 60000ms exceeded."))
         page = self._make_page(goto)
 
-        result = self._run_detail(scraper, page)
+        with pytest.raises(DetailPageError, match="Navigation to .* failed after retries"):
+            self._run_detail(scraper, page)
 
         assert goto.await_count == 3, "detail navigation must be retried before giving up"
-        assert result is None, "an unreachable detail page must skip that dog, not raise"
 
 
 @pytest.mark.unit

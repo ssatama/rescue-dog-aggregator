@@ -129,6 +129,7 @@ class TestAnimalValidatorDataValidation:
             "external_id": "test-1",
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": "https://example.com/dog.jpg",
+            "sex": "Female",
         }
 
         is_valid, result = validator.validate_animal_data(animal_data)
@@ -141,6 +142,7 @@ class TestAnimalValidatorDataValidation:
             "external_id": "test-1",
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": "https://example.com/dog.jpg",
+            "sex": "Female",
         }
 
         is_valid, _ = validator.validate_animal_data(animal_data)
@@ -152,6 +154,7 @@ class TestAnimalValidatorDataValidation:
             "external_id": "test-1",
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": "https://example.com/dog.jpg",
+            "sex": "Female",
         }
 
         is_valid, result = validator.validate_animal_data(animal_data)
@@ -164,6 +167,7 @@ class TestAnimalValidatorDataValidation:
             "external_id": "test-1",
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": "",
+            "sex": "Female",
         }
 
         is_valid, _ = validator.validate_animal_data(animal_data)
@@ -175,6 +179,7 @@ class TestAnimalValidatorDataValidation:
             "external_id": "test-1",
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": None,
+            "sex": "Female",
         }
 
         is_valid, _ = validator.validate_animal_data(animal_data)
@@ -186,6 +191,7 @@ class TestAnimalValidatorDataValidation:
             "external_id": "test-1",
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": "https://example.com/dog.jpg",
+            "sex": "Female",
         }
 
         is_valid, _ = validator.validate_animal_data(animal_data)
@@ -202,6 +208,7 @@ class TestAnimalValidatorDataValidation:
             "external_id": "test-1",
             "adoption_url": "https://example.com/adopt",
             "primary_image_url": "https://example.com/dog.jpg",
+            "sex": "Female",
         }
 
         _, result = validator.validate_animal_data(animal_data)

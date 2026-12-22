@@ -7,7 +7,6 @@ Fixtures are three real posts saved on 2026-09-26, trimmed to the Wix post:
 - Yuk: a 2026 post with a story and one fact per list.
 """
 
-import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -176,9 +175,9 @@ class TestFetch(ScraperTestBase):
         browser.assert_called_once()
 
     @pytest.mark.unit
-    @pytest.mark.parametrize("content,name", [(_html("tea_things_you_have_to_know"), "Tea"), ("<html><body><h1>Page not found</h1></body></html>", None)])
-    def test_the_browser_path_skips_a_page_without_a_post_body(self, scraper, content, name):
-        page = Mock(content=AsyncMock(return_value=content))
+    @pytest.mark.parametrize("content,name", [(_html("tea_things_you_have_to_know"), "Tea"), ("<html><body><h1>Page not found</h1></body></html>", None), (RuntimeError("Target closed"), None)])
+    def test_the_browser_path_counts_a_page_it_cannot_read_as_failed(self, scraper, stub_clock, content, name):
+        page = Mock(content=AsyncMock(side_effect=[content]))
 
         @asynccontextmanager
         async def fake_retry(options=None, **kwargs):
@@ -190,9 +189,11 @@ class TestFetch(ScraperTestBase):
             patch.object(scraper.browser_manager, "navigate_with_retry", new=AsyncMock(return_value=True)),
             patch("scrapers.misis_rescue.scraper.asyncio.sleep", new=AsyncMock()),
         ):
-            dog = asyncio.run(scraper._scrape_dog_detail_playwright("https://www.misisrescue.com/post/__tea"))
+            url = "https://www.misisrescue.com/post/__tea"
+            dogs = scraper.fetch_details([url], scraper._scrape_dog_detail, url=lambda url: url)
 
-        assert (dog or {}).get("name") == name
+        assert [dog["name"] for dog in dogs] == ([name] if name else [])
+        assert scraper.detail_failures == ([] if name else [url])
 
 
 @pytest.mark.unit

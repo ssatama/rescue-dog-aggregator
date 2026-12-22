@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
+import requests
 from bs4 import BeautifulSoup
 
 from scrapers.woof_project.dogs_scraper import WoofProjectScraper
@@ -174,9 +175,23 @@ class TestWoofProjectDogPage:
         assert "location" not in dog["properties"]
         assert dog["sex"] == "Female"
 
-    def test_an_unreadable_page_is_skipped(self, scraper):
-        with patch("scrapers.woof_project.dogs_scraper.requests.get", side_effect=ConnectionError("reset")):
-            assert scraper.scrape_animal_details(f"{ADOPTION}onyx/") is None
+    def test_a_page_that_fails_once_is_read_again_and_one_that_keeps_failing_is_counted(self, scraper, stub_clock):
+        """Failed pages used to be dropped without a count, so nothing warned when all of them failed (#862)."""
+        scraper.skip_existing_animals = False
+        calls = []
+
+        def get(url, **kwargs):
+            calls.append(url)
+            if "onyx" in url or calls.count(url) == 1:
+                raise requests.ConnectionError("reset")
+            return Mock(text="<html><body><h1>Takies</h1></body></html>")
+
+        listing = f"<html><body>{_card('onyx', 'Onyx')}{_card('takies', 'Takies')}</body></html>"
+        with patch.object(scraper, "get_listing_page", return_value=Mock(text=listing)), patch("scrapers.woof_project.dogs_scraper.requests.get", side_effect=get):
+            dogs = scraper.collect_data()
+
+        assert [dog["name"] for dog in dogs] == ["Takies"]
+        assert scraper.detail_failures == [f"{ADOPTION}onyx/"]
 
     @pytest.mark.parametrize(("value", "expected"), [("4 years old", "4 years"), ("7 years", "7 years"), ("8 months", "8 months"), (None, None)])
     def test_age_normalization(self, scraper, value, expected):

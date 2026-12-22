@@ -453,7 +453,7 @@ Settled in epic #554; don't re-ask them.
 | Key | Meaning |
 | --- | --- |
 | `animals_rejected` | dogs the validator refused |
-| `rejected` | the same, by reason: `missing_field`, `invalid_name`, `no_image` |
+| `rejected` | the same, by reason: `missing_field`, `invalid_name`, `no_image`, `no_details` (no sex, age or story: tried again next run) |
 | `save_errors` | dogs whose `save_animal` returned no id |
 | `images_uploaded` / `images_reused` / `images_failed` | per dog, from the batch upload |
 | `phase_timings.llm_enrichment` | seconds spent profiling |

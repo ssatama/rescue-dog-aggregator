@@ -75,6 +75,7 @@ class TestBaseScraperBatchUploads:
                         "external_id": "test-1",
                         "adoption_url": "https://example.com/dog",
                         "primary_image_url": "https://example.com/dog.jpg",
+                        "sex": "Female",
                     }
                 ]
 
@@ -101,7 +102,7 @@ class TestBaseScraperBatchUploads:
 
         class TestScraper(BaseScraper):
             def collect_data(self):
-                return [{"name": "Test Dog", "external_id": "test-1", "adoption_url": "https://example.com/dog", "primary_image_url": "https://example.com/dog.jpg"}]
+                return [{"name": "Test Dog", "external_id": "test-1", "adoption_url": "https://example.com/dog", "primary_image_url": "https://example.com/dog.jpg", "sex": "Female"}]
 
         scraper = TestScraper(config_id="test")
         scraper.image_processing_service = mock_services["image_service"]
@@ -131,7 +132,7 @@ class TestBaseScraperBatchUploads:
 
         class TestScraper(BaseScraper):
             def collect_data(self):
-                return [{"name": "Test Dog", "external_id": "test-1", "adoption_url": "https://example.com/dog", "primary_image_url": "https://example.com/dog.jpg"}]
+                return [{"name": "Test Dog", "external_id": "test-1", "adoption_url": "https://example.com/dog", "primary_image_url": "https://example.com/dog.jpg", "sex": "Female"}]
 
         scraper = TestScraper(config_id="test")
         scraper.image_processing_service = mock_services["image_service"]
@@ -158,18 +159,21 @@ class TestBaseScraperBatchUploads:
                         "external_id": "test-1",
                         "adoption_url": "https://example.com/dog",
                         "primary_image_url": "https://example.com/dog1.jpg",
+                        "sex": "Female",
                     },
                     {
                         "name": "Dog 2",
                         "external_id": "test-2",
                         "adoption_url": "https://example.com/dog",
                         "primary_image_url": "https://example.com/dog2.jpg",
+                        "sex": "Female",
                     },
                     {
                         "name": "Dog 3",
                         "external_id": "test-3",
                         "adoption_url": "https://example.com/dog",
                         "primary_image_url": "https://example.com/dog3.jpg",
+                        "sex": "Female",
                     },
                 ]
 
@@ -200,6 +204,7 @@ class TestBaseScraperBatchUploads:
                         "external_id": f"test-{i}",
                         "adoption_url": "https://example.com/dog",
                         "primary_image_url": f"https://example.com/dog{i}.jpg",
+                        "sex": "Female",
                     }
                     for i in range(15)
                 ]
@@ -234,6 +239,7 @@ class TestBaseScraperBatchUploads:
                         "external_id": "test-1",
                         "adoption_url": "https://example.com/dog",
                         "primary_image_url": "https://example.com/dog.jpg",
+                        "sex": "Female",
                     }
                 ]
 
@@ -261,6 +267,7 @@ class TestBaseScraperBatchUploads:
                         "external_id": "test-2",
                         "adoption_url": "https://example.com/dog",
                         "primary_image_url": "https://example.com/dog2.jpg",
+                        "sex": "Female",
                     },
                 ]  # No image
 

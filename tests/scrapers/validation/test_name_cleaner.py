@@ -84,7 +84,7 @@ class TestCleanName:
 @pytest.mark.unit
 class TestValidatorKeepsTheOriginal:
     def _animal(self, **overrides):
-        return {"name": "Ally OVERLOOKED", "breed": "Mixed Breed", "external_id": "mt-1", "adoption_url": "https://x", "primary_image_url": "https://x/1.jpg", **overrides}
+        return {"name": "Ally OVERLOOKED", "breed": "Mixed Breed", "external_id": "mt-1", "adoption_url": "https://x", "primary_image_url": "https://x/1.jpg", "sex": "Female", **overrides}
 
     def test_raw_name_and_overlooked_go_into_properties(self):
         ok, data = AnimalValidator().validate_animal_data(self._animal(properties={"colour": "black"}))

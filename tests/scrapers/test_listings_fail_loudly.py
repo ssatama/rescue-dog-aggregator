@@ -230,6 +230,16 @@ class TestSanterPaws:
         with patch("requests.get", get), pytest.raises(ListingIncompleteError):
             scraper.collect_data()
 
+    def test_cards_without_a_single_dog_link_raise(self, scraper):
+        """A new link pattern dropped every card without a word (#862)."""
+        page = (LISTINGS / "santer_paws.html").read_text(encoding="utf-8")
+        with patch("requests.get", _pages({self.BASE: _response(page), f"{self.BASE}page/2/": _response(self.EMPTY)})):
+            assert len(scraper.get_animal_list()) == 3
+
+        changed = page.replace("/dog/", "/hund/")
+        with patch("requests.get", _pages({self.BASE: _response(changed)})), pytest.raises(ListingIncompleteError, match="3 cards but no dog links"):
+            scraper.get_animal_list()
+
     def test_an_empty_page_before_the_last_numbered_one_raises(self, scraper):
         get = _pages({self.BASE: _response(self._page("pepper", last_page=3)), f"{self.BASE}page/2/": _response(self.EMPTY)})
         with patch("requests.get", get), pytest.raises(ListingIncompleteError, match="page 2 of 3"):
@@ -296,3 +306,25 @@ class TestREAN:
             pytest.raises(ListingIncompleteError),
         ):
             scraper.scrape_animals()
+
+
+@pytest.mark.unit
+def test_a_bosnia_dog_whose_name_holds_a_heading_word_is_listed():
+    """ "Findus" holds "find": he was skipped and his link given to the dog before him (#862)."""
+    scraper = AnimalRescueBosniaScraper(config_id="animalrescuebosnia")
+    page = (LISTINGS / "animal_rescue_bosnia.html").read_text(encoding="utf-8")
+
+    def listed(html):
+        with patch("requests.get", Mock(return_value=Mock(content=html.encode(), status_code=200))):
+            return {dog["name"]: dog["url"] for dog in scraper.get_animal_list()}
+
+    before = listed(page)
+    assert {"Teona", "Snap"} <= set(before) and "Jackson" not in before
+
+    after = listed(page.replace(">Snap<", ">Findus<").replace("/snap/", "/findus/"))
+    assert after["Findus"] == "https://www.animal-rescue-bosnia.org/findus/"
+    assert after["Teona"] == before["Teona"] and len(after) == len(before)
+
+    # A section heading is still no dog, even with a link after it
+    heading = '<h2>Find your Little Furnose!</h2><a href="https://www.animal-rescue-bosnia.org/contact/">More Info</a>'
+    assert listed(page.replace("</body>", f"{heading}</body>")) == before
