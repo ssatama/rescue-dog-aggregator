@@ -3,6 +3,8 @@ A mixin of BaseScraper (#569)."""
 
 from datetime import datetime
 
+from scrapers.sentry_integration import alert_many_dogs_retired
+
 
 class StaleDetection:
     """Mark listed dogs seen, then age out the ones no longer listed."""
@@ -13,6 +15,13 @@ class StaleDetection:
     # that fails every run would otherwise be 100%. Validator rejections don't
     # count: they repeat for the same dog every run.
     SAVE_ERROR_PARTIAL_FAILURE_RATE = 0.2
+
+    # Warnings only, stale detection still runs (#856). In 16 months of runs, 7
+    # that passed as fine were under 75% of the usual count; runs that retire
+    # over 25% of a listing come about once a month over all rescues.
+    LOW_COUNT_WARNING_SHARE = 0.75
+    RETIRED_WARNING_SHARE = 0.25
+    RETIRED_WARNING_MINIMUM = 5
 
     def _finalize_scrape(self, animals_data, processing_stats):
         """Stale data detection phase: Handle partial failures and update stale data."""
@@ -40,6 +49,7 @@ class StaleDetection:
                 self._run_notes.append(f"Potential partial failure - {save_errors} of {correct_animals_found} found dogs failed to save")
         else:
             if self.session_manager:
+                self._warn_if_fewer_than_usual(correct_animals_found)
                 # Every dog the site listed is seen, whether it was skipped as
                 # existing, rejected or failed to save: a listed dog is not stale (#558)
                 if self.session_manager.mark_found_animals_as_seen() is None:
@@ -50,6 +60,7 @@ class StaleDetection:
                     self._run_notes.append("Stale detection failed")
                 else:
                     self._purge_retired()
+                    self._warn_if_many_retired(correct_animals_found)
             else:
                 self._log_service_unavailable("SessionManager", "stale data detection disabled")
 
@@ -57,6 +68,20 @@ class StaleDetection:
 
         phase_duration = (datetime.now() - phase_start).total_seconds()
         self.metrics_collector.track_phase_timing("stale_data_detection", phase_duration)
+
+    def _warn_if_fewer_than_usual(self, animals_found):
+        """Losing up to half a listing isn't blocked, so say it: the missing dogs go offline after three runs."""
+        usual = self.session_manager.get_historical_average_dogs_found()
+        if usual and animals_found < usual * self.LOW_COUNT_WARNING_SHARE:
+            self._emit_partial_failure_alert(animals_found)
+            self._run_notes.append(f"Only {animals_found} dogs found, usually about {usual:.0f}")
+
+    def _warn_if_many_retired(self, animals_found):
+        """A large share of the listing went offline at once."""
+        retired = len(self.session_manager.retired_animal_ids)
+        if retired >= self.RETIRED_WARNING_MINIMUM and retired > (animals_found + retired) * self.RETIRED_WARNING_SHARE:
+            alert_many_dogs_retired(self.get_organization_name(), retired, animals_found, org_id=self.organization_id, scrape_log_id=self.scrape_log_id)
+            self._run_notes.append(f"{retired} dogs no longer listed, {animals_found} still are")
 
     def _purge_retired(self):
         """Purge the pages of dogs stale detection just retired (#735).
