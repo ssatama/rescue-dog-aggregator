@@ -58,6 +58,14 @@ class TestPlanRestandardization:
         row = AnimalBreedRow(id=6, breed_raw=None, breed=None, primary_breed="Unknown", secondary_breed=None, breed_slug="unknown", breed_type="unknown", breed_group="Unknown")
         assert plan_restandardization([row]) == []
 
+    def test_text_that_names_no_known_breed_stays_empty(self):
+        row = AnimalBreedRow(id=8, breed_raw="Gos d‘Atura", breed=None, primary_breed=None, secondary_breed=None, breed_slug=None, breed_type=None, breed_group=None)
+        assert plan_restandardization([row]) == []
+
+    def test_a_stored_unknown_becomes_empty(self):
+        fields = plan_restandardization([_row(9, "Gos d‘Atura", "Unknown", "unknown", "unknown")])[0].fields
+        assert set(fields.values()) == {None}
+
     def test_plan_carries_every_derived_field(self):
         rows = [_row(7, "Terrier (Staffordshire Bull) Cross", "Staffordshire Bull Terrier Mix", "staffordshire-bull-terrier-mix", "crossbreed", "Mixed")]
         fields = plan_restandardization(rows)[0].fields

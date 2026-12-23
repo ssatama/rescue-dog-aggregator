@@ -474,8 +474,11 @@ on `main` at `6a9a5abc`; both dry runs matched what was written.
   lost a number that came from the URL ("Sheba 2"), four took the rescue's own
   spelling ("Lilly Lulu" → "Lilly & Fleabag (Lulu)"). Slugs stayed. Ages moved with
   the calendar. The old names remain in `dog_profiler_data.name`, which no page shows.
-- `breed_commands.py restandardize --apply`: five Tierschutzverein dogs (Pdenco,
-  Mischhling, Malteser, Pyrenäenberghund, Gos d‘Atura). It purges nothing.
+- `breed_commands.py restandardize --apply`: four Tierschutzverein breeds (Pdenco,
+  Mischhling, Malteser, Pyrenäenberghund). It purges nothing. It also wrote
+  "Unknown" for "Gos d‘Atura" (Catalan Sheepdog), which the registry lacks;
+  `apply --steps unknown-to-null` emptied that row again, and the command no
+  longer writes "Unknown" (#917).
 - A laptop run has no `REVALIDATION_TOKEN`, so its purge is skipped with only a
   warning: the 67 changed slugs were purged by hand with `invalidate_sync`.
 

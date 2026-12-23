@@ -104,6 +104,7 @@ describe("Schema.org Pet Markup", () => {
   test("leaves out a breed we don't know", () => {
     const schema = generatePetSchema({ id: 4, name: "Bertin", sex: "male", standardized_breed: "Unknown" });
     expect(schema.about.disambiguatingDescription).toBe("Gender: Male");
+    expect(schema.name).toBe("Bertin");
   });
 
   test("should sanitize and format gender correctly", () => {

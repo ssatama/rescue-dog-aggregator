@@ -114,11 +114,11 @@ export const generatePetSchema = (dog: DogForSchema | null | undefined): Record<
     return place ?? country ?? undefined;
   };
 
+  const breed = formatBreed(dog);
   const buildName = (): string => {
     if (dog.llm_tagline) {
       return `${dog.name}: ${dog.llm_tagline}`;
     }
-    const breed = dog.standardized_breed || dog.breed;
     return breed ? `${dog.name} - ${breed}` : dog.name!;
   };
 
@@ -172,7 +172,6 @@ export const generatePetSchema = (dog: DogForSchema | null | undefined): Record<
     });
   }
 
-  const breed = formatBreed(dog);
   if (breed) {
     additionalProperty.push({
       "@type": "PropertyValue",
