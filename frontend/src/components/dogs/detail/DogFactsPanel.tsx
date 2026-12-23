@@ -40,6 +40,13 @@ export const EXPERIENCE: Record<string, string> = {
   experienced_only: "Experienced owners only",
 };
 
+/** Moderate is left out: it is the profile's middle answer and says nothing. */
+const TRAINING: Record<string, string> = {
+  easy: "Easy to train",
+  challenging: "Training takes patience",
+  very_challenging: "Training takes patience",
+};
+
 const COMPANIONS = [
   { field: "good_with_children", label: "Children" },
   { field: "good_with_dogs", label: "Dogs" },
@@ -126,9 +133,11 @@ export function LivesWith({ dog, heading }: { dog: Dog; heading?: "h2" | "h4" })
 
 export function GoodToKnow({ dog }: { dog: Dog }) {
   const energy = assessedProfileValue(dog, "energy_level");
+  const training = assessedProfileValue(dog, "trainability");
   const experience = assessedProfileValue(dog, "experience_level");
   const facts = [
     energy && ENERGY[energy],
+    training && TRAINING[training],
     experience && EXPERIENCE[experience],
     isNeutered(dog) && "Neutered",
     isVaccinated(dog) && "Vaccinated",

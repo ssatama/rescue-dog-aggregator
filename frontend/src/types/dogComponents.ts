@@ -13,13 +13,6 @@ export interface DogCardSkeletonOptimizedProps {
   priority?: boolean;
 }
 
-export interface DogDescriptionProps {
-  description?: string;
-  dogName?: string;
-  organizationName?: string;
-  className?: string;
-}
-
 export interface DogStatusBadgeProps {
   status?: DogStatus;
   className?: string;

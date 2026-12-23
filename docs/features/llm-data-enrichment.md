@@ -478,9 +478,9 @@ frontend/src/types/dogProfiler.ts         # Type definitions
 frontend/src/utils/dogProfilerAnalyzer.ts # Analysis functions
 
 // Components
-frontend/src/components/dogs/detail/PersonalityTraits.tsx
-frontend/src/components/dogs/detail/EnergyTrainability.tsx
-frontend/src/components/dogs/detail/ActivitiesQuirks.tsx
+frontend/src/components/dogs/detail/DogStory.tsx       # Description, quirk, character, likes
+frontend/src/components/dogs/detail/DogFactsPanel.tsx  # Lives with, energy, training, experience
+frontend/src/utils/dogStory.ts                         # Tells each fact once
 
 // Pages
 frontend/src/app/swipe/page.tsx          # Swipe interface
@@ -489,11 +489,12 @@ frontend/src/utils/favoritesInCommon.ts  # What saved dogs share
 
 ### User Experience Features
 
-1. **Personality Insights**: Visual badges for traits
-2. **Energy Meters**: Visual representation of energy/trainability
-3. **Compatibility Indicators**: Icons for kids/dogs/cats compatibility
-4. **Experience Requirements**: Clear labeling for required experience
-5. **Special Needs Callouts**: Highlighted care requirements
+1. **The story**: the description in full, then the quirk, character and likes as
+   plain text. `dogStory.ts` drops whatever the tagline, the description or
+   "Lives with" has already said, because the profile's fields overlap
+2. **Lives with**: children, dogs and cats
+3. **Good to know**: energy, training and experience in words. "Moderate"
+   trainability is left out: it is the profile's middle answer and says nothing
 
 ## Testing
 
@@ -513,7 +514,7 @@ pytest tests/api/test_llm_security_simple.py -v
 
 ```bash
 # Component tests
-pnpm jest --testPathPatterns "PersonalityTraits" --watchAll=false
+pnpm jest --testPathPatterns "dogStory|DogStory" --watchAll=false
 pnpm jest --testPathPatterns "dogProfilerAnalyzer" --watchAll=false
 ```
 
