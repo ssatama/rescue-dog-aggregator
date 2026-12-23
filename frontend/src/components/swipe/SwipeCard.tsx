@@ -133,7 +133,7 @@ const SwipeCardComponent = ({ dog, onOpenDetails }: SwipeCardProps) => {
           </>
         )}
 
-        <div className="absolute right-3 top-5 z-[4] flex gap-2" onClick={(e) => e.stopPropagation()}>
+        <div data-no-drag className="absolute right-3 top-5 z-[4] flex gap-2" onClick={(e) => e.stopPropagation()}>
           <ShareButton
             url={shareUrl}
             title={`Meet ${dog.name}`}
