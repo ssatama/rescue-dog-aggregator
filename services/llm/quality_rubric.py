@@ -29,7 +29,6 @@ class DogProfileQualityRubric:
         "field_completeness": {
             "required_fields": [
                 "description",
-                "tagline",
                 "energy_level",
                 "trainability",
                 "sociability",

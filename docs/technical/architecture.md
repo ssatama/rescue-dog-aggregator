@@ -83,7 +83,7 @@ by hand (`R2Service.ensure_variants`). Nothing uses Cloudflare's
 
 ## Decisions worth knowing
 
-- **The AI model is pinned** to `google/gemini-3.8-flash`. OpenRouter's
+- **The AI model is pinned** to `openai/gpt-6-luna`. OpenRouter's
   auto-router caused silent failures and cost more: `AGENTS.md`, "LLM Integration".
 - **Playwright is the only browser path.** Browserless v2 dropped Selenium (#566).
 - **JSONB for what each rescue says in its own way**, columns for what the

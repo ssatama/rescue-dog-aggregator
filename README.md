@@ -31,7 +31,7 @@ Finding rescue dogs requires visiting multiple websites with different interface
 - Personality profiling from descriptions (energy, trainability, compatibility)
 - Automatic trait extraction and standardization
 - Multi-language support (German, French, Spanish, Italian, etc.)
-- Cost-efficient processing (~$0.0085 per dog)
+- Cost-efficient processing (~$0.0012 per dog)
 - 97%+ success rate with Gemini Flash via OpenRouter
 
 ### Data Processing

@@ -37,10 +37,18 @@ describe("getAnimalBySlug with LLM enhancement", () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
+  it.each([undefined, null])("keeps the description of a dog without a tagline (%s)", async (tagline) => {
+    respondWith({ ...bella, dog_profiler_data: { description: "Bella is gentle.", tagline } });
+
+    const result = await getAnimalBySlug("bella-123");
+
+    expect(result!.llm_description).toBe("Bella is gentle.");
+    expect(result).not.toHaveProperty("llm_tagline");
+  });
+
   it.each([
     ["no profile", {}],
     ["an empty profile", { dog_profiler_data: {} }],
-    ["a profile without a tagline", { dog_profiler_data: { description: "Bella is gentle." } }],
     [
       "a retired dog",
       { active: false, dog_profiler_data: { description: "Bella is gentle.", tagline: "Hello!" } },

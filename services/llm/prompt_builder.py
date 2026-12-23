@@ -15,6 +15,7 @@ from typing import Any
 import yaml
 
 from services.llm.schemas.dog_profiler import DESCRIPTION_MIN_CHARS
+from services.llm.tagline import TAGLINE_RULE
 
 # Org prompts say "150-250 characters, MUST be under 250", which pulls answers to
 # the floor; a schema-rejected short description cost a retry on ~1 in 13 dogs in
@@ -109,7 +110,7 @@ class PromptBuilder:
             properties=properties_str,
         )
 
-        return f"{prompt}\n\n{DESCRIPTION_MINIMUM_RULE}\n\n{ENGLISH_OUTPUT_RULE}"
+        return f"{prompt}\n\n{DESCRIPTION_MINIMUM_RULE}\n\n{TAGLINE_RULE}\n\n{ENGLISH_OUTPUT_RULE}"
 
     def build_messages(self, dog_data: dict[str, Any], prompt_adjustment: str = "") -> list:
         """

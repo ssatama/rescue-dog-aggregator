@@ -10,7 +10,7 @@ The LLM Data Enrichment feature powers the intelligence behind www.rescuedogs.me
 - **Multi-language Support**: Processes descriptions in German, French, Spanish, and other languages
 - **Smart Matching**: Enables personality-based filtering and compatibility assessment
 - **Swipe Interface**: Powers the Tinder-like swipe feature with AI-generated insights
-- **Cost Efficiency**: ~$0.0085 per dog with the model pinned to `google/gemini-3.8-flash`
+- **Cost Efficiency**: ~$0.0012 per dog with the model pinned to `openai/gpt-6-luna`
 
 ## Architecture
 
@@ -253,7 +253,7 @@ extraction_prompt: |
 OPENROUTER_API_KEY=sk-or-v1-xxxxx
 
 # Optional
-LLM_DEFAULT_MODEL=google/gemini-3.8-flash  # Also the code default
+LLM_DEFAULT_MODEL=openai/gpt-6-luna        # Also the code default
 LLM_COST_TIER=medium                       # Only used when LLM_DEFAULT_MODEL=openrouter/auto
 ```
 
@@ -343,8 +343,8 @@ RetryConfig(
 
 - **Processing Success Rate**: 97%+ (with automatic retries)
 - **Quality Score Average**: 85-95% per profile
-- **Cost per Dog**: ~$0.0085 (pinned `google/gemini-3.8-flash`; the auto-router's medium tier measured ~$0.024)
-- **Processing Time**: 2-5 seconds per dog
+- **Cost per Dog**: ~$0.0012 (pinned `openai/gpt-6-luna`)
+- **Processing Time**: about 8 seconds per dog
 - **Batch Efficiency**: 5 dogs concurrent
 
 ### Retry Logic
@@ -365,12 +365,32 @@ providers serving that model, so there is no cross-model fallback.
 
 ### Model choice
 
-Production pins `LLM_DEFAULT_MODEL=google/gemini-3.8-flash` (2026-09-23). On the
-same 12 dogs across 4 orgs, it profiled 12/12 at $0.0085/dog, against 7/12 at
-$0.0212/dog for `gemini-3-flash-preview`. The `openrouter/auto` router at the
-`medium` tier measured ~$0.024/dog and produced two silent failure classes
+Production pins `LLM_DEFAULT_MODEL=openai/gpt-6-luna` (2026-12-23, #837). Models
+were compared through the real pipeline on 48 dogs from all 12 rescues. Two or
+three strong models, shown the rescue's text and the profiles in random order without
+names, counted the claims the text doesn't support. The table has the four models
+that did all 48 dogs, with Claude Sonnet 5.6 as judge; every judge put Gemini 3.8 Flash last.
+
+| model | $/dog | profiled | false claims per dog | dogs missing something an adopter must know |
+| --- | ---: | ---: | ---: | ---: |
+| `openai/gpt-6-luna` | 0.0012 | 48/48 | 0.40 | 2 |
+| `anthropic/claude-haiku-5.5` | 0.0021 | 48/48 | 0.48 | 5 |
+| `mistralai/mistral-5-flash` | 0.0013 | 48/48 | 0.50 | 3 |
+| `google/gemini-3.8-flash` (before) | 0.0064 | 48/48 | 1.56 | 9 |
+
+Four others did the first 24 dogs only (Gemini 4 Hydrogen, GLM 5.3 Flash, Muse
+Ember 1.1, DeepSeek V4.1 Flash) and none made fewer false claims than Luna. Free models are no option:
+`intellect-4:free` and `glm-5.3:free` answered every request with "rate-limited
+upstream". Never use `openrouter/auto`: it produced two silent failure classes
 (reasoning-only endpoints rejecting disabled reasoning, and reasoning models
 truncating the JSON answer).
+
+### Taglines
+
+`services/llm/tagline.py` holds the rule every prompt ends with (one specific, true
+detail from the rescue's text, no stock phrases, or null) and `clean_tagline`,
+which leaves out a tagline that is too long or has a stock phrase. A dog without
+one simply has none; the site shows the rest of the profile.
 
 ### Data Validation
 

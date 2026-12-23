@@ -18,6 +18,6 @@ def get_llm_config() -> LLMConfig:
     """Read `LLM_DEFAULT_MODEL` and `LLM_COST_TIER` once per process."""
     return LLMConfig(
         # Never openrouter/auto by default: it caused two silent outages (#409)
-        default_model=os.getenv("LLM_DEFAULT_MODEL") or "google/gemini-3.8-flash",
+        default_model=os.getenv("LLM_DEFAULT_MODEL") or "openai/gpt-6-luna",
         cost_tier=os.getenv("LLM_COST_TIER", "medium"),
     )

@@ -230,9 +230,9 @@ class TestNormalizationRegression:
         result = pipeline._normalize_profile_data({"description": long_text})
         assert len(result["description"]) <= 400
 
-        # Test tagline truncation (50 chars)
+        # A tagline that is too long is left out, not cut
         result = pipeline._normalize_profile_data({"tagline": long_text})
-        assert len(result["tagline"]) == 50
+        assert result["tagline"] is None
 
         # Test medical_needs truncation (200 chars)
         result = pipeline._normalize_profile_data({"medical_needs": long_text})
@@ -440,7 +440,7 @@ class TestFullPipelineRegression:
         assert result["adoption_fee_euros"] == 350
         assert result["vaccinated"]
         assert not result["neutered"]
-        assert len(result["tagline"]) <= 53  # Smart truncate adds "..." so could be up to 53
+        assert result["tagline"] is None  # Too long
         assert len(result["description"]) <= 403  # Updated limit + "..."
         assert len(result["unique_quirk"]) <= 153  # Updated limit + "..."
         assert len(result["medical_needs"]) <= 203  # 200 + "..."

@@ -1015,7 +1015,7 @@ creates the org with `active = false` and logs its ID.
 - Dry run before merging, with the production model and no database:
   ```bash
   env $(grep -E '^OPENROUTER_API_KEY=' .env | tr -d "\"'") \
-    LLM_DEFAULT_MODEL=google/gemini-3.8-flash SENTRY_DSN= SENTRY_DSN_BACKEND= \
+    LLM_DEFAULT_MODEL=openai/gpt-6-luna SENTRY_DSN= SENTRY_DSN_BACKEND= \
     uv run python -c "..."  # DogProfilerPipeline(organization_id=<ID>, dry_run=True).process_batch(<scraped dogs>)
   ```
   Read every profile next to its source (about 15 dogs: foster, puppies,

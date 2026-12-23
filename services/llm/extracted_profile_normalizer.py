@@ -11,6 +11,7 @@ import copy
 from typing import Any
 
 from services.llm.field_normalizers import FieldNormalizers
+from services.llm.tagline import clean_tagline
 
 # Filled in when the model doesn't answer. None of these fields has an
 # "unknown" value, so null, "" or "unknown" from the model also means no answer.
@@ -135,7 +136,6 @@ class ExtractedProfileNormalizer:
         result = copy.deepcopy(data)
 
         text_limits = {
-            "tagline": 50,
             "description": 400,
             "unique_quirk": 150,
             "medical_needs": 200,
@@ -147,6 +147,7 @@ class ExtractedProfileNormalizer:
                 if isinstance(result[field], str):
                     result[field] = self.normalizers.smart_truncate(result[field], limit)
 
+        result["tagline"] = clean_tagline(result.get("tagline"))
         return result
 
     def _normalize_lists(self, data: dict[str, Any]) -> dict[str, Any]:
