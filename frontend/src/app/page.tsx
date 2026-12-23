@@ -39,13 +39,13 @@ export async function generateMetadata(): Promise<Metadata> {
       ? `Find Rescue Dogs | ${formatCount(totalDogs)}+ Dogs Available`
       : "Find Rescue Dogs from Across Europe | rescuedogs.me",
     description: hasStats
-      ? `Browse ${formatCount(totalDogs)}+ rescue dogs from ${totalOrgs} European organizations. Filter by breed, size, age and location to find your companion.`
-      : "Browse rescue dogs from verified European organizations. Filter by breed, size, age and location to find your companion.",
+      ? `Browse ${formatCount(totalDogs)}+ rescue dogs from ${totalOrgs} European organizations. Filter by breed, size, age and location.`
+      : "Browse rescue dogs from verified European organizations. Filter by breed, size, age and location.",
     alternates: {
       canonical: "https://www.rescuedogs.me",
     },
     openGraph: {
-      title: "Find Your Perfect Rescue Dog",
+      title: "Rescue Dogs for Adoption in Europe and the UK",
       description: hasStats
         ? `${formatCount(totalDogs)}+ dogs from verified rescue organizations across Europe.`
         : "Rescue dogs from verified rescue organizations across Europe.",

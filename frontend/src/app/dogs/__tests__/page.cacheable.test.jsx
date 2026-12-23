@@ -5,6 +5,7 @@ import DogsPage, { revalidate } from "../page";
 import {
   getAnimals,
   getAllMetadata,
+  getStatistics,
 } from "../../../services/serverAnimalsService";
 
 /**
@@ -25,6 +26,7 @@ import {
 jest.mock("../../../services/serverAnimalsService", () => ({
   getAnimals: jest.fn(),
   getAllMetadata: jest.fn(),
+  getStatistics: jest.fn(),
 }));
 
 jest.mock("../../../components/layout/Layout", () => {
@@ -34,9 +36,10 @@ jest.mock("../../../components/layout/Layout", () => {
 });
 
 jest.mock("../DogsPageClientSimplified", () => {
-  return function MockDogsPageClient({ initialDogs, initialParams }) {
+  return function MockDogsPageClient({ initialDogs, initialParams, title }) {
     return (
       <div data-testid="dogs-client">
+        <h1>{title}</h1>
         <span data-testid="initial-dogs-count">{initialDogs?.length ?? 0}</span>
         <span data-testid="initial-params">{JSON.stringify(initialParams)}</span>
       </div>
@@ -52,6 +55,7 @@ describe("DogsPage is cacheable", () => {
     jest.clearAllMocks();
     getAnimals.mockResolvedValue([{ id: 1, name: "Rex", slug: "rex-1" }]);
     getAllMetadata.mockResolvedValue({ organizations: [] });
+    getStatistics.mockResolvedValue({ total_dogs: 1476, total_organizations: 12 });
   });
 
   it("fetches the unfiltered first page when no params are present", async () => {
@@ -109,6 +113,16 @@ describe("DogsPage is cacheable", () => {
     );
 
     expect(JSON.parse(getByTestId("initial-params").textContent)).toEqual({});
+  });
+
+  it("heads the page with the number of dogs, or just the words without one", async () => {
+    const { getByRole, unmount } = render(await DogsPage({}));
+    expect(getByRole("heading", { level: 1 })).toHaveTextContent("1,476 rescue dogs");
+    unmount();
+
+    getStatistics.mockResolvedValue({ total_dogs: 0, total_organizations: 0 });
+    const { getByRole: get } = render(await DogsPage({}));
+    expect(get("heading", { level: 1 })).toHaveTextContent(/^Rescue dogs$/);
   });
 
   it("still passes the fetched dogs through to the client", async () => {

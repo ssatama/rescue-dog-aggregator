@@ -14,16 +14,16 @@ export async function generateMetadata(): Promise<Metadata> {
   const seniorCount = stats?.ageCategories?.find((c: { slug: string }) => c.slug === "senior")?.count || 500;
 
   return {
-    title: `Browse Dogs by Age | ${formatCount(puppyCount)} Puppies & ${formatCount(seniorCount)} Seniors`,
-    description: `Find your perfect match by age. Browse ${formatCount(puppyCount)} playful puppies ready for adventure or ${formatCount(seniorCount)} wise senior dogs with so much love to give.`,
+    title: `Rescue Dogs by Age | ${formatCount(puppyCount)} Puppies & ${formatCount(seniorCount)} Seniors`,
+    description: `${formatCount(puppyCount)} rescue puppies under a year old and ${formatCount(seniorCount)} senior dogs aged 8 or older, from rescues across Europe and the UK.`,
     keywords:
       "rescue puppies, senior rescue dogs, adopt puppy, adopt senior dog, older dogs for adoption, young rescue dogs",
     alternates: {
       canonical: "https://www.rescuedogs.me/dogs/age",
     },
     openGraph: {
-      title: "Browse Rescue Dogs by Age",
-      description: `${formatCount(puppyCount)} puppies and ${formatCount(seniorCount)} senior dogs waiting for their forever homes`,
+      title: "Rescue Dogs by Age",
+      description: `${formatCount(puppyCount)} puppies and ${formatCount(seniorCount)} senior dogs listed by rescues now`,
       type: "website",
       images: ["/og-image.png"],
     },

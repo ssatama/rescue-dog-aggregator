@@ -21,7 +21,7 @@ import { ToastProvider } from "../../../contexts/ToastContext";
 import SimilarDogsSection from "../../../components/dogs/SimilarDogsSection";
 import DogDescription from "../../../components/dogs/DogDescription";
 import { reportError } from "../../../utils/logger";
-import { formatBreed } from "../../../utils/dogHelpers";
+import { shareText } from "../../../utils/dogFacts";
 import DogDetailSkeleton from "../../../components/ui/DogDetailSkeleton";
 import DogDetailErrorBoundary from "../../../components/error/DogDetailErrorBoundary";
 import { DogSchema } from "../../../components/seo";
@@ -368,7 +368,7 @@ export default function DogDetailClient({
                   <ShareButton
                     url={typeof window !== "undefined" ? window.location.href : ""}
                     title={`Meet ${dog.name} - Available for Adoption`}
-                    text={`${dog.name} is a ${formatBreed(dog) || "lovely dog"} looking for a forever home.`}
+                    text={shareText(dog)}
                     variant="ghost"
                     size="icon"
                     compact

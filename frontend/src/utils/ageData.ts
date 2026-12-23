@@ -5,7 +5,6 @@ export interface AgeCategoryConfig {
   title: string;
   shortName: string;
   apiValue: string;
-  tagline: string;
   description: string;
   ageRange: string;
   ageMonths: { min: number; max?: number };
@@ -19,9 +18,8 @@ export const AGE_CATEGORIES: Record<string, AgeCategoryConfig> = {
     title: "Rescue puppies",
     shortName: "Puppies",
     apiValue: "Puppy",
-    tagline: "Little bundles of joy, 0-12 months of pure love",
     description:
-      "Young rescue puppies full of energy and playfulness, ready to grow with you",
+      "Dogs under a year old, from rescues across Europe and the UK",
     ageRange: "Under 1 year",
     ageMonths: { min: 0, max: 11 },
     seoKeywords:
@@ -33,9 +31,8 @@ export const AGE_CATEGORIES: Record<string, AgeCategoryConfig> = {
     title: "Senior rescue dogs",
     shortName: "Seniors",
     apiValue: "Senior",
-    tagline: "Wise companions with so much love to give",
     description:
-      "Gentle, mature dogs seeking their forever home for their golden years",
+      "Dogs aged 8 or older, from rescues across Europe and the UK",
     ageRange: "8+ years",
     ageMonths: { min: 96 },
     seoKeywords:

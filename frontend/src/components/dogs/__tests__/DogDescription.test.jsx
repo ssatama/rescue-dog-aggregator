@@ -79,24 +79,20 @@ describe("DogDescription", () => {
   });
 
   describe("Empty Description Fallback", () => {
-    it("should show engaging fallback when no description provided", () => {
+    it("should point to the rescue when no description provided", () => {
       render(<DogDescription {...mockProps} description="" />);
 
       expect(
-        screen.getByText(/Buddy is looking for a loving forever home/),
+        screen.getByText(/^Contact .* to learn more about Buddy\.$/),
       ).toBeInTheDocument();
       expect(screen.getByText(/Contact Happy Paws Rescue/)).toBeInTheDocument();
-      expect(
-        screen.getByText(/wonderful dog's personality, needs/),
-      ).toBeInTheDocument();
-      expect(screen.getByText(/perfect home/)).toBeInTheDocument();
     });
 
     it("should show fallback for null description", () => {
       render(<DogDescription {...mockProps} description={null} />);
 
       expect(
-        screen.getByText(/Buddy is looking for a loving forever home/),
+        screen.getByText(/^Contact .* to learn more about Buddy\.$/),
       ).toBeInTheDocument();
     });
 
@@ -104,7 +100,7 @@ describe("DogDescription", () => {
       render(<DogDescription {...mockProps} description={undefined} />);
 
       expect(
-        screen.getByText(/Buddy is looking for a loving forever home/),
+        screen.getByText(/^Contact .* to learn more about Buddy\.$/),
       ).toBeInTheDocument();
     });
 

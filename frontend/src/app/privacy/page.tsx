@@ -73,9 +73,8 @@ export default function PrivacyPage(): React.JSX.Element {
                   dog was saved, never who saved it.
                 </p>
                 <p className="mt-2 text-sm text-subtle">
-                  If you add the site to your home screen, analytics learn
-                  that the install button was used and that the site is running
-                  as an installed app.
+                  Analytics also learn when the install button is used, and
+                  whether the site is running as an installed app.
                 </p>
               </div>
 

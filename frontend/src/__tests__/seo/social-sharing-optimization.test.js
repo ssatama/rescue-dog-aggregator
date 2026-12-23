@@ -233,7 +233,7 @@ describe("Social Sharing Optimization - Phase 3B", () => {
       // Should use fallback for both platforms
       const expectedFallback = {
         url: "https://www.rescuedogs.me/images/default-dog-social.jpg",
-        alt: "Rescue Dog Aggregator - Find your perfect rescue dog",
+        alt: "Rescue Dog Aggregator",
         width: 1200,
         height: 630,
         type: "image/jpeg",

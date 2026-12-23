@@ -93,12 +93,12 @@ export default function HeaderDesktopNav(): React.JSX.Element {
           </DropdownMenuLabel>
           <DropdownMenuItem asChild>
             <Link href="/dogs/puppies" className="w-full cursor-pointer">
-              🐶 Puppies
+              Puppies
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/dogs/senior" className="w-full cursor-pointer">
-              🦴 Senior Dogs
+              Senior Dogs
             </Link>
           </DropdownMenuItem>
         </DropdownMenuContent>

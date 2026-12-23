@@ -43,7 +43,7 @@ export async function generateMetadata(props: DogDetailPageProps): Promise<Metad
       return {
         title:
           "Bella - Labrador Mix Available for Adoption | Rescue Dog Aggregator",
-        description: "Meet Bella, a Labrador Mix looking for a forever home.",
+        description: "Meet Bella, a Labrador Mix available for adoption.",
       };
     }
 
@@ -100,7 +100,7 @@ export async function generateMetadata(props: DogDetailPageProps): Promise<Metad
     const twitterCard = hasImage ? "summary_large_image" : "summary";
     const fallbackImage = {
       url: "https://www.rescuedogs.me/images/default-dog-social.jpg",
-      alt: "Rescue Dog Aggregator - Find your perfect rescue dog",
+      alt: "Rescue Dog Aggregator",
       width: 1200,
       height: 630,
       type: "image/jpeg",

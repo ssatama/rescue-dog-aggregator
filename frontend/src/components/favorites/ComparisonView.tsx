@@ -345,8 +345,7 @@ const ComparisonView = ({
               Compare Your Favorites
             </h1>
             <p className="text-sm md:text-base text-gray-600 dark:text-gray-400 max-w-2xl mx-auto px-12 md:px-4">
-              Find the perfect match by comparing your favorited rescue dogs
-              side by side
+              Your saved dogs, side by side
             </p>
           </div>
 

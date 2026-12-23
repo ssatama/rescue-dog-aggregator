@@ -20,15 +20,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const count = puppyCategoryStat?.count || 0;
 
   return {
-    title: `${formatCount(count)}+ Rescue Puppies for Adoption | Find Your Perfect Puppy`,
-    description: clampDescription(`Adopt a rescue puppy today. Browse ${formatCount(count)} puppies under 1 year old from verified rescue organizations across Europe. ${puppyCategory.tagline}`),
+    title: `${formatCount(count)} Rescue Puppies for Adoption | Under 1 Year Old`,
+    description: clampDescription(`${formatCount(count)} rescue puppies under 1 year old, from rescue organizations across Europe and the UK. See photos, size and who they can live with.`),
     keywords: puppyCategory.seoKeywords,
     alternates: {
       canonical: "https://www.rescuedogs.me/dogs/puppies",
     },
     openGraph: {
-      title: `${formatCount(count)}+ Rescue Puppies Available for Adoption`,
-      description: `Find your perfect rescue puppy. ${formatCount(count)} puppies currently available from trusted organizations.`,
+      title: `${formatCount(count)} Rescue Puppies for Adoption`,
+      description: `${formatCount(count)} puppies under 1 year old, from rescues across Europe and the UK.`,
       type: "website",
       images: ["/og-image.png"],
     },
@@ -61,7 +61,7 @@ export default async function PuppiesPage(): Promise<React.JSX.Element> {
   return (
     <Layout>
       <AgeStructuredData ageCategory={puppyCategory} dogCount={totalCount} />
-      <Suspense fallback={<ServerDogListing title={puppyCategory.title} intro={puppyCategory.tagline} dogs={initialDogs} />}>
+      <Suspense fallback={<ServerDogListing title={puppyCategory.title} intro={`${puppyCategory.description}.`} dogs={initialDogs} />}>
         <AgeLandingClient
           ageCategory={puppyCategory}
           initialDogs={initialDogs}

@@ -48,12 +48,12 @@ export default function DogDescription({
   const fallbackContent = useMemo(() => {
     if (!descriptionMeta.isEmpty) return null;
 
-    const safeDogName = sanitizeText(dogName || "This dog");
+    const safeDogName = sanitizeText(dogName || "this dog");
     const safeOrgName = sanitizeText(
       organizationName || "the rescue organization",
     );
 
-    return `${safeDogName} is looking for a loving forever home. Contact ${safeOrgName} to learn more about this wonderful dog's personality, needs, and how you can provide the perfect home.`;
+    return `Contact ${safeOrgName} to learn more about ${safeDogName}.`;
   }, [descriptionMeta.isEmpty, dogName, organizationName]);
 
   const truncatedDescription = useMemo(() => {

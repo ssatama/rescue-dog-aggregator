@@ -32,9 +32,9 @@ export const metadata: Metadata = {
       ? "https://www.rescuedogs.me"
       : (process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"),
   ),
-  title: "Rescue Dog Aggregator - Find Your Perfect Rescue Dog",
+  title: "Rescue Dogs for Adoption in Europe and the UK",
   description:
-    "Find your perfect rescue dog from multiple organizations, all in one place. Browse available dogs for adoption and connect with rescue organizations.",
+    "Rescue dogs from organizations across Europe and the UK, all in one place. Free, no account: you apply with the rescue directly.",
   keywords:
     "rescue dogs, dog adoption, pet rescue, animal shelter, adopt a dog, rescue organizations",
   icons: {
@@ -62,9 +62,9 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   openGraph: {
-    title: "Rescue Dog Aggregator - Find Your Perfect Rescue Dog",
+    title: "Rescue Dogs for Adoption in Europe and the UK",
     description:
-      "Find your perfect rescue dog from multiple organizations, all in one place. Browse available dogs for adoption and connect with rescue organizations.",
+      "Rescue dogs from organizations across Europe and the UK, all in one place. Free, no account: you apply with the rescue directly.",
     type: "website",
     siteName: "Rescue Dog Aggregator",
     images: [
@@ -72,15 +72,15 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Rescue Dog Aggregator - Find Your Perfect Rescue Dog",
+        alt: "Rescue Dogs for Adoption in Europe and the UK",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Rescue Dog Aggregator - Find Your Perfect Rescue Dog",
+    title: "Rescue Dogs for Adoption in Europe and the UK",
     description:
-      "Find your perfect rescue dog from multiple organizations, all in one place.",
+      "Rescue dogs from organizations across Europe and the UK, all in one place.",
     images: ["/og-image.png"],
   },
   robots: {

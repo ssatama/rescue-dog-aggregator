@@ -1,6 +1,13 @@
 import type { Dog } from "../types/dog";
 import { SIZE_API_MAPPING } from "../constants/filters";
-import { getAgeCategory, sizeCategory } from "./dogHelpers";
+import { formatBreed, getAgeCategory, sizeCategory } from "./dogHelpers";
+
+/** The line sent along with a shared dog: "Sharko, Mixed Breed, listed for adoption by Daisy Family Rescue e.V." */
+export function shareText(dog: Pick<Dog, "name" | "organization"> & Partial<Dog>): string {
+  const who = [dog.name, formatBreed(dog)].filter(Boolean).join(", ");
+  const rescue = dog.organization?.name;
+  return `${who}, listed for adoption${rescue ? ` by ${rescue}` : ""}`;
+}
 
 /**
  * Facts some rescues publish in `properties` (#489). Each rescue names and

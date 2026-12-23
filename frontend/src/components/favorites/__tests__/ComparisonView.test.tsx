@@ -98,7 +98,7 @@ describe("ComparisonView", () => {
 
     expect(screen.getByText("Compare Your Favorites")).toBeInTheDocument();
     expect(
-      screen.getByText(/Find the perfect match by comparing/),
+      screen.getByText(/Your saved dogs, side by side/),
     ).toBeInTheDocument();
   });
 

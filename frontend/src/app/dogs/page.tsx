@@ -17,8 +17,12 @@ export const revalidate = 21600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getStatistics();
+  const socialDescription = "Rescue dogs for adoption from rescues across Europe and the UK.";
   return {
-    title: "Find Your New Best Friend | Rescue Dog Aggregator",
+    title:
+      stats.total_dogs > 0
+        ? `${formatCount(stats.total_dogs)} Rescue Dogs for Adoption | Rescue Dog Aggregator`
+        : "Rescue Dogs for Adoption | Rescue Dog Aggregator",
     // Live figures, as on the homepage; the hardcoded "hundreds … 13 organizations" went stale (#444)
     description: clampDescription(
       stats.total_dogs > 0
@@ -30,14 +34,13 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     openGraph: {
       title: "Find Rescue Dogs",
-      description:
-        "Browse hundreds of rescue dogs looking for their forever homes.",
+      description: socialDescription,
       images: ["/og-image.png"],
     },
     twitter: {
       card: "summary_large_image",
       title: "Find Rescue Dogs",
-      description: "Browse hundreds of rescue dogs looking for their forever homes.",
+      description: socialDescription,
     },
   };
 }
@@ -53,10 +56,12 @@ export default async function DogsPageOptimized(): Promise<React.JSX.Element> {
   // useSearchParams (useDogsFilters), which already takes precedence over
   // initialParams. The server-side filtered fetch was work the client threw
   // away.
-  const [initialDogs, metadata] = await Promise.all([
+  const [initialDogs, metadata, stats] = await Promise.all([
     getAnimals({ limit: 20, offset: 0, sort: FILTER_DEFAULTS.SORT }),
     getAllMetadata(),
+    getStatistics(),
   ]);
+  const title = stats.total_dogs > 0 ? `${formatCount(stats.total_dogs)} rescue dogs` : "Rescue dogs";
 
   const collectionJsonLd = JSON.stringify({
     "@context": "https://schema.org",
@@ -72,11 +77,12 @@ export default async function DogsPageOptimized(): Promise<React.JSX.Element> {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: collectionJsonLd }}
       />
-      <Suspense fallback={<ServerDogListing title="Find Your New Best Friend" intro="Browse adoptable dogs from verified European rescue organizations." dogs={initialDogs} />}>
+      <Suspense fallback={<ServerDogListing title={title} intro="Browse adoptable dogs from verified European rescue organizations." dogs={initialDogs} />}>
         <DogsPageClientSimplified
           initialDogs={initialDogs}
           metadata={metadata}
           initialParams={{}}
+          title={title}
         />
       </Suspense>
       <section className="container mx-auto px-4 py-12 lg:pl-[calc(16rem+2rem+1rem)]">

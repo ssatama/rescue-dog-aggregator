@@ -209,9 +209,9 @@ export default function SwipeOnboarding({
                 <div className="inline-flex items-center justify-center w-20 h-20 bg-orange-100 dark:bg-orange-900/30 rounded-full mb-5">
                   <PawPrint className="w-10 h-10 text-orange-500 dark:text-orange-400" />
                 </div>
-                <h2 className="text-2xl font-bold mb-2 text-gray-900 dark:text-gray-100">
+                <h1 className="text-2xl font-bold mb-2 text-gray-900 dark:text-gray-100">
                   Where can you adopt?
-                </h2>
+                </h1>
                 <p className="text-gray-600 dark:text-gray-400">
                   We&apos;ll show dogs available in your country
                 </p>
@@ -380,9 +380,9 @@ export default function SwipeOnboarding({
               </button>
 
               <div className="text-center mb-8 mt-10">
-                <h2 className="text-2xl font-bold mb-2 text-gray-900 dark:text-gray-100">
+                <h1 className="text-2xl font-bold mb-2 text-gray-900 dark:text-gray-100">
                   Size preference?
-                </h2>
+                </h1>
                 <p className="text-gray-600 dark:text-gray-400">
                   Select your preferred dog sizes (optional)
                 </p>

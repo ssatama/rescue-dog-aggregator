@@ -22,6 +22,7 @@ import {
   isVaccinated,
   listedAgo,
   medicalNote,
+  shareText,
 } from "@/utils/dogFacts";
 import AdoptableBadge from "@/components/location/AdoptableBadge";
 import type { Dog } from "@/types/dog";
@@ -272,7 +273,7 @@ function SaveAndShare({ dog, saveInBar }: { dog: Dog; saveInBar: boolean }) {
       <ShareButton
         url={typeof window !== "undefined" ? window.location.href : ""}
         title={`Meet ${dog.name} - Available for Adoption`}
-        text={`${dog.name} is a ${formatBreed(dog) || "lovely dog"} looking for a forever home.`}
+        text={shareText(dog)}
         variant="ghost"
         size="sm"
         className="min-h-11 rounded-xl border border-line px-3 hover:bg-soft"

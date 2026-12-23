@@ -32,7 +32,6 @@ export interface AgeCategory {
   name: string;
   title: string;
   ageRange: string;
-  tagline: string;
   description: string;
   apiValue: string;
   shortName: string;

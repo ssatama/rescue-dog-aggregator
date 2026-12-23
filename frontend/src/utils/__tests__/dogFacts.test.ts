@@ -1,8 +1,16 @@
-import { adoptionDomain, companionAnswer, dogLocation, pickSimilarDogs, similarDogsQuery, isNeutered, isVaccinated, listedAgo, medicalNote } from "../dogFacts";
+import { adoptionDomain, companionAnswer, dogLocation, pickSimilarDogs, similarDogsQuery, isNeutered, isVaccinated, listedAgo, medicalNote, shareText } from "../dogFacts";
 import type { Dog } from "../../types/dog";
 
 const dog = (properties: Record<string, unknown>): Dog =>
   ({ id: 1, name: "Dolly", properties }) as Dog;
+
+describe("shareText", () => {
+  it("names the dog, breed and rescue, leaving out what is unknown", () => {
+    const sharko = { ...dog({}), name: "Sharko", standardized_breed: "Mixed Breed", organization: { name: "Daisy Family Rescue e.V." } } as unknown as Dog;
+    expect(shareText(sharko)).toBe("Sharko, Mixed Breed, listed for adoption by Daisy Family Rescue e.V.");
+    expect(shareText(dog({}))).toBe("Dolly, listed for adoption");
+  });
+});
 
 describe("dogLocation", () => {
   it("uses the scraper's display location", () => {

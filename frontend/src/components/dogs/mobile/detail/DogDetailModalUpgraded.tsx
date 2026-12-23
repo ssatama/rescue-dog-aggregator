@@ -8,7 +8,7 @@ import { X, ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFavorites } from "@/hooks/useFavorites";
 import { type Dog } from "@/types/dog";
-import { formatBreed } from "@/utils/dogHelpers";
+import { shareText } from "@/utils/dogFacts";
 import {
   PersonalityTraits,
   hasPersonalitySection,
@@ -301,7 +301,7 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
                       <ShareButton
                         url={shareUrl}
                         title={`Meet ${dog.name}`}
-                        text={`${dog.name} is a ${formatBreed(dog) || "lovely dog"} looking for a forever home.`}
+                        text={shareText(dog)}
                         compact
                         variant="ghost"
                         className="w-10 h-10 bg-white/90 dark:bg-gray-900/90 hover:bg-white dark:hover:bg-gray-800 backdrop-blur-sm rounded-full flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-105 active:scale-95"

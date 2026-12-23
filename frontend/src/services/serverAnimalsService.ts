@@ -628,7 +628,7 @@ export async function getBreedBySlug(slug: string): Promise<BreedPageData | null
     description: isBreedType(breedData.primary_breed)
       ? breedTypeDescription(breedData.primary_breed)
       : getBreedDescription(breedData.primary_breed) ||
-        `${breedData.primary_breed} dogs are wonderful companions looking for loving homes.`,
+        `${breedData.primary_breed} dogs listed by rescues across Europe and the UK.`,
   };
 }
 
