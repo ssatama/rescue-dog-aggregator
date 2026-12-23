@@ -37,6 +37,38 @@ describe("dogStory", () => {
     expect(story({ personality_traits: traits }).traits).toEqual(["friendly with cats", "friendly with people"]);
   });
 
+  it("never drops a warning as a repeat", () => {
+    // From live dogs: most of the words are shown, the one that matters isn't
+    expect(
+      story({
+        tagline: "Carries his soft toys around",
+        unique_quirk: "He carries soft toys around but does not always want people to touch them",
+      }).quirk,
+    ).toMatch(/does not always want/);
+    const trait = (description: string, personality: string) => story({ description, personality_traits: [personality] }).traits;
+    expect(trait("She is comfortable around boisterous dogs.", "nervous around other dogs")).toEqual(["nervous around other dogs"]);
+    expect(trait("A sweet, scared dog who is taking treats by hand.", "hand shy")).toEqual(["hand shy"]);
+    expect(trait("Prefers meeting new people when out on a walk.", "Worried when meeting new people")).toEqual([
+      "worried when meeting new people",
+    ]);
+    expect(trait("Good with other dogs.", "Not good with other dogs")).toEqual(["not good with other dogs"]);
+    expect(trait("He enjoys playing with other dogs and children.", "Has bitten children playing with other dogs")).toHaveLength(1);
+    // Said once is enough
+    expect(trait("He is nervous around new people.", "nervous around people")).toEqual([]);
+  });
+
+  it("leaves a trait to Lives with only when it says nothing more", () => {
+    const answered = { good_with_children: "yes", good_with_dogs: "yes", good_with_cats: "yes" } as DogProfilerData;
+    const conditions = [
+      "friendly with children after a proper introduction",
+      "good with dog-savvy children",
+      "social with dogs and visitors on familiar grounds",
+      "usually friendly with cats",
+    ];
+    for (const trait of conditions) expect(story({ ...answered, personality_traits: [trait] }).traits).toEqual([trait]);
+    expect(story({ ...answered, personality_traits: ["Good with other dogs and cats", "dog-friendly"] }).traits).toEqual([]);
+  });
+
   it("leaves out what the profile only guessed", () => {
     const guess = story({
       unique_quirk: "Sings",

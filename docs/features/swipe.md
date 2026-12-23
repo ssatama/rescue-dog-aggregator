@@ -84,7 +84,6 @@ frontend/src/components/swipe/
 ├── SwipeFilters.tsx              # Filter selection UI
 ├── FilterModal.tsx               # Filter modal overlay
 ├── ImageCarousel.tsx             # Dog image carousel
-├── PersonalityTraits.tsx         # Personality display
 ├── EnergyIndicator.tsx           # Energy level indicator
 ├── AdoptionCTA.tsx               # Adoption call to action
 ├── SwipeOnboarding.tsx           # First-time experience
