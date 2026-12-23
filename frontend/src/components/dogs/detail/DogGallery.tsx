@@ -11,11 +11,15 @@ import type { DogImage } from "@/types/dog";
 
 const MAX_THUMBS = 6;
 // Full screen is black in both themes, so its buttons stay light
-const ON_BLACK = "dark:bg-white/90 dark:text-gray-900";
+// An arrow hidden at either end still takes its clicks there: one click too many
+// must not reach the background and close the viewer
+const ON_BLACK =
+  "dark:bg-white/90 dark:text-gray-900 aria-disabled:pointer-events-auto aria-disabled:cursor-default";
 const TRACK_DELAY_MS = 300;
 const SCROLL_SETTLE_MS = 1000;
-// A horizontal swipe at least this long past the first or last photo changes dog
-const EDGE_SWIPE_PX = 60;
+const DOUBLE_CLICK_MS = 500;
+// Shorter horizontal moves are taps or hesitations, not swipes
+const MIN_SWIPE_PX = 60;
 // The frame spans the dog page's max-w-4xl column, minus its padding
 const FRAME_SIZES = "(min-width: 896px) 832px, 100vw";
 
@@ -31,19 +35,22 @@ function prefersReducedMotion(): boolean {
  * of itself, never cropped and never drawn larger than its stored size, so a
  * 300px photo stays 300px on a 600px frame. A photo without a stored size uses
  * object-scale-down, which also never upscales.
+ *
+ * Full screen has no blurred copy, and the box is exactly as large as the photo
+ * drawn in it, so a click beside the photo is a click on the background.
  */
 function FramedPhoto({
   image,
   alt,
   priority = false,
   sizes,
-  blurredFill = true,
+  fullscreen = false,
 }: {
   image: DogImage;
   alt: string;
   priority?: boolean;
   sizes: string;
-  blurredFill?: boolean;
+  fullscreen?: boolean;
 }): React.ReactElement {
   const [failed, setFailed] = useState(false);
   const sized = Boolean(image.width && image.height);
@@ -53,6 +60,7 @@ function FramedPhoto({
       <div
         className="absolute inset-0 grid place-items-center bg-soft text-subtle"
         data-testid="gallery-photo-missing"
+        data-photo
       >
         <span className="text-3xl" aria-hidden="true">
           🐾
@@ -61,9 +69,20 @@ function FramedPhoto({
     );
   }
 
+  let boxStyle: React.CSSProperties | undefined;
+  if (sized) {
+    boxStyle = fullscreen
+      ? {
+          width: `min(100cqw, ${image.width}px, 100cqh * ${image.width} / ${image.height})`,
+          height: "auto",
+          aspectRatio: `${image.width} / ${image.height}`,
+        }
+      : { maxWidth: image.width, maxHeight: image.height };
+  }
+
   return (
     <>
-      {blurredFill && (
+      {!fullscreen && (
         <Image
           src={image.url}
           alt=""
@@ -73,11 +92,15 @@ function FramedPhoto({
           className="scale-110 object-cover opacity-60 blur-2xl"
         />
       )}
-      <div className="absolute inset-0 grid place-items-center">
+      <div
+        className="absolute inset-0 grid place-items-center"
+        style={fullscreen ? { containerType: "size" } : undefined}
+      >
         <div
           className="relative h-full w-full"
-          style={sized ? { maxWidth: image.width, maxHeight: image.height } : undefined}
+          style={boxStyle}
           data-testid="gallery-photo-box"
+          data-photo
         >
           <Image
             src={image.url}
@@ -280,8 +303,9 @@ export default function DogGallery({
   const touchStart = useRef<{ x: number; y: number; index: number } | null>(null);
   const handleTouchStart = useCallback(
     (e: React.TouchEvent) => {
-      // A second finger makes it a pinch, never a swipe
-      const t = e.touches.length === 1 ? e.touches[0] : undefined;
+      // A second finger makes it a pinch, and one finger moves a zoomed page
+      const zoomed = (window.visualViewport?.scale ?? 1) > 1.01;
+      const t = e.touches.length === 1 && !zoomed ? e.touches[0] : undefined;
       touchStart.current = t ? { x: t.clientX, y: t.clientY, index } : null;
     },
     [index],
@@ -293,11 +317,15 @@ export default function DogGallery({
       touchStart.current = null;
       if (!start || !t || e.touches.length > 0) return;
       const dx = t.clientX - start.x;
-      if (Math.abs(dx) < EDGE_SWIPE_PX || Math.abs(dx) < Math.abs(t.clientY - start.y)) return;
+      if (Math.abs(dx) < MIN_SWIPE_PX || Math.abs(dx) < Math.abs(t.clientY - start.y)) return;
+      if (fullscreen) {
+        setIndex(Math.max(0, Math.min(start.index + (dx < 0 ? 1 : -1), total - 1)));
+        return;
+      }
       if (dx > 0 && start.index === 0) onSwipePastStart?.();
       if (dx < 0 && start.index === total - 1) onSwipePastEnd?.();
     },
-    [total, onSwipePastStart, onSwipePastEnd],
+    [total, fullscreen, onSwipePastStart, onSwipePastEnd],
   );
 
   const closeFullscreen = useCallback(
@@ -309,9 +337,22 @@ export default function DogGallery({
     [goTo, index],
   );
 
+  // The photo moves on (and round to the first again, so no click is dead);
+  // anything beside it closes. The buttons keep their own clicks.
+  const openedAt = useRef(0);
+  const handleFullscreenClick = (e: React.MouseEvent) => {
+    // The second half of a double click on the page's photo
+    if (e.detail > 1 && e.timeStamp - openedAt.current < DOUBLE_CLICK_MS) return;
+    const target = e.target as HTMLElement;
+    if (target.closest("button")) return;
+    if (multiple && target.closest("[data-photo]")) setIndex((index + 1) % total);
+    else closeFullscreen(false);
+  };
+
   if (total === 0) return null;
 
-  const openAt = (i: number) => {
+  const openAt = (i: number, e: React.MouseEvent) => {
+    openedAt.current = e.timeStamp;
     setIndex(i);
     setFullscreen(true);
   };
@@ -349,7 +390,7 @@ export default function DogGallery({
               />
               <button
                 type="button"
-                onClick={() => openAt(i)}
+                onClick={(e) => openAt(i, e)}
                 data-open-photo
                 aria-label={`View photo ${i + 1} of ${dogName} full screen`}
                 tabIndex={i === index ? 0 : -1}
@@ -401,7 +442,7 @@ export default function DogGallery({
               <button
                 key={image.url}
                 type="button"
-                onClick={() => (isMore ? openAt(i) : goTo(i))}
+                onClick={(e) => (isMore ? openAt(i, e) : goTo(i))}
                 aria-label={
                   isMore
                     ? `View all ${total} photos full screen`
@@ -430,8 +471,14 @@ export default function DogGallery({
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black" />
           {/* ← → reach the section's onKeyDown: React events bubble through portals */}
           <Dialog.Content
-            className="fixed inset-0 z-50 focus:outline-none"
+            className={cn(
+              "fixed inset-0 z-50 cursor-zoom-out touch-manipulation focus:outline-none",
+              multiple && "[&_[data-photo]]:cursor-pointer",
+            )}
             aria-describedby={undefined}
+            onClick={handleFullscreenClick}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
             // Return focus to the photo now on screen, not the one opened
             onCloseAutoFocus={(e) => {
               e.preventDefault();
@@ -445,7 +492,7 @@ export default function DogGallery({
                 image={images[index]}
                 alt={`${dogName}, photo ${index + 1} of ${total}`}
                 sizes="100vw"
-                blurredFill={false}
+                fullscreen
               />
             </div>
             {multiple && (
