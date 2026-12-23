@@ -73,18 +73,21 @@ export function getDogSummary(dog: Dog): string {
     .join(" · ");
 }
 
-/** "Rescue · Country", leaving out whatever is unknown. */
+/** "Country · Rescue", leaving out whatever is unknown. The country comes first
+ * because a narrow card cuts the end off, and "Bosnia & Herzegovina" just fits
+ * one on a 390px phone (#834). */
 export function getWhere(dog: Dog): string | null {
   const org = dog.organization;
-  const country = org?.country ? getCountryName(org.country) : null;
-  return [org?.name, country].filter(Boolean).join(" · ") || null;
+  const country = org?.country ? getCountryName(org.country).replace(" and ", " & ") : null;
+  return [country, org?.name].filter(Boolean).join(" · ") || null;
 }
 
-// A photo close to the 4:3 frame fills it. Anything taller, wider or smaller
-// than the frame is shown whole over a blurred copy of itself, so heads are
-// never cropped and small photos are never stretched.
-const FILL_MIN_RATIO = 0.95;
-const FILL_MAX_RATIO = 1.6;
+// A photo not far from square fills the frame, losing at most a third (#834).
+// Anything taller, wider or smaller than the frame is shown whole over a
+// blurred copy of itself, so heads are never cropped and small photos are
+// never stretched.
+const FILL_MIN_RATIO = 0.7;
+const FILL_MAX_RATIO = 1.55;
 
 /** The photo's real pixel size. With a srcset the browser scales
  * naturalWidth by the chosen candidate's density, so a 600px photo can
@@ -168,7 +171,7 @@ export function CardPhoto({
         className={cn(
           "transition-transform duration-300 motion-reduce:transition-none",
           fit === "fill"
-            ? "object-cover object-[center_30%] group-hover:scale-[1.03]"
+            ? "object-cover object-[center_15%] group-hover:scale-[1.03]"
             : "object-scale-down",
         )}
       />
@@ -276,7 +279,7 @@ function DogCard({
       <div
         className={cn(
           "relative shrink-0 overflow-hidden bg-soft",
-          compact ? "aspect-square w-24 self-start rounded-lg" : "aspect-[4/3] w-full",
+          compact ? "aspect-square w-24 self-start rounded-lg" : "aspect-square w-full",
           notice && "opacity-60 grayscale",
         )}
         data-testid="dog-photo"
@@ -287,8 +290,9 @@ function DogCard({
           sizes={compact ? IMAGE_SIZES.THUMBNAIL : (sizes ?? IMAGE_SIZES.CATALOG_CARD)}
         />
         {!compact && <FavoriteHeart dog={dog} />}
+        {/* At the bottom: heads are at the top */}
         {!compact && adoptableBadge && (
-          <AdoptableBadge dog={dog} className="absolute left-2 top-2 z-[2] bg-surface/95 shadow-sm" />
+          <AdoptableBadge dog={dog} className="absolute bottom-2 left-2 z-[2] bg-surface/95 shadow-sm" />
         )}
       </div>
 

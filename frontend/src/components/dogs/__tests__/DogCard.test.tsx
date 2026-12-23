@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import DogCard, { getDogSummary, getLivesWithFacts } from "../DogCard";
+import DogCard, { getDogSummary, getLivesWithFacts, getWhere } from "../DogCard";
 import { trackDogCardClicked } from "@/lib/analytics";
 import type { Dog } from "@/types/dog";
 import { IMAGE_SIZES } from "@/constants/imageSizes";
@@ -81,7 +81,7 @@ describe("DogCard", () => {
       "/dogs/bella-labrador-7",
     );
     expect(screen.getByText("Labrador Retriever · Young · Female")).toBeInTheDocument();
-    expect(screen.getByText("Happy Tails · United Kingdom")).toBeInTheDocument();
+    expect(screen.getByText("United Kingdom · Happy Tails")).toBeInTheDocument();
   });
 
   it("renders cleanly for a dog with only a name and a photo", () => {
@@ -140,6 +140,13 @@ describe("DogCard", () => {
     ).toEqual([{ label: "Cats", good: true }]);
   });
 
+  it("puts the country first, so a narrow card never cuts it off (#834)", () => {
+    const at = (organization: Partial<Dog["organization"]>) => getWhere({ ...nameAndPhotoOnly, organization } as Dog);
+    expect(at({ name: "Animal Rescue Bosnia", country: "BA" })).toBe("Bosnia & Herzegovina · Animal Rescue Bosnia");
+    expect(at({ name: "REAN" })).toBe("REAN");
+    expect(getWhere(nameAndPhotoOnly)).toBeNull();
+  });
+
   it("builds the summary from whatever is known", () => {
     expect(getDogSummary(nameAndPhotoOnly)).toBe("");
     expect(getDogSummary({ ...nameAndPhotoOnly, sex: "m", standardized_breed: "Unknown" })).toBe(
@@ -148,7 +155,7 @@ describe("DogCard", () => {
   });
 
   describe("photo fit", () => {
-    it("fills the frame with a photo close to 4:3", () => {
+    it("fills the frame with a landscape photo", () => {
       render(<DogCard dog={fullDog} />);
       expect(loadPhoto(1200, 900)).toHaveAttribute("data-fit", "fill");
     });
@@ -156,6 +163,14 @@ describe("DogCard", () => {
     it("fills the frame with a square photo", () => {
       render(<DogCard dog={fullDog} />);
       expect(loadPhoto(600, 600, 139)).toHaveAttribute("data-fit", "fill");
+    });
+
+    it("fills the frame with an upright phone photo, but not a 9:16 one (#834)", () => {
+      const { unmount } = render(<DogCard dog={fullDog} />);
+      expect(loadPhoto(900, 1200)).toHaveAttribute("data-fit", "fill");
+      unmount();
+      render(<DogCard dog={fullDog} />);
+      expect(loadPhoto(900, 1600)).toHaveAttribute("data-fit", "whole");
     });
 
     it("shows a very tall photo whole over a blurred copy", () => {
@@ -190,8 +205,8 @@ describe("DogCard", () => {
       const { rerender } = render(<DogCard dog={fullDog} />);
       expect(screen.getByAltText("Bella")).toHaveAttribute("data-sizes", IMAGE_SIZES.CATALOG_CARD);
 
-      rerender(<DogCard dog={fullDog} sizes={IMAGE_SIZES.SINGLE_COLUMN_CARD} />);
-      expect(screen.getByAltText("Bella")).toHaveAttribute("data-sizes", IMAGE_SIZES.SINGLE_COLUMN_CARD);
+      rerender(<DogCard dog={fullDog} sizes={IMAGE_SIZES.GUIDE_CARD} />);
+      expect(screen.getByAltText("Bella")).toHaveAttribute("data-sizes", IMAGE_SIZES.GUIDE_CARD);
     });
 
     it("fetches only a tiny copy for the blurred backdrop (#506)", () => {

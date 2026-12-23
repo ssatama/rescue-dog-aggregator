@@ -243,7 +243,7 @@ export async function DogDetailPageAsync(props: DogDetailPageProps): Promise<Rea
     );
   }
 
-  // Server-fetched so the HTML carries real links to the dog's breed page and to three
+  // Server-fetched so the HTML carries real links to the dog's breed page and to
   // similar dogs (#439, #489).
   const [initialSimilarDogs, breedPageSlug] = initialDog
     ? await Promise.all([fetchSimilarDogs(initialDog), fetchBreedPageSlug(initialDog)])

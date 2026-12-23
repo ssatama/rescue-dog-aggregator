@@ -45,7 +45,7 @@ describe("DogDetailModalUpgraded", () => {
   it("names the rescue and links to it with the dog page's adopt button", () => {
     render(<DogDetailModalUpgraded dog={baseDog} isOpen onClose={jest.fn()} />);
 
-    expect(screen.getByText("MISIs Animal Rescue · Serbia")).toBeInTheDocument();
+    expect(screen.getByText("Serbia · MISIs Animal Rescue")).toBeInTheDocument();
     expect(screen.getByTestId("adopt-button-modal")).toHaveAttribute("href", "https://rescue.test/pip");
   });
 
@@ -55,7 +55,7 @@ describe("DogDetailModalUpgraded", () => {
     );
 
     expect(screen.queryByTestId("adopt-button-modal")).not.toBeInTheDocument();
-    expect(screen.getByText("MISIs Animal Rescue · Serbia")).toBeInTheDocument();
+    expect(screen.getByText("Serbia · MISIs Animal Rescue")).toBeInTheDocument();
   });
 
   it("shows traits the response carries outside the profile", () => {

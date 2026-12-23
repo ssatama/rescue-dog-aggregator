@@ -31,7 +31,7 @@ export default function ServerDogListing({ title, intro, dogs }: ServerDogListin
               href={`/dogs/${dog.slug || `unknown-dog-${dog.id}`}`}
               className="rounded-xl bg-card text-card-foreground shadow-sm overflow-hidden flex flex-row md:flex-col h-full"
             >
-              <div className="relative w-32 md:w-full flex-shrink-0 aspect-[4/3] bg-gray-100 dark:bg-gray-800">
+              <div className="relative w-32 md:w-full flex-shrink-0 aspect-square bg-gray-100 dark:bg-gray-800">
                 {dog.primary_image_url && (
                   <Image
                     src={dog.primary_image_url}
