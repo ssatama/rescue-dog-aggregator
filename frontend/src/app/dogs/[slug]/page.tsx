@@ -180,9 +180,10 @@ async function fetchSimilarDogs(dog: Dog): Promise<Dog[] | undefined> {
   const candidates = await Promise.all(
     queries.map((query) => getAnimals.orFallback({ ...query, offset: 0 }, DOG_PAGE_EXTRAS_CACHE)),
   );
+  // The fallback is [], the same as "none". Pass nothing if any list is empty, so
+  // the client fetches and decides, rather than caching a poor or empty section for the ISR window.
+  if (candidates.some((found) => found.length === 0)) return undefined;
   const similar = pickSimilarDogs(dog, candidates.flat());
-  // The fallback is [], the same as "none". Pass nothing then, so
-  // the client fetches and decides, rather than caching an empty section for the ISR window.
   return similar.length > 0 ? similar.map(forCard) : undefined;
 }
 
