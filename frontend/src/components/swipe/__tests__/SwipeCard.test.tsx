@@ -117,6 +117,8 @@ describe("SwipeCard (#499)", () => {
     );
     const link = screen.getByRole("link", { name: /^Meet Buddy/ });
     expect(link).toHaveAttribute("href", "https://example.com/adopt/buddy");
+    // SwipeContainer starts no swipe from here, so a tap that moves still clicks (#841)
+    expect(link.closest("[data-no-drag]")).toContainElement(screen.getByRole("button", { name: "Details" }));
     fireEvent.click(link);
     expect(trackAdoptionLinkClicked).toHaveBeenCalledWith(adoptable, "swipe", undefined);
     expect(onCardClick).not.toHaveBeenCalled();

@@ -417,12 +417,14 @@ export function SwipeContainer({
                   key={`dog-${currentDog.id}`}
                   className="min-h-0 w-full max-w-md flex-1 lg:max-h-[48rem]"
                   drag="x"
-                  // A tap on the adopt link often moves a few pixels: that must
-                  // open the rescue's page, not start a swipe (#841)
+                  // A tap on the card's buttons often moves a few pixels: that must
+                  // press the button, not start a swipe (#841). The share menu is a
+                  // portal: its events bubble here though it isn't inside the card.
                   dragListener={false}
                   dragControls={dragControls}
                   onPointerDown={(e) => {
-                    if (!(e.target instanceof Element && e.target.closest("a"))) dragControls.start(e);
+                    const target = e.target as Element;
+                    if (e.currentTarget.contains(target) && !target.closest("[data-no-drag]")) dragControls.start(e);
                   }}
                   dragConstraints={{ left: 0, right: 0 }}
                   dragElastic={0.5}
@@ -444,7 +446,13 @@ export function SwipeContainer({
                     }
                   }}
                   onClick={openDetails}
-                  style={{ touchAction: "pan-y" }}
+                  // Framer sets these itself only when it owns the drag listener
+                  style={{
+                    touchAction: "pan-y",
+                    userSelect: "none",
+                    WebkitUserSelect: "none",
+                    WebkitTouchCallout: "none",
+                  }}
                   initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}

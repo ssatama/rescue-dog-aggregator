@@ -175,7 +175,12 @@ const SwipeCardComponent = ({ dog, onOpenDetails }: SwipeCardProps) => {
           </p>
         )}
         {/* A mouse that moves while pressing the link would start dragging it instead of clicking */}
-        <div className="flex gap-2" onClick={(e) => e.stopPropagation()} onDragStart={(e) => e.preventDefault()}>
+        <div
+          data-no-drag
+          className="flex gap-2"
+          onClick={(e) => e.stopPropagation()}
+          onDragStart={(e) => e.preventDefault()}
+        >
           <button
             type="button"
             onClick={onOpenDetails}
