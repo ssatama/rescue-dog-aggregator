@@ -77,16 +77,14 @@ function Chip({
 
 function FactRow({
   label,
-  heading: Heading = "h2",
   children,
 }: {
   label: string;
-  heading?: "h2" | "h4";
   children: React.ReactNode;
 }) {
   return (
     <div className="grid gap-1.5">
-      <Heading className="text-[11.5px] font-semibold uppercase tracking-wider text-subtle">{label}</Heading>
+      <h2 className="text-[11.5px] font-semibold uppercase tracking-wider text-subtle">{label}</h2>
       <ul className="flex flex-wrap gap-1.5" aria-label={label}>
         {children}
       </ul>
@@ -96,32 +94,33 @@ function FactRow({
 
 const ANSWER_ORDER = (answer: string) => (answer === "yes" ? 0 : answer === "no" ? 2 : 1);
 
-/** Known companions, plus one quiet chip for the rest (never three). The
- * compare cards use it too, under their own h4 headings. */
-export function LivesWith({ dog, heading }: { dog: Dog; heading?: "h2" | "h4" }) {
-  const answers: { label: string; answer: string | null }[] = COMPANIONS.map(({ field, label }) => ({
-    label,
-    answer: companionAnswer(dog, field),
-  }));
-  const known = answers
-    .filter((a): a is { label: string; answer: string } => a.answer !== null)
-    .sort((a, b) => ANSWER_ORDER(a.answer) - ANSWER_ORDER(b.answer));
+/** "✓ Children", "✗ Cats", "Dogs: selective": the known answers, good ones first. */
+export function livesWithChips(dog: Dog): React.ReactElement[] {
+  return COMPANIONS.map(({ field, label }) => ({ label, answer: companionAnswer(dog, field) }))
+    .filter((a): a is { label: (typeof COMPANIONS)[number]["label"]; answer: string } => a.answer !== null)
+    .sort((a, b) => ANSWER_ORDER(a.answer) - ANSWER_ORDER(b.answer))
+    .map(({ label, answer }) =>
+      answer === "yes" || answer === "no" ? (
+        <Chip key={label} tone={answer === "yes" ? "good" : "bad"}>
+          {answer === "yes" ? "✓" : "✗"} {label}
+          <span className="sr-only">: {answer}</span>
+        </Chip>
+      ) : (
+        <Chip key={label}>
+          {label}: {answer}
+        </Chip>
+      ),
+    );
+}
+
+/** Known companions, plus one quiet chip for the rest (never three). */
+export function LivesWith({ dog }: { dog: Dog }) {
+  const known = livesWithChips(dog);
   if (known.length === 0) return null;
-  const unknown = answers.filter((a) => a.answer === null).map((a) => a.label);
+  const unknown = COMPANIONS.filter(({ field }) => companionAnswer(dog, field) === null).map(({ label }) => label);
   return (
-    <FactRow label="Lives with" heading={heading}>
-      {known.map(({ label, answer }) =>
-        answer === "yes" || answer === "no" ? (
-          <Chip key={label} tone={answer === "yes" ? "good" : "bad"}>
-            {answer === "yes" ? "✓" : "✗"} {label}
-            <span className="sr-only">: {answer}</span>
-          </Chip>
-        ) : (
-          <Chip key={label}>
-            {label}: {answer}
-          </Chip>
-        ),
-      )}
+    <FactRow label="Lives with">
+      {known}
       {unknown.length > 0 && (
         <Chip tone="quiet">
           {unknown.map((c, i) => (i === 0 ? c : c.toLowerCase())).join(", ")} not assessed
@@ -217,16 +216,19 @@ export function canAdopt(dog: Dog): boolean {
   return dog.status === "available" && dog.active !== false && Boolean(safeExternalUrl(dog.adoption_url));
 }
 
-/** The one adopt button: the dog page's panel and phone bar, and swipe's details. */
+/** The one adopt button: the dog page's panel and phone bar, swipe's details and the compare table. */
 export function AdoptLink({
   dog,
   placement,
   source = "detail_page",
+  short = false,
   className,
 }: {
   dog: Dog;
   placement?: AdoptionPlacement;
   source?: AdoptionSource;
+  /** "Meet Luna", where the rescue's name has no room or is beside it */
+  short?: boolean;
   className?: string;
 }): React.ReactElement | null {
   const url = safeExternalUrl(dog.adoption_url);
@@ -254,7 +256,7 @@ export function AdoptLink({
     >
       <span className="truncate">
         Meet {dog.name}
-        {rescue ? ` at ${rescue}` : ""}
+        {rescue && !short ? ` at ${rescue}` : ""}
       </span>
       <ArrowUpRight className="h-4 w-4 flex-none" aria-hidden="true" />
       <span className="sr-only"> (opens the rescue&apos;s site in a new tab)</span>
