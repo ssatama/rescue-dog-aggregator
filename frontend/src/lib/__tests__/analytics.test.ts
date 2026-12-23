@@ -6,8 +6,6 @@ import {
   trackDogViewed,
   trackFiltersApplied,
   trackGalleryPhotoViewed,
-  trackInstallNudgeDismissed,
-  trackInstallNudgeShown,
   trackLocationSet,
   trackSearchPerformed,
   trackSortChanged,
@@ -181,9 +179,7 @@ describe("analytics", () => {
   });
 
   it("sends install events with the surface and install method", () => {
-    trackInstallNudgeShown("ios");
-    trackAppInstallClicked("nudge", "ios");
-    trackInstallNudgeDismissed("prompt");
+    trackAppInstallClicked("menu", "ios");
     const addListener = jest.spyOn(window, "addEventListener");
     trackAppInstalls();
     window.dispatchEvent(new Event("appinstalled"));
@@ -192,9 +188,7 @@ describe("analytics", () => {
     addListener.mockRestore();
 
     expect(mockPosthog.capture.mock.calls).toEqual([
-      ["install_nudge_shown", { method: "ios" }, undefined],
-      ["app_install_clicked", { surface: "nudge", method: "ios" }, undefined],
-      ["install_nudge_dismissed", { method: "prompt" }, undefined],
+      ["app_install_clicked", { surface: "menu", method: "ios" }, undefined],
       ["app_installed", {}, undefined],
     ]);
   });

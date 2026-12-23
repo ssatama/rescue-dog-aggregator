@@ -73,13 +73,9 @@ export default function PrivacyPage(): React.JSX.Element {
                   dog was saved, never who saved it.
                 </p>
                 <p className="mt-2 text-sm text-subtle">
-                  On phones and tablets that can add the site to the home
-                  screen, your browser also keeps a count of your visits, when
-                  you were last active, and the IDs of the first five dogs you
-                  open, so we can suggest it
-                  at a sensible moment. They stay on your device; analytics
-                  only learn whether the suggestion was shown, closed or used,
-                  and whether the site is running as an installed app.
+                  If you add the site to your home screen, analytics learn
+                  that the install button was used and that the site is running
+                  as an installed app.
                 </p>
               </div>
 
@@ -249,7 +245,7 @@ export default function PrivacyPage(): React.JSX.Element {
           </section>
 
           <p className="text-sm text-subtle">
-            Last updated: September 2026
+            Last updated: December 2026
           </p>
         </div>
       </div>

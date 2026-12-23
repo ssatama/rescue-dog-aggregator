@@ -421,7 +421,7 @@ these need a service worker, and the last one served stale API data as "No
 dogs available" (#159); the root layout still unregisters it for returning
 visitors. Don't add one back for install. On iOS a Home Screen app has its own
 storage, so favorites saved in Safari don't appear in the app; the steps say
-so. The nudge card's thresholds are in `lib/installNudge.ts`.
+so.
 
 ## Data
 

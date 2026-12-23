@@ -107,14 +107,6 @@ export function getInstallMethod(): InstallMethod | null {
   return manualMethodHere();
 }
 
-/** Whether this browser can install the site at all, known from page load:
- * Chromium browsers have `onbeforeinstallprompt` before their prompt arrives
- * (and after it is spent). */
-export function canEverInstall(): boolean {
-  if (alreadyInstalled() || IN_APP_BROWSER.test(navigator.userAgent)) return false;
-  return "onbeforeinstallprompt" in window || manualMethodHere() !== null;
-}
-
 /** Null when the site is already installed or this browser cannot install it. */
 export function useInstallMethod(): InstallMethod | null {
   return useSyncExternalStore(subscribe, getInstallMethod, () => null);
