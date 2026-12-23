@@ -300,6 +300,21 @@ describe("DogGallery", () => {
       expect(within(dialog).getByText("2 / 3")).toBeInTheDocument();
     });
 
+    it("keeps clicks on an arrow hidden at the end from reaching the background", () => {
+      const prev = within(open(3)).getByRole("button", { name: "Previous photo" });
+      expect(prev).toHaveAttribute("aria-disabled", "true");
+      // jsdom doesn't hit-test, so the class is what can be checked
+      expect(prev).toHaveClass("aria-disabled:pointer-events-auto");
+      expect(prev).not.toHaveClass("aria-disabled:pointer-events-none");
+      fireEvent.click(prev);
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    it("stays open when the photo is opened with a double click", () => {
+      fireEvent.click(within(open(1)).getByRole("img"), { detail: 2 });
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
     it("swipes between photos, stopping at both ends", () => {
       const dialog = open(2);
       swipe(dialog, [100, 300], [300, 300]);

@@ -11,9 +11,13 @@ import type { DogImage } from "@/types/dog";
 
 const MAX_THUMBS = 6;
 // Full screen is black in both themes, so its buttons stay light
-const ON_BLACK = "dark:bg-white/90 dark:text-gray-900";
+// An arrow hidden at either end still takes its clicks there: one click too many
+// must not reach the background and close the viewer
+const ON_BLACK =
+  "dark:bg-white/90 dark:text-gray-900 aria-disabled:pointer-events-auto aria-disabled:cursor-default";
 const TRACK_DELAY_MS = 300;
 const SCROLL_SETTLE_MS = 1000;
+const DOUBLE_CLICK_MS = 500;
 // Shorter horizontal moves are taps or hesitations, not swipes
 const MIN_SWIPE_PX = 60;
 // The frame spans the dog page's max-w-4xl column, minus its padding
@@ -335,7 +339,10 @@ export default function DogGallery({
 
   // The photo moves on (and round to the first again, so no click is dead);
   // anything beside it closes. The buttons keep their own clicks.
+  const openedAt = useRef(0);
   const handleFullscreenClick = (e: React.MouseEvent) => {
+    // The second half of a double click on the page's photo
+    if (e.detail > 1 && Date.now() - openedAt.current < DOUBLE_CLICK_MS) return;
     const target = e.target as HTMLElement;
     if (target.closest("button")) return;
     if (multiple && target.closest("[data-photo]")) setIndex((index + 1) % total);
@@ -345,6 +352,7 @@ export default function DogGallery({
   if (total === 0) return null;
 
   const openAt = (i: number) => {
+    openedAt.current = Date.now();
     setIndex(i);
     setFullscreen(true);
   };
