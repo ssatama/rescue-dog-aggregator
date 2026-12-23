@@ -20,15 +20,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const count = seniorCategoryStat?.count || 0;
 
   return {
-    title: `${formatCount(count)}+ Senior Rescue Dogs for Adoption | Give an Older Dog a Home`,
-    description: clampDescription(`Adopt a senior rescue dog (8+ years). ${formatCount(count)} gentle, loving older dogs seeking their forever homes. ${seniorCategory.tagline}`),
+    title: `${formatCount(count)} Senior Rescue Dogs for Adoption | 8 Years and Older`,
+    description: clampDescription(`${formatCount(count)} senior rescue dogs aged 8 or older, from rescue organizations across Europe and the UK. See photos, size and who they can live with.`),
     keywords: seniorCategory.seoKeywords,
     alternates: {
       canonical: "https://www.rescuedogs.me/dogs/senior",
     },
     openGraph: {
-      title: `${formatCount(count)}+ Senior Rescue Dogs Available for Adoption`,
-      description: `Give an older dog a loving home. ${formatCount(count)} senior dogs currently available from trusted organizations.`,
+      title: `${formatCount(count)} Senior Rescue Dogs for Adoption`,
+      description: `${formatCount(count)} dogs aged 8 or older, from rescues across Europe and the UK.`,
       type: "website",
       images: ["/og-image.png"],
     },
@@ -61,7 +61,7 @@ export default async function SeniorDogsPage(): Promise<React.JSX.Element> {
   return (
     <Layout>
       <AgeStructuredData ageCategory={seniorCategory} dogCount={totalCount} />
-      <Suspense fallback={<ServerDogListing title={seniorCategory.title} intro={seniorCategory.tagline} dogs={initialDogs} />}>
+      <Suspense fallback={<ServerDogListing title={seniorCategory.title} intro={`${seniorCategory.description}.`} dogs={initialDogs} />}>
         <AgeLandingClient
           ageCategory={seniorCategory}
           initialDogs={initialDogs}

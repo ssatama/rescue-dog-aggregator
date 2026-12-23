@@ -116,7 +116,7 @@ describe("FAQ Page", () => {
     test("renders CTA section with Browse Dogs and Guides links", () => {
       expect(
         screen.getByRole("heading", {
-          name: /ready to find your new best friend/i,
+          name: /see who is listed now/i,
         })
       ).toBeInTheDocument();
       const browseLink = screen.getByRole("link", { name: /browse dogs/i });

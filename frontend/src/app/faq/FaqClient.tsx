@@ -258,8 +258,8 @@ export default function FaqClient(): React.JSX.Element {
           ))}
         </div>
         <div className="mt-12 rounded-xl border border-line bg-surface p-6 sm:p-8">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-ink">Ready to find your new best friend?</h2>
-          <p className="mt-2 text-subtle">Rescue dogs across Europe are waiting for a home. Start browsing today.</p>
+          <h2 className="font-display text-2xl font-bold tracking-tight text-ink">See who is listed now</h2>
+          <p className="mt-2 text-subtle">Dogs from every rescue we follow, updated three times a week.</p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/dogs"

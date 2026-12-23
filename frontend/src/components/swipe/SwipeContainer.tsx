@@ -69,9 +69,9 @@ function EndOfStack({
           <PawPrint className="h-8 w-8" aria-hidden="true" />
         </span>
       )}
-      <h2 className="font-display text-2xl font-bold text-ink">
+      <h1 className="font-display text-2xl font-bold text-ink">
         {failed ? "We couldn't load the dogs" : empty ? "No dogs match these filters" : "You've seen every dog here"}
-      </h2>
+      </h1>
       <p className="text-subtle">
         {failed
           ? "Check your connection and try again."

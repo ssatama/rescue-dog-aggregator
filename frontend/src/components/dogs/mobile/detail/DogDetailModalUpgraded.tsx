@@ -8,7 +8,7 @@ import { X, ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFavorites } from "@/hooks/useFavorites";
 import { type Dog } from "@/types/dog";
-import { formatBreed } from "@/utils/dogHelpers";
+import { shareText } from "@/utils/dogFacts";
 import {
   PersonalityTraits,
   hasPersonalitySection,
@@ -230,12 +230,12 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
               >
                 {/* Header */}
                 <div className="flex items-center justify-between p-5 border-b border-line">
-                  <h1
+                  <h2
                     id="modal-dog-name"
                     className="font-display text-xl font-bold text-ink"
                   >
                     {dog.name}
-                  </h1>
+                  </h2>
                   <button
                     ref={closeButtonRef}
                     onClick={onClose}
@@ -301,7 +301,7 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
                       <ShareButton
                         url={shareUrl}
                         title={`Meet ${dog.name}`}
-                        text={`${dog.name} is a ${formatBreed(dog) || "lovely dog"} looking for a forever home.`}
+                        text={shareText(dog)}
                         compact
                         variant="ghost"
                         className="w-10 h-10 bg-white/90 dark:bg-gray-900/90 hover:bg-white dark:hover:bg-gray-800 backdrop-blur-sm rounded-full flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-105 active:scale-95"
@@ -351,9 +351,9 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
                   {/* About Section */}
                   {description && (
                     <div>
-                      <h2 className="font-semibold mb-2 text-ink">
+                      <h3 className="font-semibold mb-2 text-ink">
                         About {dog.name}
-                      </h2>
+                      </h3>
                       <p
                         className={cn(
                           "text-sm text-gray-700 dark:text-gray-300 leading-relaxed",
@@ -377,21 +377,21 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
 
                   {hasPersonalitySection(profilerData) && (
                     <div>
-                      <h2 className="font-semibold mb-3 text-ink">Personality</h2>
+                      <h3 className="font-semibold mb-3 text-ink">Personality</h3>
                       <PersonalityTraits profilerData={profilerData} />
                     </div>
                   )}
 
                   {hasEnergyTrainabilitySection(profilerData) && (
                     <div>
-                      <h2 className="font-semibold mb-3 text-ink">Energy & Training</h2>
+                      <h3 className="font-semibold mb-3 text-ink">Energy & Training</h3>
                       <EnergyTrainability profilerData={profilerData} />
                     </div>
                   )}
 
                   {hasActivitiesSection(profilerData) && (
                     <div>
-                      <h2 className="font-semibold mb-3 text-ink">Activities & Quirks</h2>
+                      <h3 className="font-semibold mb-3 text-ink">Activities & Quirks</h3>
                       <ActivitiesQuirks profilerData={profilerData} />
                     </div>
                   )}

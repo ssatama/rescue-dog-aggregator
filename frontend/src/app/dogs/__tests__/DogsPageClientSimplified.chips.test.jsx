@@ -43,6 +43,20 @@ describe("catalog chips (#494)", () => {
     api.getAvailableRegions.mockResolvedValue(["London"]);
   });
 
+  it("drops the count of all dogs from the heading once a filter is on", () => {
+    usePathname.mockReturnValue("/dogs");
+    const headingsAt = (query) => {
+      useSearchParams.mockReturnValue(new URLSearchParams(query));
+      const { unmount } = render(<DogsPageClientSimplified initialDogs={[]} metadata={{}} title="1,474 rescue dogs" />);
+      const texts = screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent);
+      unmount();
+      return [...new Set(texts)];
+    };
+
+    expect(headingsAt("")).toEqual(["1,474 rescue dogs"]);
+    expect(headingsAt("breed=Lurcher")).toEqual(["Rescue dogs"]);
+  });
+
   it("Clear all on a landing page stays there and keeps its fixed filter", async () => {
     renderAt("/dogs/puppies", "breed=Labrador", { age_category: "Puppy" });
 

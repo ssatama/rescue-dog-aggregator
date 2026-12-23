@@ -67,7 +67,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     name: "Italy",
     shortName: "Italy",
     flag: "\u{1F1EE}\u{1F1F9}",
-    description: "Italian rescue dogs seeking loving homes",
+    description: "Dogs in Italy, listed by the rescues we follow",
   },
   TR: {
     code: "TR",
@@ -81,7 +81,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     name: "Cyprus",
     shortName: "Cyprus",
     flag: "\u{1F1E8}\u{1F1FE}",
-    description: "Island rescues seeking new beginnings",
+    description: "Dogs on Cyprus, listed by Woof Project and The Underdog",
   },
   MK: {
     code: "MK",

@@ -38,7 +38,6 @@ describe("ageData", () => {
         expect(category).toHaveProperty("shortName");
         expect(category).toHaveProperty("apiValue");
         expect(category).toHaveProperty("title");
-        expect(category).toHaveProperty("tagline");
         expect(category).toHaveProperty("description");
         expect(category).toHaveProperty("ageRange");
         expect(category).toHaveProperty("seoKeywords");

@@ -51,6 +51,8 @@ export interface DogsPageClientSimplifiedProps {
   initialDogs?: Dog[];
   metadata?: DogsPageMetadata;
   initialParams?: DogsPageInitialParams;
+  /** The page heading; not shown with hideHero, where the page has its own. */
+  title?: string;
   hideHero?: boolean;
   hideBreadcrumbs?: boolean;
 }

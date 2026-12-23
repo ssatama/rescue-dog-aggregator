@@ -242,10 +242,10 @@ describe("SEO Meta Tags", () => {
       const { metadata } = await import("../../app/layout");
 
       expect(metadata.title).toBe(
-        "Rescue Dog Aggregator - Find Your Perfect Rescue Dog",
+        "Rescue Dogs for Adoption in Europe and the UK",
       );
       expect(metadata.description).toContain(
-        "Find your perfect rescue dog from multiple organizations",
+        "Rescue dogs from organizations across Europe and the UK",
       );
       expect(metadata.openGraph).toBeDefined();
       expect(metadata.twitter).toBeDefined();

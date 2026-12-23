@@ -56,7 +56,7 @@ export async function generateMetadata(props: CountryPageProps): Promise<Metadat
     },
     openGraph: {
       title: `Rescue Dogs Available in ${country.name}`,
-      description: `Find your perfect rescue dog from ${country.name}. ${formatCount(count)} dogs currently available for adoption.`,
+      description: `${formatCount(count)} rescue dogs in ${country.name}, available for adoption.`,
       type: "website",
       images: ["/og-image.png"],
     },

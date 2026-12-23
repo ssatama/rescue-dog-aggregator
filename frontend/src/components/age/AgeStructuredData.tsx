@@ -16,7 +16,7 @@ export default function AgeStructuredData(props: AgeStructuredDataProps): React.
       "@context": "https://schema.org",
       "@type": "CollectionPage",
       name: "Rescue Dogs by Age",
-      description: `Browse ${formatCount(totalDogs)} rescue dogs by age category. Find ${formatCount(puppyCount)} playful puppies or ${formatCount(seniorCount)} wise senior dogs waiting for their forever homes.`,
+      description: `${formatCount(puppyCount)} rescue puppies and ${formatCount(seniorCount)} senior rescue dogs, listed by rescues across Europe and the UK.`,
       url: `${baseUrl}/dogs/age`,
       numberOfItems: totalDogs,
       hasPart: [

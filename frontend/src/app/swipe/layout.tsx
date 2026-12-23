@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Swipe Dogs | Find Your Perfect Match",
+  title: "Swipe Through Rescue Dogs | Rescue Dog Aggregator",
   description:
-    "Swipe through rescue dogs one at a time to find your perfect match. Like Tinder, but for dog adoption!",
+    "Rescue dogs from across Europe and the UK, one at a time. Swipe for the next dog, tap the heart to save one.",
   robots: { index: false, follow: true },
   openGraph: {
-    title: "Swipe to Find Your Perfect Rescue Dog",
+    title: "Swipe Through Rescue Dogs",
     description:
-      "Discover rescue dogs one swipe at a time. Find your perfect match from over a thousand dogs looking for homes.",
+      "Rescue dogs from across Europe and the UK, one at a time.",
     images: ["/swipe-og-image.png"],
   },
 };

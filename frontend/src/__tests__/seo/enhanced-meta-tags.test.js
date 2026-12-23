@@ -84,7 +84,7 @@ describe("Enhanced SEO Meta Tags - Phase 3A", () => {
       expect(metadata.twitter.images).toEqual([
         {
           url: "https://www.rescuedogs.me/images/default-dog-social.jpg",
-          alt: "Rescue Dog Aggregator - Find your perfect rescue dog",
+          alt: "Rescue Dog Aggregator",
           width: 1200,
           height: 630,
           type: "image/jpeg",
@@ -160,7 +160,7 @@ describe("Enhanced SEO Meta Tags - Phase 3A", () => {
       expect(metadata.openGraph.images).toEqual([
         {
           url: "https://www.rescuedogs.me/images/default-dog-social.jpg",
-          alt: "Rescue Dog Aggregator - Find your perfect rescue dog",
+          alt: "Rescue Dog Aggregator",
           width: 1200,
           height: 630,
           type: "image/jpeg",
@@ -302,7 +302,7 @@ describe("Enhanced SEO Meta Tags - Phase 3A", () => {
       expect(metadata.openGraph.images).toEqual([
         {
           url: "https://www.rescuedogs.me/images/default-dog-social.jpg",
-          alt: "Rescue Dog Aggregator - Find your perfect rescue dog",
+          alt: "Rescue Dog Aggregator",
           width: 1200,
           height: 630,
           type: "image/jpeg",
