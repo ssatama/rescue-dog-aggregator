@@ -81,7 +81,7 @@ const FAQ_SECTIONS: FAQSectionData[] = [
       {
         question: "What support is available after adoption?",
         answer:
-          "Most organizations offer ongoing guidance, and many have active groups of experienced adopters. Many adopters seek some behavioural support, and report that challenges resolve with the right guidance.",
+          "Most organizations offer ongoing guidance, and there are active community groups of experienced adopters. Many adopters seek some behavioural support, and report that challenges resolve with the right guidance.",
       },
     ],
   },
@@ -250,6 +250,20 @@ export default function FaqClient(): React.JSX.Element {
         <div className="mt-10 border-t border-line pt-6">
           <p className="text-sm text-subtle">
             Learn more:{" "}
+            <Link
+              href="/dogs"
+              className="text-orange-700 underline underline-offset-4 hover:no-underline dark:text-orange-400"
+            >
+              Browse dogs
+            </Link>
+            {" · "}
+            <Link
+              href="/guides"
+              className="text-orange-700 underline underline-offset-4 hover:no-underline dark:text-orange-400"
+            >
+              Guides
+            </Link>
+            {" · "}
             <Link
               href="/about"
               className="text-orange-700 underline underline-offset-4 hover:no-underline dark:text-orange-400"

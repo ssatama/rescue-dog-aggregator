@@ -113,7 +113,9 @@ describe("FAQ Page", () => {
       ).toBeInTheDocument();
     });
 
-    test("renders footer links to About, Privacy, and Organizations", () => {
+    test("links to the dogs, guides, About, Privacy and Organizations at the end", () => {
+      expect(screen.getByRole("link", { name: /browse dogs/i })).toHaveAttribute("href", "/dogs");
+      expect(screen.getByRole("link", { name: "Guides" })).toHaveAttribute("href", "/guides");
       const aboutLink = screen.getByRole("link", { name: /about us/i });
       expect(aboutLink).toHaveAttribute("href", "/about");
       const privacyLink = screen.getByRole("link", { name: /privacy policy/i });
