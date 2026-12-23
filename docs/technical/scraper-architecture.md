@@ -759,6 +759,12 @@ static Astro HTML (rebuilt December 2026, #807).
   that isn't "Deutscher" becomes "Shepherd" (#571).
 - A birth date that is a typo on the dog's page ("01/2027", "07/20218") is
   taken from its card on the listing.
+- Small hosting: `pace_photo_downloads: true`. On 2026-12-23 a re-read of all 63
+  dogs from the laptop fetched photos five at a time, and the site refused the
+  laptop's IP within seconds. The cron only fetches photos of new dogs.
+- A photo that can't be fetched never replaces one we have (`update_animal`) and never
+  shortens a stored gallery (`batch_process_galleries`):
+  the next run that reads the dog tries again.
 
 ---
 
@@ -876,7 +882,7 @@ Site quirks and the first-run incident: `docs/technical/operational-knowledge.md
 - `skip_existing_animals: false`, like Pets in Turkey: re-reading costs no
   request and dogs move from the shelter to foster homes. Unchanged dogs are
   `no_change`; photos are reused. Profiles still run only on create.
-- `pace_photo_downloads: true`, the only rescue: its firewall banned the
+- `pace_photo_downloads: true`, like Daisy: its firewall banned the
   laptop after the first run's ~1,000 photo requests. New main and gallery
   photos are fetched one at a time on the request clock, at most 150 of each a run
   (`services/image_processing_service.py`, `PACED_PHOTOS_PER_RUN`).

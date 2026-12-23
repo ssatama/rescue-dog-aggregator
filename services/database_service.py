@@ -94,6 +94,7 @@ def _properties_json(properties: dict[str, Any] | None) -> str | None:
 # How a stored value and a scraped one are made comparable
 _COMPARABLE = {"properties": _properties_json, "images": _images_json, "breed_confidence": _as_float}
 _AS_JSON = ("properties", "images")
+OUR_PHOTOS = "images.rescuedogs.me"
 # Written, but no reason to write: they only change together with the breed or the photo
 _NOT_COMPARED = ("breed_group", "original_image_url")
 
@@ -117,6 +118,18 @@ def _just_seen(now: datetime) -> dict[str, Any]:
 
 # What update_animal reads: every column scraped_columns can write, plus the age's anchor
 _STORED_COLUMNS = (*scraped_columns({"images": None}), "created_at")
+
+
+def _keep_stored_photo(columns: dict[str, Any], stored: dict[str, Any]) -> dict[str, Any]:
+    """A new main photo that couldn't be fetched must not replace the one we have.
+
+    It arrives as the rescue's own URL. The old source URL stays too, so the
+    next run that reads this dog fetches the new photo again.
+    """
+    new, old = columns["primary_image_url"], stored["primary_image_url"]
+    if new and OUR_PHOTOS not in new and OUR_PHOTOS in (old or ""):
+        return columns | {"primary_image_url": old, "original_image_url": stored["original_image_url"]}
+    return columns
 
 
 class DatabaseService:
@@ -219,7 +232,7 @@ class DatabaseService:
                 if not stored:
                     return None, "error"
 
-                columns = scraped_columns(animal_data, stored=stored)
+                columns = _keep_stored_photo(scraped_columns(animal_data, stored=stored), stored)
                 if not _changed(columns, stored):
                     return animal_id, "no_change"
 

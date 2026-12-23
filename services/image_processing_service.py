@@ -163,15 +163,18 @@ class ImageProcessingService:
             if not sources:
                 continue
             # A hero that failed this run would put another photo first: keep the
-            # stored gallery and retry. Any other photo that failed is left out.
-            # That gallery may stay short, because skip-existing scrapes skip a dog
+            # stored gallery and retry. Any other photo that failed is left out,
+            # unless the gallery would then be shorter than the stored one.
+            # A new dog's gallery may stay short, because skip-existing scrapes skip a dog
             # once it has one, until a forced re-scrape refreshes it. The
             # alternative, saving only complete galleries, blocks a dog forever
             # when one photo keeps failing.
             if uploaded.get(sources[0], True) is None:
                 continue
             images = build_gallery(sources, photos)
-            if images is not None:
+            stored = stored_images.get(animal.get("external_id") or "") or []
+            incomplete = any(uploaded.get(source, True) is None for source in sources)
+            if images is not None and not (incomplete and len(images) < len(stored)):
                 animal["images"] = images
         return fetched, sum(1 for photo in uploaded.values() if photo), len(pending) - fetched
 
