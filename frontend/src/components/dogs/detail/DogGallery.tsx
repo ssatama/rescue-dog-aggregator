@@ -342,7 +342,7 @@ export default function DogGallery({
   const openedAt = useRef(0);
   const handleFullscreenClick = (e: React.MouseEvent) => {
     // The second half of a double click on the page's photo
-    if (e.detail > 1 && Date.now() - openedAt.current < DOUBLE_CLICK_MS) return;
+    if (e.detail > 1 && e.timeStamp - openedAt.current < DOUBLE_CLICK_MS) return;
     const target = e.target as HTMLElement;
     if (target.closest("button")) return;
     if (multiple && target.closest("[data-photo]")) setIndex((index + 1) % total);
@@ -351,8 +351,8 @@ export default function DogGallery({
 
   if (total === 0) return null;
 
-  const openAt = (i: number) => {
-    openedAt.current = Date.now();
+  const openAt = (i: number, e: React.MouseEvent) => {
+    openedAt.current = e.timeStamp;
     setIndex(i);
     setFullscreen(true);
   };
@@ -390,7 +390,7 @@ export default function DogGallery({
               />
               <button
                 type="button"
-                onClick={() => openAt(i)}
+                onClick={(e) => openAt(i, e)}
                 data-open-photo
                 aria-label={`View photo ${i + 1} of ${dogName} full screen`}
                 tabIndex={i === index ? 0 : -1}
@@ -442,7 +442,7 @@ export default function DogGallery({
               <button
                 key={image.url}
                 type="button"
-                onClick={() => (isMore ? openAt(i) : goTo(i))}
+                onClick={(e) => (isMore ? openAt(i, e) : goTo(i))}
                 aria-label={
                   isMore
                     ? `View all ${total} photos full screen`
