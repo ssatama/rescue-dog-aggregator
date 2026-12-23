@@ -257,6 +257,20 @@ def test_a_dog_whose_hero_failed_this_run_keeps_its_stored_gallery():
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(("second_photo", "saved"), [(None, False), (UNUSABLE_PHOTO, True)])
+def test_a_photo_that_was_not_fetched_never_shortens_a_stored_gallery(second_photo, saved):
+    """Refused photos come back on a later run; a dead link is gone for good."""
+    second = "https://rescue.example/2.jpg"
+    service, _ = service_uploading({HERO: photo(HERO), second: second_photo})
+    stored = [photo("https://rescue.example/old-1.jpg"), photo("https://rescue.example/old-2.jpg")]
+    dog = {"name": "Rex", "external_id": "rex", "primary_image_url": HERO, "image_urls": [HERO, second]}
+
+    service.batch_process_galleries([dog], {"rex": stored})
+
+    assert ("images" in dog) is saved
+
+
+@pytest.mark.unit
 def test_a_hero_upload_records_its_size_so_the_gallery_step_needs_no_second_write():
     s3 = Mock()
     s3.head_object.side_effect = ClientError({"Error": {"Code": "404"}}, "HeadObject")

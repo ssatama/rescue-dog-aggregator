@@ -762,8 +762,9 @@ static Astro HTML (rebuilt December 2026, #807).
 - Small hosting: `pace_photo_downloads: true`. On 2026-12-23 a re-read of all 63
   dogs from the laptop fetched photos five at a time, and the site refused the
   laptop's IP within seconds. The cron only fetches photos of new dogs.
-- A photo that can't be fetched never replaces one we have: `update_animal`
-  keeps the stored main photo, and the next run that reads the dog tries again.
+- A photo that can't be fetched never replaces one we have (`update_animal`) and never
+  shortens a stored gallery (`batch_process_galleries`):
+  the next run that reads the dog tries again.
 
 ---
 

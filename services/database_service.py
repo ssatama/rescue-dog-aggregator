@@ -123,8 +123,8 @@ _STORED_COLUMNS = (*scraped_columns({"images": None}), "created_at")
 def _keep_stored_photo(columns: dict[str, Any], stored: dict[str, Any]) -> dict[str, Any]:
     """A new main photo that couldn't be fetched must not replace the one we have.
 
-    It arrives as the rescue's own URL. Keeping the old source URL too makes
-    the next run see the new photo as new, and fetch it again.
+    It arrives as the rescue's own URL. The old source URL stays too, so the
+    next run that reads this dog fetches the new photo again.
     """
     new, old = columns["primary_image_url"], stored["primary_image_url"]
     if new and OUR_PHOTOS not in new and OUR_PHOTOS in (old or ""):
