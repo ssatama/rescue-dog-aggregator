@@ -49,13 +49,14 @@ export default function BreedGroupsSection({ breedGroups }: BreedGroupsSectionPr
                 aria-controls={panelId}
                 className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-soft text-2xl" aria-hidden="true">
-                  {group.icon}
-                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-display text-base font-bold text-ink">{group.name}</span>
-                  <span className="block text-sm text-subtle">{group.description}</span>
-                  <span className="mt-1 block text-sm font-semibold text-ink">{group.count} dogs</span>
+                  <span className="block text-sm text-subtle">{group.count} dogs</span>
+                  {group.top_breeds.length > 0 && (
+                    <span className="mt-1 block text-sm text-subtle">
+                      {group.top_breeds.slice(0, 3).map((breed) => breed.name).join(", ")}
+                    </span>
+                  )}
                 </span>
                 <ChevronDown
                   className={`mt-1 h-5 w-5 shrink-0 text-subtle transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`}
@@ -78,9 +79,7 @@ export default function BreedGroupsSection({ breedGroups }: BreedGroupsSectionPr
                             <Image src={breed.image_url} alt="" fill className="object-cover" sizes="36px" />
                           </span>
                         ) : (
-                          <span className="grid h-9 w-9 place-items-center rounded-full bg-soft text-xs" aria-hidden="true">
-                            🐾
-                          </span>
+                          <span className="h-9 w-9 rounded-full bg-soft" aria-hidden="true" />
                         )}
                         <span className="text-sm font-medium">{breed.name}</span>
                       </span>

@@ -14,16 +14,16 @@ interface BreedPhotoGalleryProps {
 }
 
 export default function BreedPhotoGallery({ dogs, breedName, className = "" }: BreedPhotoGalleryProps) {
-  // None of the breed's newest dogs has a photo (pickGalleryDogs logs it):
-  // leave the gallery out rather than apologise for it (#660)
+  // Too few dogs beyond the list's first row, or none with a photo: leave the
+  // gallery out rather than apologise for it (#660, #839)
   if (!dogs || dogs.length === 0) {
     return null;
   }
 
-  // Its first row is the page's largest image from 1024px, so it is preloaded
+  // They are the page's largest images from 1024px, so they are preloaded
   // there, and only there: a phone hides the gallery and its lazy images are
   // never fetched (#672)
-  dogs.slice(0, 3).forEach((dog) => {
+  dogs.forEach((dog) => {
     const { props } = getImageProps({ src: dog.primary_image_url, alt: "", fill: true, sizes: SIZES });
     preload(props.src, {
       as: "image",
@@ -39,7 +39,7 @@ export default function BreedPhotoGallery({ dogs, breedName, className = "" }: B
   return (
     <div className={`breed-photo-gallery hidden lg:block ${className}`}>
       <div className="grid grid-cols-3 gap-2">
-        {dogs.slice(0, 6).map((dog, index) => (
+        {dogs.map((dog) => (
           <Link
             key={dog.slug}
             href={`/dogs/${dog.slug}`}
@@ -51,7 +51,7 @@ export default function BreedPhotoGallery({ dogs, breedName, className = "" }: B
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-300 motion-reduce:transition-none motion-reduce:transform-none"
               sizes={SIZES}
-              fetchPriority={index < 3 ? "high" : "auto"}
+              fetchPriority="high"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 motion-reduce:transition-none" />
             <div className="absolute bottom-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 motion-reduce:transition-none">

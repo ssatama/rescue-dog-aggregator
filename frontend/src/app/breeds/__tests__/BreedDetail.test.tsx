@@ -21,9 +21,13 @@ jest.mock("@/app/dogs/DogsPageClientSimplified", () => ({
     return <div data-testid="catalog" />;
   },
 }));
+const galleryProps = jest.fn();
 jest.mock("@/components/breeds/BreedPhotoGallery", () => ({
   __esModule: true,
-  default: () => null,
+  default: (props: { dogs: { slug: string }[] }) => {
+    galleryProps(props.dogs.map((dog) => dog.slug));
+    return null;
+  },
 }));
 
 const lurcher = { primary_breed: "Lurcher", breed_slug: "lurcher", breed_type: "crossbreed", count: 14 };
@@ -39,7 +43,7 @@ describe("BreedDetail (#500)", () => {
     Element.prototype.scrollIntoView = jest.fn();
   });
 
-  it("puts the list before the stats in reading order, as phones show them (#661)", () => {
+  it("puts the list before what the rescues say, on every screen (#661, #839)", () => {
     const { container } = render(
       <BreedDetail
         initialBreedData={lurcher as never}
@@ -109,6 +113,28 @@ describe("BreedDetail (#500)", () => {
 
     const header = screen.getByRole("heading", { level: 1, name: "Lurcher" }).closest(".grid");
     expect(header).not.toHaveClass("lg:grid-cols-2");
+  });
+
+  const dogs = (...slugs: string[]) => slugs.map((slug) => ({ slug, name: slug, primary_image_url: "x.jpg" }));
+
+  it("shows the newest dogs the list doesn't already open with (#839)", () => {
+    render(
+      <BreedDetail
+        initialBreedData={{ ...lurcher, topDogs: dogs("a", "b", "c", "d", "e", "f", "g") } as never}
+        initialDogs={dogs("b", "x", "d", "y", "a") as never}
+      />,
+    );
+    expect(galleryProps).toHaveBeenLastCalledWith(["a", "c", "e"]);
+  });
+
+  it("goes straight to the list when a breed has too few dogs for a gallery of its own", () => {
+    render(
+      <BreedDetail
+        initialBreedData={{ ...lurcher, topDogs: dogs("a", "b", "c", "d", "e", "f") } as never}
+        initialDogs={dogs("a", "b", "c", "d", "e", "f") as never}
+      />,
+    );
+    expect(galleryProps).toHaveBeenLastCalledWith([]);
   });
 
   it("carries an old ?available_to_country= link over to the catalog's filter", () => {
