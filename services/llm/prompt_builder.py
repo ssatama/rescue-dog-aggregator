@@ -30,6 +30,14 @@ ENGLISH_OUTPUT_RULE = (
     "original-language word or add it in brackets. Only source_references may quote the source."
 )
 
+# special_needs and medical_needs aren't shown on the site, so a fact that is
+# only there never reaches the visitor (#837).
+MUST_KNOW_RULE = (
+    "MUST KNOW: if the text says the dog is ill or disabled (deaf, blind, epilepsy, leishmaniosis), has bitten or guards, or can only live "
+    "without other pets or children, the description must say so, plainly and kindly. "
+    'good_with_children is "older_children", never "yes", when the text gives a minimum age or asks for older, bigger or teenage children.'
+)
+
 
 class PromptBuilder:
     """Builder for constructing LLM prompts from dog data and templates."""
@@ -110,7 +118,7 @@ class PromptBuilder:
             properties=properties_str,
         )
 
-        return f"{prompt}\n\n{DESCRIPTION_MINIMUM_RULE}\n\n{TAGLINE_RULE}\n\n{ENGLISH_OUTPUT_RULE}"
+        return f"{prompt}\n\n{DESCRIPTION_MINIMUM_RULE}\n\n{TAGLINE_RULE}\n\n{MUST_KNOW_RULE}\n\n{ENGLISH_OUTPUT_RULE}"
 
     def build_messages(self, dog_data: dict[str, Any], prompt_adjustment: str = "") -> list:
         """

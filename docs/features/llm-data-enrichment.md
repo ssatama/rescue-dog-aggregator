@@ -381,9 +381,15 @@ that did all 48 dogs, with Claude Sonnet 5.6 as judge; every judge put Gemini 3.
 Four others did the first 24 dogs only (Gemini 4 Hydrogen, GLM 5.3 Flash, Muse
 Ember 1.1, DeepSeek V4.1 Flash) and none made fewer false claims than Luna. Free models are no option:
 `intellect-4:free` and `glm-5.3:free` answered every request with "rate-limited
-upstream". Never use `openrouter/auto`: it produced two silent failure classes
+upstream", and `particle-1:free` and `nemotron-3.5-super-vl:free` didn't finish
+24 dogs in seven minutes. Never use `openrouter/auto`: it produced two silent failure classes
 (reasoning-only endpoints rejecting disabled reasoning, and reasoning models
 truncating the JSON answer).
+
+The judges saw `medical_needs` and `special_needs` too, which the site doesn't
+show. So every prompt also ends with `MUST_KNOW_RULE` (`prompt_builder.py`):
+illness, a disability, biting, and "no other pets or children" go in the
+description, and an age limit for children is `older_children`.
 
 ### Taglines
 
@@ -430,10 +436,9 @@ async def process_batch(dogs, batch_size=5):
 
 Optimized prompts for cost efficiency:
 
-- Average input: ~500 tokens
-- Average output: ~300 tokens
-- Total per dog: ~800 tokens
-- Cost: ~$0.0015 per dog
+- Average input: ~3,100 tokens
+- Average output: ~1,700 tokens, reasoning included
+- Cost: ~$0.0012 per dog
 
 ## Monitoring
 

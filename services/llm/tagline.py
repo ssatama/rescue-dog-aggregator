@@ -11,6 +11,8 @@ BANNED_PHRASES = re.compile(
     re.IGNORECASE,
 )
 
+NO_ANSWER = ("", "null", "none", "n/a", "unknown", "not mentioned", "not specified", "not stated", "not provided")
+
 TAGLINE_RULE = (
     "TAGLINE: one specific, true detail about THIS dog from the rescue's text: a habit, a skill, a like, a funny moment, "
     "how they play or rest, a striking look. At most 50 characters, a complete phrase, without the dog's name. It must not fit most other dogs. "
@@ -25,7 +27,10 @@ def clean_tagline(tagline: object) -> str | None:
     """The model's tagline, or None for one that is empty, too long or a stock phrase."""
     if not isinstance(tagline, str):
         return None
-    text = tagline.strip().strip('"').rstrip(".").strip()
-    if not text or text.lower() in ("null", "none") or len(text) > TAGLINE_MAX_CHARS or BANNED_PHRASES.search(text):
+    text = tagline.strip()
+    if len(text) > 1 and text[0] == text[-1] == '"':
+        text = text[1:-1]
+    text = text.rstrip(".").strip()
+    if text.lower() in NO_ANSWER or len(text) > TAGLINE_MAX_CHARS or BANNED_PHRASES.search(text):
         return None
     return text
