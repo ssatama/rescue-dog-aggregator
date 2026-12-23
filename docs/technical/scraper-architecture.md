@@ -759,13 +759,13 @@ static Astro HTML (rebuilt December 2026, #807).
   that isn't "Deutscher" becomes "Shepherd" (#571).
 - A birth date that is a typo on the dog's page ("01/2027", "07/20218") is
   taken from its card on the listing.
-
----
 - Small hosting: `pace_photo_downloads: true`. On 2026-12-23 a re-read of all 63
   dogs from the laptop fetched photos five at a time, and the site refused the
   laptop's IP within seconds. The cron only fetches photos of new dogs.
 - A photo that can't be fetched never replaces one we have: `update_animal`
   keeps the stored main photo, and the next run that reads the dog tries again.
+
+---
 
 ### 7. Tierschutzverein Europa (`scrapers/tierschutzverein_europa/`)
 
