@@ -4,25 +4,25 @@ import type { Dog } from "../../types/dog";
 
 jest.mock("../animalsService", () => ({ getAnimals: jest.fn() }));
 
-// id 8 over four candidates starts the rotation (#520) at the top
-const dog = { id: 8, name: "Dolly", standardized_size: "Large", age_min_months: 40 } as Dog;
+const dog = { id: 8, name: "Dolly", standardized_size: "Large", age_min_months: 40, primary_breed: "Lurcher" } as Dog;
 const found = (ids: number[]) => ids.map((id) => ({ id, name: `Dog ${id}` })) as Dog[];
 
 describe("getSimilarDogs", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("asks for the same size and age group from any rescue", async () => {
+  it("asks for the same size and age group, and the same breed, from any rescue", async () => {
     (getAnimals as jest.Mock).mockResolvedValue([]);
     await getSimilarDogs(dog);
 
-    expect(getAnimals).toHaveBeenCalledWith({ standardized_size: "Large", age_category: "Adult", age_known: true, limit: 20 });
+    expect(getAnimals).toHaveBeenCalledWith(expect.objectContaining({ standardized_size: "Large", age_category: "Adult", age_known: true }));
+    expect(getAnimals).toHaveBeenCalledWith(expect.objectContaining({ primary_breed: "Lurcher" }));
     expect(getAnimals).not.toHaveBeenCalledWith(expect.objectContaining({ organization_id: expect.anything() }));
   });
 
-  it("leaves out the dog itself and returns at most three", async () => {
-    (getAnimals as jest.Mock).mockResolvedValue(found([1, 8, 2, 3]));
+  it("puts both answers together, without the dog itself or repeats", async () => {
+    (getAnimals as jest.Mock).mockImplementation(async (query) => found(query.primary_breed ? [8, 3, 4] : [1, 8, 2, 3]));
 
-    expect((await getSimilarDogs(dog)).map((d) => d.id)).toEqual([1, 2, 3]);
+    expect((await getSimilarDogs(dog)).map((d) => Number(d.id)).sort()).toEqual([1, 2, 3, 4]);
   });
 
   it("doesn't query when neither size nor age is known", async () => {

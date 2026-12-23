@@ -16,7 +16,7 @@ import { ArrowLeft } from "lucide-react";
 import DogGallery from "../../../components/dogs/detail/DogGallery";
 import DogFactsPanel, { MobileAdoptBar } from "../../../components/dogs/detail/DogFactsPanel";
 import { getGallery } from "../../../utils/dogImageHelpers";
-import OrganizationCard from "../../../components/organizations/OrganizationCard";
+import RescueLine from "../../../components/organizations/RescueLine";
 import { ToastProvider } from "../../../contexts/ToastContext";
 import SimilarDogsSection from "../../../components/dogs/SimilarDogsSection";
 import DogStory from "../../../components/dogs/detail/DogStory";
@@ -383,24 +383,13 @@ export default function DogDetailClient({
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-10 px-4 sm:px-0">
-            {dog.organization && (
-              <div data-testid="organization-container">
-                <OrganizationCard
-                  organization={{
-                    ...dog.organization,
-                    id: dog.organization.id ?? 0,
-                  }}
-                  size="medium"
-                  secondaryDogsLink
-                />
-              </div>
-            )}
-
             <SimilarDogsSection
               key={dog.id}
               dog={dog}
               initialDogs={isInitialDog ? initialSimilarDogs : undefined}
             />
+
+            {dog.organization && <RescueLine organization={dog.organization} />}
           </div>
         </div>
 

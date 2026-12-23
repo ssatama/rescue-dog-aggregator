@@ -1,5 +1,4 @@
 import type { Dog } from "../types/dog";
-import { SIZE_API_MAPPING } from "../constants/filters";
 import { formatBreed, getAgeCategory, sizeCategory } from "./dogHelpers";
 
 /** The line sent along with a shared dog: "Sharko, Mixed Breed, listed for adoption by Daisy Family Rescue e.V." */
@@ -140,50 +139,4 @@ export function adoptionDomain(url: string | undefined): string | null {
   } catch {
     return null;
   }
-}
-
-/**
- * Filters for "Similar dogs" (#489): the same size and age group, from any
- * rescue. Null when neither is known, since that would match every dog.
- */
-export function similarDogsQuery(
-  dog: Dog,
-): { standardized_size?: string; age_category?: string; age_known?: boolean } | null {
-  // On the catalog's scale: the API's Small includes Tiny, and Giant is XLarge
-  const scale = sizeCategory(dog);
-  const size = scale ? SIZE_API_MAPPING[scale] : null;
-  const age = getAgeCategory(dog);
-  if (!size && age === "Unknown") return null;
-  return {
-    ...(size && { standardized_size: size }),
-    // Same age group means a known age: dogs without one match every group
-    ...(age !== "Unknown" && { age_category: age, age_known: true }),
-  };
-}
-
-/** How many candidates to fetch: the newest few are usually all from one rescue. */
-export const SIMILAR_CANDIDATES = 20;
-
-/**
- * Three of the candidates, one per rescue first and other rescues before this
- * dog's own, so "Similar dogs" is not just "More from {rescue}" again. The
- * list starts at a point set by this dog's id, so dogs of the same size and
- * age don't all show the same three (#520), and a page always shows the same.
- */
-export function pickSimilarDogs(dog: Dog, candidates: Dog[]): Dog[] {
-  const start = candidates.length > 0 ? Math.abs(Number(dog.id) || 0) % candidates.length : 0;
-  const rotated = [...candidates.slice(start), ...candidates.slice(0, start)];
-  const seen = new Set([dog.organization_id]);
-  const spread: Dog[] = [];
-  const rest: Dog[] = [];
-  for (const other of rotated) {
-    if (other.id === dog.id) continue;
-    if (seen.has(other.organization_id)) {
-      rest.push(other);
-    } else {
-      seen.add(other.organization_id);
-      spread.push(other);
-    }
-  }
-  return [...spread, ...rest].slice(0, 3);
 }

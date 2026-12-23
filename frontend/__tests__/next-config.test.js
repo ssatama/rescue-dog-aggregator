@@ -57,7 +57,6 @@ describe('Next.js Configuration', () => {
     // Should include the existing patterns
     const hostnames = nextConfig.images.remotePatterns.map(p => p.hostname);
     expect(hostnames).toContain('images.rescuedogs.me');
-    expect(hostnames).toContain('flagcdn.com');
   });
 
   test('should configure bundle analyzer when enabled', () => {

@@ -1,5 +1,3 @@
-export type OrganizationCardSize = "small" | "medium" | "large";
-
 export interface RecentDog {
   id: number | string;
   name: string;
@@ -24,13 +22,6 @@ export interface OrganizationCardData {
   description?: string;
   foster_based?: boolean;
   active_since?: string;
-}
-
-export interface OrganizationCardProps {
-  organization: OrganizationCardData;
-  size?: OrganizationCardSize;
-  /** On a dog page, "View N dogs" must not compete with the adopt button (#489) */
-  secondaryDogsLink?: boolean;
 }
 
 /** What a rescue page shows about the rescue (#501) */

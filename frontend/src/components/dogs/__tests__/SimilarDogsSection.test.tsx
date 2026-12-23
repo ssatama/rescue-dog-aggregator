@@ -4,6 +4,7 @@ import "@testing-library/jest-dom";
 import SimilarDogsSection from "../SimilarDogsSection";
 import { getSimilarDogs } from "../../../services/similarDogsService";
 import { reportError } from "../../../utils/logger";
+import { resetVisitorLocationForTests, setVisitorCountry } from "@/lib/visitorLocation";
 import type { Dog } from "@/types/dog";
 
 jest.mock("../../../services/similarDogsService", () => ({ getSimilarDogs: jest.fn() }));
@@ -28,7 +29,11 @@ const dog = {
 const others = [{ id: 1, name: "Rex" }, { id: 2, name: "Bo" }] as Dog[];
 
 describe("SimilarDogsSection", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    localStorage.clear();
+    resetVisitorLocationForTests();
+  });
 
   it("renders server-provided dogs without fetching", () => {
     render(<SimilarDogsSection dog={dog} initialDogs={others} />);
@@ -39,14 +44,17 @@ describe("SimilarDogsSection", () => {
     expect(getSimilarDogs).not.toHaveBeenCalled();
   });
 
-  it("keeps a smaller link to the rescue's own dogs", () => {
-    render(<SimilarDogsSection dog={dog} initialDogs={others} />);
+  it("puts dogs the visitor can adopt first, and hides none", async () => {
+    setVisitorCountry("DE");
+    const mixed = [
+      { id: 1, name: "Rex", organization: { name: "A", ships_to: ["UK"] } },
+      { id: 2, name: "Bo", organization: { name: "B", ships_to: ["DE"] } },
+      { id: 3, name: "Ada" },
+      { id: 4, name: "Kim", organization: { name: "C", ships_to: ["UK", "DE"] } },
+    ] as Dog[];
+    render(<SimilarDogsSection dog={dog} initialDogs={mixed} />);
 
-    expect(screen.getByRole("heading", { level: 2, name: "Similar dogs" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "More from Dogs Trust →" })).toHaveAttribute(
-      "href",
-      "/organizations/dogs-trust",
-    );
+    expect(screen.getAllByRole("article").map((a) => a.textContent)).toEqual(["Bo", "Kim", "Rex", "Ada"]);
   });
 
   it("fetches when the server sent nothing, showing a placeholder until then", async () => {

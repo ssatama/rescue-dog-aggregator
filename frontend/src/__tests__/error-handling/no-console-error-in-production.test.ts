@@ -24,7 +24,6 @@ const ALLOWED_FILES = new Set([
   // FallbackImage - image load warnings are expected UX events
   "components/ui/FallbackImage.tsx",
   // Flag error boundary - non-prod flag loading warnings
-  "components/ui/FlagErrorBoundary.tsx",
   // Sharing utils - dev-only guarded
   "utils/sharing.ts",
   // Server fetch retries - build-time server-side logging. logger.warn is

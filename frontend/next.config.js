@@ -192,12 +192,6 @@ const nextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'flagcdn.com',
-        port: '',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
         hostname: 'img1.wsimg.com',
         port: '',
         pathname: '/**',
