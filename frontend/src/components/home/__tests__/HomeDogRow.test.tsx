@@ -20,6 +20,12 @@ describe("HomeDogRow", () => {
     expect(within(row).getByRole("link", { name: /Dog 1/ })).toHaveAttribute("href", "/dogs/dog-1");
   });
 
+  it("adds a line to each card, in the dogs' order (#835)", () => {
+    render(<HomeDogRow id="row" title="Row" href="/dogs" linkLabel="See all" dogs={[dog(1, "A"), dog(2, "B")]} notes={["Listed here for 14 months", null]} />);
+    expect(within(screen.getByTestId("dog-card-1")).getByText("Listed here for 14 months")).toBeInTheDocument();
+    expect(within(screen.getByTestId("dog-card-2")).queryByText(/Listed here/)).not.toBeInTheDocument();
+  });
+
   it("shows at most eight dogs", () => {
     const dogs = Array.from({ length: 12 }, (_, i) => dog(i + 1, "A"));
     render(<HomeDogRow id="row" title="Row" href="/dogs" linkLabel="See all" dogs={dogs} />);

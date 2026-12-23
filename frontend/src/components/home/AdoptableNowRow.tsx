@@ -17,65 +17,67 @@ export interface RescueReach {
 }
 
 interface AdoptableNowRowProps {
-  /** Dogs from every rescue, mixed; what the row shows without a country. */
-  dogs: Dog[];
-  totalDogs: number;
   rescues: RescueReach[];
+  /** Dogs already on the page, not to be repeated here. */
+  shown: Dog["id"][];
 }
 
-/** The home's first row (#497). The page is cached for everyone, so it is
- * rendered with all dogs; once the visitor's country is known it becomes the
- * dogs they can adopt there. Nothing else on the page is narrowed. */
-export default function AdoptableNowRow({ dogs, totalDogs, rescues }: AdoptableNowRowProps): React.JSX.Element | null {
+interface Adoptable {
+  target: string;
+  dogs: Dog[];
+}
+
+// Kept for the visit: on the way back from a dog's page the row has to be there
+// at once, or the browser restores the scroll position on a page without it
+let lastAdoptable: Adoptable | null = null;
+
+export function resetAdoptableRowForTests(): void {
+  lastAdoptable = null;
+}
+
+/** Dogs adoptable where the visitor lives (#497). The page is cached for
+ * everyone, so this row can only come once the country is known. It is a row of
+ * its own under the mixed one: swapping that one's dogs moved the page and
+ * loaded the first photos twice (#835). Nothing else on the page is narrowed. */
+export default function AdoptableNowRow({ rescues, shown }: AdoptableNowRowProps): React.JSX.Element | null {
   const { country } = useVisitorLocation();
   const target = useMemo(
     () => catalogCountryValue([...new Set(rescues.flatMap((rescue) => rescue.ships_to ?? []))], country),
     [rescues, country],
   );
-  const [adoptable, setAdoptable] = useState<{ target: string; dogs: Dog[] } | null>(null);
+  const [adoptable, setAdoptable] = useState(lastAdoptable);
 
   useEffect(() => {
-    if (!target) return;
+    if (!target || lastAdoptable?.target === target) return;
     const controller = new AbortController();
     getAnimals(
-      { sort: "recommended", available_to_country: target, limit: HOME_ROW_DOGS },
+      { sort: "recommended", available_to_country: target, limit: HOME_ROW_DOGS + shown.length },
       { signal: controller.signal },
     )
-      .then((found) => setAdoptable({ target, dogs: found }))
+      .then((found) => {
+        lastAdoptable = { target, dogs: found.filter((dog) => !shown.includes(dog.id)) };
+        setAdoptable(lastAdoptable);
+      })
       .catch((error: unknown) => {
-        // The row keeps showing every dog
+        // The page does without the row
         if (!controller.signal.aborted) reportError(error, { context: "home_adoptable_row", country: target });
       });
     return () => controller.abort();
-  }, [target]);
+  }, [target, shown]);
 
-  if (country && target && adoptable?.target === target && adoptable.dogs.length > 0) {
-    const reachable = rescues
-      .filter((rescue) => rescue.ships_to?.some((code) => normalizeCountryCode(code) === normalizeCountryCode(target)))
-      .reduce((sum, rescue) => sum + (rescue.dog_count ?? 0), 0);
-    return (
-      <HomeDogRow
-        id="home-adoptable"
-        title="Adoptable to you now"
-        meta={reachable > 0 ? `${formatCount(reachable)} in ${getCountryName(country)}` : null}
-        href={`/dogs?available_country=${encodeURIComponent(target)}`}
-        linkLabel="See all"
-        dogs={adoptable.dogs}
-        priority
-        adoptableBadge={false}
-      />
-    );
-  }
-
+  if (!target || adoptable?.target !== target) return null;
+  const reachable = rescues
+    .filter((rescue) => rescue.ships_to?.some((code) => normalizeCountryCode(code) === normalizeCountryCode(target)))
+    .reduce((sum, rescue) => sum + (rescue.dog_count ?? 0), 0);
   return (
     <HomeDogRow
       id="home-adoptable"
-      title="Dogs looking for homes"
-      meta={totalDogs > 0 ? `${formatCount(totalDogs)} listed now` : null}
-      href="/dogs"
+      title="Adoptable to you now"
+      meta={reachable > 0 ? `${formatCount(reachable)} in ${getCountryName(country)}` : null}
+      href={`/dogs?available_country=${encodeURIComponent(target)}`}
       linkLabel="See all"
-      dogs={dogs}
-      priority
+      dogs={adoptable.dogs}
+      adoptableBadge={false}
     />
   );
 }
