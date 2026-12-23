@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
 } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -142,6 +143,22 @@ export default function DogsPageClientSimplified({
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [sidebarHidden, toggleSidebar] = useSidebarHidden();
 
+  // Far down the list, a new order or filter would leave the visitor at the end
+  // of a shorter one, or in the footer: go back to its start, count included
+  const listColumn = useRef<HTMLDivElement>(null);
+  const showListStart = useCallback(() => {
+    const column = listColumn.current;
+    if (column && column.getBoundingClientRect().top < 0) column.scrollIntoView({ block: "start", behavior: "instant" });
+  }, []);
+
+  // The page can't scroll under the open drawer, so a change there waits for it to close
+  const changedInSheet = useRef(false);
+  useEffect(() => {
+    if (isSheetOpen || !changedInSheet.current) return;
+    changedInSheet.current = false;
+    showListStart();
+  }, [isSheetOpen, showListStart]);
+
   const applyFilters = useCallback(
     (changes: Record<string, string | undefined>) => {
       // A region belongs to one country, so a new country (or none) drops it
@@ -153,8 +170,9 @@ export default function DogsPageClientSimplified({
 
       filterState.updateURL(newFilters, 1);
       pagination.resetForNewFilters(newFilters);
+      if (isSheetOpen) changedInSheet.current = true;
     },
-    [filterState, pagination],
+    [filterState, pagination, isSheetOpen],
   );
 
   const handleFilterChange = useCallback(
@@ -180,7 +198,7 @@ export default function DogsPageClientSimplified({
   const handleBreedTyped = useCallback(
     (breed: string) => {
       // The API matches breeds to the letter: "podenco" means the listed "Podenco"
-      const listed = standardizedBreeds?.find((name) => name.toLowerCase() === breed.toLowerCase());
+      const listed = standardizedBreeds?.find((name) => name.toLowerCase() === breed.trim().toLowerCase());
       applyFilters({ breedFilter: listed ?? breed });
     },
     [applyFilters, standardizedBreeds],
@@ -191,7 +209,13 @@ export default function DogsPageClientSimplified({
   }, [handleFilterChange]);
 
   // Sort is not a filter: it fires sort_changed (in SortMenu), not filter_applied
-  const setSort = useCallback((sort: string) => applyFilters({ sortFilter: sort }), [applyFilters]);
+  const setSort = useCallback(
+    (sort: string) => {
+      applyFilters({ sortFilter: sort });
+      showListStart();
+    },
+    [applyFilters, showListStart],
+  );
 
   // Filters the landing page itself sets (age on /dogs/puppies) cannot be removed there
   const pageFixedFilters = useMemo(
@@ -265,7 +289,8 @@ export default function DogsPageClientSimplified({
     // Stay on this page: the fixed filters come from it, not from the URL
     router.replace(sort === FILTER_DEFAULTS.SORT ? pathname : `${pathname}?sort=${sort}`, { scroll: false });
     pagination.resetAll(defaultFilters);
-  }, [router, pathname, initialParams?.age_category, initialParams?.location_country, initialParams?.available_country, initialParams?.primary_breed, initialParams?.breed_group, initialParams?.organization_id, filterState, pagination]);
+    if (isSheetOpen) changedInSheet.current = true;
+  }, [router, pathname, initialParams?.age_category, initialParams?.location_country, initialParams?.available_country, initialParams?.primary_breed, initialParams?.breed_group, initialParams?.organization_id, filterState, pagination, isSheetOpen]);
 
   // The count is of all dogs, so it goes once filters show fewer
   const heading = filterState.activeFilterCount > 0 ? "Rescue dogs" : title;
@@ -365,7 +390,7 @@ export default function DogsPageClientSimplified({
           </div>
 
           {/* Main content area */}
-          <div className="flex-1 min-w-0">
+          <div ref={listColumn} className="min-w-0 flex-1 scroll-mt-16">
             {pagination.error && (
               <Alert variant="destructive" className="mb-4">
                 <AlertTitle>Error</AlertTitle>

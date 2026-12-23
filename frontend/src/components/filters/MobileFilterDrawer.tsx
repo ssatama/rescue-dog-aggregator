@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useCallback, useMemo, useState } from "react";
+import React, { useEffect, useCallback, useMemo, useRef, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
@@ -139,24 +139,20 @@ export default function MobileFilterDrawer({
     sexOptions,
   });
 
+  // Fixing the page under the drawer drops its scroll position, so closing puts
+  // it back. Not in the cleanup, which also runs when the visitor leaves the page.
+  const lockedAt = useRef<number | null>(null);
   useEffect(() => {
     if (isOpen) {
-      const scrollY = window.scrollY;
+      lockedAt.current = window.scrollY;
 
       document.body.style.position = "fixed";
-      document.body.style.top = `-${scrollY}px`;
+      document.body.style.top = `-${lockedAt.current}px`;
       document.body.style.width = "100%";
       document.body.style.overflow = "hidden";
-    } else {
-      const scrollY = document.body.style.top;
-      document.body.style.position = "";
-      document.body.style.top = "";
-      document.body.style.width = "";
-      document.body.style.overflow = "";
-
-      if (scrollY) {
-        window.scrollTo(0, parseInt(scrollY || "0") * -1);
-      }
+    } else if (lockedAt.current !== null) {
+      window.scrollTo({ top: lockedAt.current, behavior: "instant" });
+      lockedAt.current = null;
     }
 
     return () => {

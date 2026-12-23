@@ -90,6 +90,15 @@ describe("CatalogDogGrid back and forward (#684)", () => {
     expect(tops()).not.toContain(0);
   });
 
+  it("draws the first rows when it is measured under the open filter drawer (#836)", () => {
+    // The drawer pins the body 2800px up, which leaves window.scrollY at 0
+    jest.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return { top: this === document.body ? -2800 : -2600 } as DOMRect;
+    });
+    render(<CatalogDogGrid dogs={many} />);
+    expect(screen.getByText("Dog 1")).toBeInTheDocument();
+  });
+
   it("returns to the saved dog's row, centred", () => {
     window.history.replaceState({ catalogScroll: 3477, catalogDog: 40 }, "", "/dogs?page=3");
     render(<CatalogDogGrid dogs={many} />);

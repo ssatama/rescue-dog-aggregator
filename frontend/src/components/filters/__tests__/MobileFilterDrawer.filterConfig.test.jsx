@@ -40,6 +40,26 @@ describe("MobileFilterDrawer Context-Aware Filtering", () => {
     filterCounts: null,
   };
 
+  it("gives the page its scroll position back on closing, but not to the next page on leaving (#836)", () => {
+    const scrollTo = jest.spyOn(window, "scrollTo").mockImplementation(() => {});
+    Object.defineProperty(window, "scrollY", { value: 2800, configurable: true });
+    const { rerender, unmount } = render(<MobileFilterDrawer {...defaultProps} />);
+    expect(document.body.style.top).toBe("-2800px");
+
+    rerender(<MobileFilterDrawer {...defaultProps} isOpen={false} />);
+    expect(document.body.style.position).toBe("");
+    expect(scrollTo).toHaveBeenCalledWith({ top: 2800, behavior: "instant" });
+
+    scrollTo.mockClear();
+    rerender(<MobileFilterDrawer {...defaultProps} />);
+    unmount();
+    expect(document.body.style.position).toBe("");
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    scrollTo.mockRestore();
+  });
+
   describe("Organization Detail Context", () => {
     const organizationFilterConfig = {
       showAge: true,
