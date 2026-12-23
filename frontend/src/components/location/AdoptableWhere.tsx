@@ -20,7 +20,11 @@ function hasDogs(country: string): Promise<boolean> {
     asked.get(country) ??
     getAnimals({ available_to_country: country, limit: 1 })
       .then((dogs) => dogs.length > 0)
-      .catch(() => false); // The line stands without its link
+      .catch(() => {
+        // The line stands without its link; the next dog page asks again
+        asked.delete(country);
+        return false;
+      });
   asked.set(country, answer);
   return answer;
 }
@@ -45,7 +49,8 @@ function useCountryWithDogs(country: string | null): string | null {
  * Where the dog's rescue adopts out to (#833), so a visitor learns it at the
  * adopt button and not at the rescue. The page is cached for everyone: it
  * starts with the countries, and the words change once the visitor's country
- * is known. An unseen ::before with the longest wording holds the height.
+ * is known. An unseen ::before with the longest wording holds the height, so
+ * the link keeps the line's own weight: a bolder one can wrap a row later.
  */
 export default function AdoptableWhere({
   dog,
@@ -87,7 +92,7 @@ export default function AdoptableWhere({
                 {" · "}
                 <Link
                   href={`/dogs?available_country=${encodeURIComponent(target)}`}
-                  className="font-medium text-ink underline decoration-line underline-offset-2 hover:text-orange-700"
+                  className="text-ink underline decoration-line underline-offset-2 hover:text-orange-700"
                 >
                   {LINK_TEXT}
                 </Link>

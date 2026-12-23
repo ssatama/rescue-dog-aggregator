@@ -80,7 +80,23 @@ describe("AdoptableWhere", () => {
 
     rerender(<AdoptableWhere dog={from(THIRTY)} />);
     expect(line()).toHaveTextContent(/^Adoptable in 30 countries$/);
+  });
+
+  it("is the same for everyone in the cached page, wherever the visitor lives", () => {
+    setVisitorCountry("GB");
     expect(renderToString(<AdoptableWhere dog={from(["UK"])} />)).toContain("Adoptable in the UK<");
+  });
+
+  it("asks again on the next page after a failed request", async () => {
+    (getAnimals as jest.Mock).mockRejectedValueOnce(new Error("down"));
+    setVisitorCountry("NO");
+    const { unmount } = render(<AdoptableWhere dog={from(["UK"])} />);
+    await waitFor(() => expect(getAnimals).toHaveBeenCalledTimes(1));
+    expect(line()).toHaveTextContent("Adoptable in the UK only");
+    unmount();
+
+    render(<AdoptableWhere dog={from(["UK"])} />);
+    expect(await screen.findByRole("link")).toHaveAttribute("href", "/dogs?available_country=NO");
   });
 
   it("holds room for its longest wording from the start, so nothing moves", () => {
