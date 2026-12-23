@@ -44,11 +44,12 @@ export function breedFacts(counts: FilterCountsResponse | null | undefined): str
   const build: string[] = [];
 
   if (lifestyle) {
-    // The counts include dogs that need training first, so "can live with"
+    // The counts include dogs that need training first, so "can live with", and
+    // for most breeds nearly every yes on children is for older ones only
     const company = (
       [
         [lifestyle.good_with_dogs, "other dogs"],
-        [lifestyle.good_with_kids, "children"],
+        [lifestyle.good_with_kids, "older children"],
         [lifestyle.good_with_cats, "cats"],
       ] as const
     )
@@ -72,20 +73,19 @@ export function breedFacts(counts: FilterCountsResponse | null | undefined): str
 
   // The three bands read one profile key, so they share one known count
   if (lifestyle && lifestyle.energy_low.known >= MIN_SAMPLE) {
-    const [level, top] = (
+    const [[level, top], [, next]] = (
       [
         ["high", lifestyle.energy_high],
         ["medium", lifestyle.energy_medium],
         ["low", lifestyle.energy_low],
       ] as const
-    ).reduce((best, band) => (band[1].count > best[1].count ? band : best));
-    if (top.count > 1) build.push(sentence(`${share(top)} have ${level} energy`));
+    ).toSorted(([, a], [, b]) => b.count - a.count);
+    // Two levels level: neither describes the breed
+    if (top.count > 1 && top.count > next.count) build.push(sentence(`${share(top)} have ${level} energy`));
   }
 
-  // A dog whose estimated age spans two groups counts in both, so these are
-  // counts, never shares. The largest group alone must reach the sample.
-  const largestGroup = Math.max(0, ...(counts?.age_options ?? []).map((option) => option.count));
-  if (largestGroup >= MIN_SAMPLE) {
+  const aged = (counts?.age_options ?? []).reduce((sum, option) => sum + option.count, 0);
+  if (aged >= MIN_SAMPLE) {
     const ages = (
       [
         [countOf(counts?.age_options, "Puppy"), "is a puppy", "are puppies"],

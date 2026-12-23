@@ -51,7 +51,7 @@ export default function BreedInfo({ breedData, adoptableOptions, className = "" 
         <ShowAdoptableCount options={adoptableOptions} />
       </Suspense>
 
-      {breedData.description && <ExpandableText text={breedData.description} lines={4} className="leading-relaxed" />}
+      {breedData.description && <ExpandableText text={breedData.description} lines={4} className="max-w-3xl leading-relaxed" />}
     </div>
   );
 }

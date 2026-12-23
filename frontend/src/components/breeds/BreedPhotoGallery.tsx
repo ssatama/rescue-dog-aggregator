@@ -14,8 +14,8 @@ interface BreedPhotoGalleryProps {
 }
 
 export default function BreedPhotoGallery({ dogs, breedName, className = "" }: BreedPhotoGalleryProps) {
-  // None of the breed's newest dogs has a photo (pickGalleryDogs logs it):
-  // leave the gallery out rather than apologise for it (#660)
+  // Too few dogs beyond the list's first row, or none with a photo: leave the
+  // gallery out rather than apologise for it (#660, #839)
   if (!dogs || dogs.length === 0) {
     return null;
   }

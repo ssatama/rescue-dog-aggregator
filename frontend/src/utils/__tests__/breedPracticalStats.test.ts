@@ -37,13 +37,13 @@ describe("breedFacts (#839)", () => {
       ),
     );
     expect(facts).toEqual([
-      "28 of 29 dogs assessed can live with other dogs, 6 of 7 with children and 5 of 10 with cats.",
+      "28 of 29 dogs assessed can live with other dogs, 6 of 7 with older children and 5 of 10 with cats.",
     ]);
   });
 
   it("words all and none, whichever fact comes first", () => {
     expect(breedFacts(counts({}, { good_with_kids: { count: 7, known: 7 }, good_with_cats: { count: 0, known: 12 } }))).toEqual([
-      "All 7 dogs assessed can live with children and none of 12 with cats.",
+      "All 7 dogs assessed can live with older children and none of 12 with cats.",
     ]);
     expect(breedFacts(counts({}, { good_with_cats: { count: 0, known: 6 } }))).toEqual(["None of 6 dogs assessed can live with cats."]);
   });
@@ -76,6 +76,10 @@ describe("breedFacts (#839)", () => {
 
   it("reads well when every dog is one size, and for a breed that is mostly calm", () => {
     expect(breedFacts(counts({ size_options: options({ Large: 6 }) }, energy(5, 1, 0, 6)))).toEqual(["All 6 are large. 5 of 6 have low energy."]);
+  });
+
+  it("names no energy level when two are level", () => {
+    expect(breedFacts(counts({}, energy(7, 7, 7, 21)))).toEqual([]);
   });
 
   it("says nothing without profiles or counts", () => {
