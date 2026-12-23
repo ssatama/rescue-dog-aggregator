@@ -16,6 +16,7 @@ NO_ANSWER = ("", "null", "none", "n/a", "unknown", "not mentioned", "not specifi
 TAGLINE_RULE = (
     "TAGLINE: one specific, true detail about THIS dog from the rescue's text: a habit, a skill, a like, a funny moment, "
     "how they play or rest, a striking look. At most 50 characters, a complete phrase, without the dog's name. It must not fit most other dogs. "
+    "Choose one that makes a visitor smile or picture the dog: never a fault, a fear, an illness, a flaw in the body or trouble with people or other animals. Those belong in the description. "
     'Two real ones, for the style only: "Rests his head on your feet", "Carries her blanket from room to room". '
     "Never use: ready, seeking, looking for, waiting, adventure, companion, cuddle, heart of gold, forever, soul, best friend, "
     "perfect, furry, love to give, gentle giant, sweetheart. "

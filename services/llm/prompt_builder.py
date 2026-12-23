@@ -33,7 +33,7 @@ ENGLISH_OUTPUT_RULE = (
 # special_needs and medical_needs aren't shown on the site, so a fact that is
 # only there never reaches the visitor (#837).
 MUST_KNOW_RULE = (
-    "MUST KNOW: if the text says the dog is ill or disabled (deaf, blind, epilepsy, leishmaniosis), has bitten or guards, or can only live "
+    "MUST KNOW: if the text says the dog is ill or disabled (deaf, blind, epilepsy, leishmaniosis), has bitten or guards, must wear a muzzle, or can only live "
     "without other pets or children, the description must say so, plainly and kindly. "
     'good_with_children is "older_children", never "yes", when the text gives a minimum age or asks for older, bigger or teenage children, and "no" when the home must be adults only.'
 )
