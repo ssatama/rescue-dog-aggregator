@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import AgeHubClient from "./AgeHubClient";
 import Layout from "@/components/layout/Layout";
 import AgeStructuredData from "@/components/age/AgeStructuredData";
-import { getAgeStats } from "@/services/serverAnimalsService";
+import { getAgeStats, getAnimals } from "@/services/serverAnimalsService";
+import { HOME_ROW_DOGS } from "@/constants/layout";
+import { forCard } from "@/utils/dogPayload";
 
 export const revalidate = 604800;
 
@@ -31,12 +33,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AgeHubPage(): Promise<React.JSX.Element> {
-  const ageStats = await getAgeStats();
+  const [ageStats, puppies, seniors] = await Promise.all([
+    getAgeStats(),
+    getAnimals({ sort: "recommended", limit: HOME_ROW_DOGS, age_category: "Puppy", age_known: true }),
+    getAnimals({ sort: "recommended", limit: HOME_ROW_DOGS, age_category: "Senior", age_known: true }),
+  ]);
 
   return (
     <Layout>
       <AgeStructuredData stats={ageStats} pageType="index" />
-      <AgeHubClient initialStats={ageStats} />
+      <AgeHubClient initialStats={ageStats} puppies={puppies.map(forCard)} seniors={seniors.map(forCard)} />
     </Layout>
   );
 }

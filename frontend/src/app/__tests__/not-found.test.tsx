@@ -1,6 +1,8 @@
 import React from "react";
+import { renderToString } from "react-dom/server";
 import { render, screen } from "@testing-library/react";
 import NotFound, { metadata } from "../not-found";
+import { getAnimals } from "@/services/animalsService";
 
 jest.mock("@/components/layout/Layout", () => ({
   __esModule: true,
@@ -9,7 +11,11 @@ jest.mock("@/components/layout/Layout", () => ({
   ),
 }));
 
+jest.mock("@/services/animalsService", () => ({ getAnimals: jest.fn(() => new Promise(() => {})) }));
+
 describe("branded 404 (#456)", () => {
+  beforeEach(() => jest.clearAllMocks());
+
   it("renders inside the site layout with paths back into the catalogue", () => {
     render(<NotFound />);
 
@@ -25,11 +31,12 @@ describe("branded 404 (#456)", () => {
 
   // Next renders this file with every route, so a fetch here sets the cache tags
   // and window of every page on the site (#758)
-  it("fetches nothing", () => {
+  it("fetches nothing on the server", () => {
     const fetchSpy = jest.spyOn(global, "fetch");
     const page = NotFound();
     expect(page).not.toBeInstanceOf(Promise);
-    render(page);
+    renderToString(page);
+    expect(getAnimals).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });

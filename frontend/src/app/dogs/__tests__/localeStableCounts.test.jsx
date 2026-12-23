@@ -46,6 +46,8 @@ describe("dog hub pages render counts the same in every browser locale", () => {
             { slug: "senior", count: 1531 },
           ],
         }}
+        puppies={[{ id: 1, name: "Pip" }]}
+        seniors={[{ id: 2, name: "Old Bo" }]}
       />,
     );
 

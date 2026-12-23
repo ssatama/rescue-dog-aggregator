@@ -56,6 +56,7 @@ jest.mock("../../../components/favorites/CompareTable", () => {
 const mockGetAnimalsByIds = jest.fn();
 const mockGetFilterCounts = jest.fn();
 jest.mock("../../../services/animalsService", () => ({
+  getAnimals: () => Promise.resolve([{ id: 90, name: "Akil", slug: "akil-90", status: "available" }]),
   getAnimalsByIds: (...args: unknown[]) => mockGetAnimalsByIds(...args),
   getAvailableCountries: () => Promise.resolve(["DE", "UK"]),
   getFilterCounts: (...args: unknown[]) => mockGetFilterCounts(...args),
@@ -97,10 +98,11 @@ describe("Favorites page (#498)", () => {
     mockGetFilterCounts.mockResolvedValue({ total: 4 });
   });
 
-  test("with no saved dogs, invites the visitor to browse", () => {
+  test("with no saved dogs, invites the visitor to browse and shows dogs", async () => {
     render(<FavoritesClient />);
     expect(screen.getByRole("heading", { name: "No saved dogs yet" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Browse dogs" })).toHaveAttribute("href", "/dogs");
+    expect(await screen.findByRole("link", { name: /Akil/ })).toHaveAttribute("href", "/dogs/akil-90");
     expect(mockGetAnimalsByIds).not.toHaveBeenCalled();
   });
 

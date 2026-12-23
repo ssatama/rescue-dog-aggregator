@@ -36,6 +36,16 @@ describe("CountriesHubClient", () => {
     expect(screen.getByText("800 dogs in Germany")).toBeInTheDocument();
   });
 
+  it("shows a dog from each country that has one", () => {
+    const dogs = { UK: { id: 1, name: "Bess", primary_image_url: "https://images.rescuedogs.me/bess.jpg" } };
+    render(<CountriesHubClient initialStats={initialStats} dogs={dogs} />);
+
+    // The photo is decoration beside the country's name, so it has no alt text
+    const photos = (name) => screen.getByRole("link", { name }).querySelectorAll("img");
+    expect(photos(/United Kingdom/).length).toBeGreaterThan(0);
+    expect(photos(/Germany/)).toHaveLength(0);
+  });
+
   it("leaves the adoptable line out without counts", () => {
     render(<CountriesHubClient initialStats={initialStats} />);
 

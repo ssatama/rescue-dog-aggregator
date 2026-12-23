@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import { CardPhoto } from "@/components/dogs/DogCard";
+import { IMAGE_SIZES } from "@/constants/imageSizes";
 import type { CountriesHubClientProps } from "@/types/pageComponents";
 import { catalogCountryValue } from "@/utils/adoptability";
 import { COUNTRIES, getAllCountryCodes } from "@/utils/countryData";
@@ -9,7 +11,7 @@ import { COUNTRIES, getAllCountryCodes } from "@/utils/countryData";
  * /dogs/country (#502): a country page per country where dogs live now, each
  * with both numbers, since where a dog lives is not where it can be adopted.
  */
-export default function CountriesHubClient({ initialStats, adoptableOptions = [] }: CountriesHubClientProps) {
+export default function CountriesHubClient({ initialStats, adoptableOptions = [], dogs = {} }: CountriesHubClientProps) {
   const optionValues = adoptableOptions.map((option) => String(option.value));
   const countries = getAllCountryCodes()
     .map((code) => {
@@ -41,19 +43,27 @@ export default function CountriesHubClient({ initialStats, adoptableOptions = []
       </p>
 
       <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-        {countries.map((country) => {
+        {countries.map((country, index) => {
           const place = country.placeName ?? country.name;
+          const dog = dogs[country.code];
           return (
             <li key={country.code}>
               <Link
                 href={`/dogs/country/${country.code.toLowerCase()}`}
-                className="group flex h-full items-center gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:bg-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
+                className="group flex h-full items-center gap-4 rounded-2xl border border-line bg-surface p-3 pr-4 transition-colors hover:bg-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="text-3xl leading-none" aria-hidden="true">
-                  {country.flag}
-                </span>
+                {dog && (
+                  <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-soft">
+                    <CardPhoto dog={dog} alt="" priority={index < 3} sizes={IMAGE_SIZES.THUMBNAIL} />
+                  </span>
+                )}
                 <span className="min-w-0 flex-1">
-                  <span className="block font-display text-lg font-bold text-ink">{country.name}</span>
+                  <span className="block font-display text-lg font-bold text-ink">
+                    {country.name}{" "}
+                    <span className="text-base font-normal" aria-hidden="true">
+                      {country.flag}
+                    </span>
+                  </span>
                   <span className="block text-sm text-ink">
                     {country.count.toLocaleString("en-GB")} {country.count === 1 ? "dog" : "dogs"} in {place}
                   </span>

@@ -372,7 +372,8 @@ not purged by scrapes); frontend Dependabot runs monthly, because each deploy
 starts the cache cold; and `app/not-found.tsx` must never fetch. Next renders it
 with every route, so its "recently listed" row put the `animals` tag and a
 6-hour window on dog pages, and each scrape expired all of them (found
-December 2026). To check, build and look for `animals` in the
+December 2026). Its "Waiting longest" row (#842) is fetched by the visitor's
+browser for that reason. To check, build and look for `animals` in the
 `x-next-cache-tags` of `.next/server/app/dogs/*.meta`. The tight Hobby limits are ISR writes (200K units of 8 KB a month), Active CPU (4 h)
 and Fast Origin Transfer (10 GB). A firewall rule on both projects ("Deny AI
 training crawlers", user-agent regex) returns 403 to GPTBot, ClaudeBot, CCBot,

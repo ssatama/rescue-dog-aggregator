@@ -8,6 +8,7 @@ import { ErrorBoundary } from "react-error-boundary";
 import { useFavorites } from "../../hooks/useFavorites";
 import { useToast } from "../../contexts/ToastContext";
 import DogCard from "../../components/dogs/DogCard";
+import WaitingLongestRow from "../../components/home/WaitingLongestRow";
 import EmptyState from "../../components/ui/EmptyState";
 import ShareButton from "../../components/ui/ShareButton";
 import FavoritesInsights from "../../components/favorites/FavoritesInsights";
@@ -231,14 +232,15 @@ function FavoritesPageContent(): React.JSX.Element {
 
   if (isHydrated && count === 0) {
     return (
-      <div className="mx-auto max-w-md px-4 py-16 text-center sm:py-24">
+      <div className="mx-auto max-w-7xl pb-16 pt-6 sm:pt-8">
         <h1 className="font-display text-3xl font-bold text-ink">No saved dogs yet</h1>
-        <p className="mt-3 text-subtle">
+        <p className="mt-3 max-w-xl text-subtle">
           Tap the heart on any dog to keep it here. Your list stays in this browser, no account needed.
         </p>
-        <Link href="/dogs" className={`${PRIMARY_BUTTON} mt-6 px-5`}>
+        <Link href="/dogs" className={`${PRIMARY_BUTTON} mb-8 mt-5 px-5`}>
           Browse dogs
         </Link>
+        <WaitingLongestRow listContext="no-favorites" />
       </div>
     );
   }
