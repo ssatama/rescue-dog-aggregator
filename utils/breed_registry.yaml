@@ -347,6 +347,12 @@ breeds:
   size: XLarge
   aliases:
   - deutsche dogge
+- canonical: Great Pyrenees
+  group: Guardian
+  size: XLarge
+  aliases:
+  - pyrenean mountain dog
+  - pyrenaenberghund
 - canonical: Greyhound
   group: Hound
   size: Large
@@ -423,6 +429,7 @@ breeds:
   group: Toy
   size: Tiny
   aliases:
+  - malteser
   - maltese terrier
 - canonical: Maremma Sheepdog
   group: Guardian
@@ -506,6 +513,7 @@ breeds:
   group: Hound
   size: Medium
   aliases:
+  - pdenco
   - podenca
 - canonical: Pointer
   group: Sporting

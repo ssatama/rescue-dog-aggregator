@@ -230,6 +230,9 @@ class TestRegistryCoversProductionBreeds:
             ("Dalmatiner", "Dalmatian"),
             ("Deutsch Kurzhaar", "German Shorthaired Pointer"),
             ("Cavashon", "Cavachon"),
+            ("Malteser", "Maltese"),
+            ("Pdenco", "Podenco"),
+            ("Pyrenäenberghund", "Great Pyrenees"),
         ],
     )
     def test_breed_seen_in_production_resolves(self, raw, canonical):
@@ -239,6 +242,10 @@ class TestRegistryCoversProductionBreeds:
         identity = resolve_breed("Labradormischling")
         assert identity.primary == "Labrador Retriever"
         assert identity.is_cross is True
+
+    def test_misspelt_mischling_is_a_mixed_breed_not_a_breed_of_its_own(self):
+        assert resolve_breed("Mischhling") == resolve_breed("Mischling")
+        assert resolve_breed("Mischhling").breed_type == "mixed"
 
     @pytest.mark.parametrize("qualifier", ["Vermutlich", "Wahrscheinlich", "Similar", "Possibly"])
     def test_leading_qualifier_does_not_block_the_match(self, qualifier):
