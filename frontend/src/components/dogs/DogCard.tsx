@@ -106,10 +106,13 @@ function measure(img: HTMLImageElement, done: (w: number, h: number) => void): v
 
 export function CardPhoto({
   dog,
+  alt = dog.name,
   priority,
   sizes,
 }: {
   dog: Pick<Dog, "name" | "primary_image_url">;
+  /** Empty where the text beside the photo already names it */
+  alt?: string;
   priority: boolean;
   sizes: string;
 }): React.ReactElement {
@@ -163,7 +166,7 @@ export function CardPhoto({
       )}
       <Image
         src={src}
-        alt={dog.name}
+        alt={alt}
         fill
         sizes={sizes}
         priority={priority}

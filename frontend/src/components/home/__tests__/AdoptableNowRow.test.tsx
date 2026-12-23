@@ -1,6 +1,7 @@
 import React from "react";
 import { act, render, screen, waitFor } from "../../../test-utils";
-import AdoptableNowRow from "../AdoptableNowRow";
+import AdoptableNowRow, { resetAdoptableRowForTests } from "../AdoptableNowRow";
+import { reportError } from "@/utils/logger";
 import HomeDogRow from "../HomeDogRow";
 import { getAnimals } from "@/services/animalsService";
 import { resetVisitorLocationForTests, setVisitorCountry, ANYWHERE } from "@/lib/visitorLocation";
@@ -25,6 +26,7 @@ beforeEach(() => {
   sessionStorage.clear();
   sessionStorage.setItem("visitorCountryGeo", "");
   resetVisitorLocationForTests();
+  resetAdoptableRowForTests();
   (getAnimals as jest.Mock).mockReset();
 });
 
@@ -62,6 +64,18 @@ describe("AdoptableNowRow", () => {
     expect(screen.queryByRole("link", { name: /Dog [12]$/ })).not.toBeInTheDocument();
   });
 
+  it("is there at once on the way back from a dog, so the scroll position still fits (#835)", async () => {
+    (getAnimals as jest.Mock).mockResolvedValue([dog(7)]);
+    act(() => setVisitorCountry("GB"));
+    const { unmount } = renderRow();
+    await screen.findByRole("link", { name: /Dog 7/ });
+    unmount();
+
+    renderRow();
+    expect(screen.getByRole("link", { name: /Dog 7/ })).toBeInTheDocument();
+    expect(getAnimals).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves the adoptable badge off the cards, since the title says it", async () => {
     const adoptable = { ...dog(7), organization: { name: "Rescue", ships_to: ["UK"] } } as unknown as Dog;
     (getAnimals as jest.Mock).mockResolvedValue([adoptable]);
@@ -90,7 +104,7 @@ describe("AdoptableNowRow", () => {
     (getAnimals as jest.Mock).mockRejectedValue(new Error("offline"));
     act(() => setVisitorCountry("DE"));
     renderRow();
-    await waitFor(() => expect(getAnimals).toHaveBeenCalled());
+    await waitFor(() => expect(reportError).toHaveBeenCalled());
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
   });
 });

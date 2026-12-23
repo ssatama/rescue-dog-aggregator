@@ -33,7 +33,7 @@ export default function AgeEntryPoints({ puppies, seniors, puppy, senior, keepEm
         >
           {entry.dog && (
             <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-soft">
-              <CardPhoto dog={entry.dog} priority={false} sizes={IMAGE_SIZES.THUMBNAIL} />
+              <CardPhoto dog={entry.dog} alt="" priority={false} sizes={IMAGE_SIZES.THUMBNAIL} />
             </span>
           )}
           <span className="min-w-0 flex-1">

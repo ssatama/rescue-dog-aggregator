@@ -17,7 +17,7 @@ export default function HeroDog({ dog }: { dog: Dog }): React.JSX.Element {
     >
       <span className="relative block flex-1 overflow-hidden bg-soft">
         {/* Lazy, so a phone, where it is hidden, never loads it */}
-        <CardPhoto dog={dog} priority={false} sizes={IMAGE_SIZES.HERO_DOG} />
+        <CardPhoto dog={dog} alt="" priority={false} sizes={IMAGE_SIZES.HERO_DOG} />
       </span>
       <span className="block px-4 py-3">
         <span className="block font-display text-lg font-bold leading-tight text-ink">{dog.name}</span>

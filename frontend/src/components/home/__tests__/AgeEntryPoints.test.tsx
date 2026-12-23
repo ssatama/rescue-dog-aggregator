@@ -13,8 +13,8 @@ describe("AgeEntryPoints", () => {
   it("shows one of the dogs on each tile (#835)", () => {
     const puppy = { id: 1, name: "Polly", primary_image_url: "https://images.rescuedogs.me/p.jpg" } as Dog;
     render(<AgeEntryPoints puppies={234} seniors={213} puppy={puppy} />);
-    expect(within(screen.getByRole("link", { name: /Puppies/ })).getByRole("img", { hidden: true })).toBeInTheDocument();
-    expect(within(screen.getByRole("link", { name: /Seniors/ })).queryByRole("img", { hidden: true })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: /Puppies/ })).getByRole("presentation", { hidden: true })).toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: /Seniors/ })).queryByRole("presentation", { hidden: true })).not.toBeInTheDocument();
   });
 
   it("leaves out an age with no dogs", () => {

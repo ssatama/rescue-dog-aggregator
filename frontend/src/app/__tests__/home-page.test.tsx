@@ -77,7 +77,7 @@ describe("home page (#497)", () => {
     render(await Home());
 
     expect(screen.getByText("hero: Dog 10, Loves tug")).toBeInTheDocument();
-    expect(screen.getByText("not to repeat: 1,2,3,4,5,6,7,8")).toBeInTheDocument();
+    expect(screen.getByText("not to repeat: 10,1,2,3,4,5,6,7,8")).toBeInTheDocument();
   });
 
   // A failed fetch already throws (#675). An API that answers with no dogs

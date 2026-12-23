@@ -43,7 +43,7 @@ describe("HomeHero", () => {
     render(<HomeHero totalDogs={1722} totalRescues={11} dog={dog as never} />);
     const link = screen.getByTestId("home-hero-dog");
     expect(link).toHaveAttribute("href", "/dogs/baby-9");
-    expect(link).toHaveTextContent("BabyHappiest curled up");
+    expect(link).toHaveAccessibleName("Baby Happiest curled up");
     // Phones get the first dogs right under the search instead
     expect(link).toHaveClass("hidden", "lg:flex");
 

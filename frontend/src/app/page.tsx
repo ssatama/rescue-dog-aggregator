@@ -111,7 +111,7 @@ export default async function Home(): Promise<React.JSX.Element> {
           dogs={lookingForHomes.map(forCard)}
           priority
         />
-        <AdoptableNowRow rescues={rescues} shown={lookingForHomes.map((dog) => dog.id)} />
+        <AdoptableNowRow rescues={rescues} shown={[...(heroDog ? [heroDog] : []), ...lookingForHomes].map((dog) => dog.id)} />
         <HomeDogRow
           id="home-waiting"
           title="Waiting longest"
@@ -120,7 +120,7 @@ export default async function Home(): Promise<React.JSX.Element> {
           dogs={waitingLongest.map(forCard)}
           notes={waitingLongest.map((dog) => listedFor(dog.created_at))}
         />
-        <AgeEntryPoints puppies={age("puppies")} seniors={age("senior")} puppy={puppyDogs[0]} senior={seniorDogs[0]} />
+        <AgeEntryPoints puppies={age("puppies")} seniors={age("senior")} puppy={puppyDogs.map(forCard)[0]} senior={seniorDogs.map(forCard)[0]} />
         <GuidesTeaser
           guides={guides.map(({ slug, frontmatter }) => ({
             slug,
