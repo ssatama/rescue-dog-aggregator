@@ -1,10 +1,9 @@
 import type { Dog } from "../types/dog";
 import { getAnimals } from "./animalsService";
-import { pickSimilarDogs, similarDogsQuery, SIMILAR_CANDIDATES } from "../utils/dogFacts";
+import { pickSimilarDogs, similarDogsQueries } from "../utils/similarDogs";
 
-/** Up to three available dogs like this one, from across rescues (#489). */
+/** Available dogs like this one, from across rescues (#489, #832). */
 export async function getSimilarDogs(dog: Dog): Promise<Dog[]> {
-  const query = similarDogsQuery(dog);
-  if (!query) return [];
-  return pickSimilarDogs(dog, await getAnimals({ ...query, limit: SIMILAR_CANDIDATES }));
+  const found = await Promise.all(similarDogsQueries(dog).map((query) => getAnimals(query)));
+  return pickSimilarDogs(dog, found.flat());
 }

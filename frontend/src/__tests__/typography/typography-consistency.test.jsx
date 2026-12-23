@@ -1,7 +1,6 @@
 import React from "react";
 import { render, screen } from "../../test-utils";
 import DogCard from "../../components/dogs/DogCard";
-import OrganizationCard from "../../components/organizations/OrganizationCard";
 
 // Mock Next.js components
 jest.mock("next/link", () => {
@@ -60,22 +59,6 @@ describe("Typography Consistency Tests", () => {
       // Dog names use the display face (docs/technical/design-system.md)
       const dogName = screen.getByRole("heading", { level: 3, name: "Test Dog" });
       expect(dogName).toHaveClass("font-display");
-    });
-
-    it("should use .text-card-title for organization card titles", () => {
-      const mockOrg = {
-        id: 1,
-        name: "Test Organization",
-        country: "Test Country",
-        total_dogs: 5,
-        logo_url: "test-logo.jpg",
-      };
-
-      render(<OrganizationCard organization={mockOrg} size="medium" />);
-
-      const orgName = screen.getByTestId("org-name");
-      expect(orgName).toHaveClass("text-card-title");
-      expect(orgName.tagName).toBe("H3");
     });
 
   });
@@ -141,44 +124,6 @@ describe("Typography Consistency Tests", () => {
       expect(screen.getByRole("heading", { level: 3, name: "Test Dog" })).toBeInTheDocument();
     });
 
-    it("should not have h1 elements in card components", () => {
-      const mockOrg = {
-        id: 1,
-        name: "Test Organization",
-        country: "Test Country",
-        total_dogs: 5,
-        logo_url: "test-logo.jpg",
-      };
-
-      const { container } = render(
-        <OrganizationCard organization={mockOrg} size="medium" />,
-      );
-
-      const h1Elements = container.querySelectorAll("h1");
-      expect(h1Elements).toHaveLength(0);
-    });
-
-  });
-
-  describe("Responsive Typography", () => {
-
-    it("should apply responsive padding for cards", () => {
-      const mockOrg = {
-        id: 1,
-        name: "Test Organization",
-        country: "Test Country",
-        total_dogs: 5,
-        logo_url: "test-logo.jpg",
-      };
-
-      render(<OrganizationCard organization={mockOrg} size="large" />);
-
-      const card = screen
-        .getByText("Test Organization")
-        .closest('[class*="p-"]');
-      // Should have responsive padding
-      expect(card).toHaveClass(/p-\d+|sm:p-\d+/);
-    });
   });
 
   describe("CSS Custom Properties Usage", () => {

@@ -16,7 +16,8 @@ import { prioritizeDogsForStaticParams } from "./prioritizeDogsForStaticParams";
 import { getIndexableBreeds } from "@/utils/indexableBreeds";
 import { clampDescription, clampTitle } from "@/utils/seoMeta";
 import { getCountryName } from "@/utils/countryNames";
-import { dogCountry, pickSimilarDogs, similarDogsQuery, SIMILAR_CANDIDATES } from "@/utils/dogFacts";
+import { dogCountry } from "@/utils/dogFacts";
+import { pickSimilarDogs, similarDogsQueries } from "@/utils/similarDogs";
 import { forCard, withoutProfilerInternals } from "@/utils/dogPayload";
 
 // Every build reads the production API, so CI and preview builds prerender only
@@ -173,12 +174,16 @@ function DogDetailPage(_props: DogDetailPageProps): React.JSX.Element {
 
 // Neither helper throws: the dog is the page, and these only add to it (#675).
 async function fetchSimilarDogs(dog: Dog): Promise<Dog[] | undefined> {
-  const query = similarDogsQuery(dog);
-  if (!query) return undefined;
+  const queries = similarDogsQueries(dog);
+  if (queries.length === 0) return undefined;
   const { getAnimals, DOG_PAGE_EXTRAS_CACHE } = await import("../../../services/serverAnimalsService");
-  const similar = pickSimilarDogs(dog, await getAnimals.orFallback({ ...query, limit: SIMILAR_CANDIDATES, offset: 0 }, DOG_PAGE_EXTRAS_CACHE));
-  // The fallback is [], the same as "none". Pass nothing then, so
-  // the client fetches and decides, rather than caching an empty section for the ISR window.
+  const candidates = await Promise.all(
+    queries.map((query) => getAnimals.orFallback({ ...query, offset: 0 }, DOG_PAGE_EXTRAS_CACHE)),
+  );
+  // The fallback is [], the same as "none". Pass nothing if any list is empty, so
+  // the client fetches and decides, rather than caching a poor or empty section for the ISR window.
+  if (candidates.some((found) => found.length === 0)) return undefined;
+  const similar = pickSimilarDogs(dog, candidates.flat());
   return similar.length > 0 ? similar.map(forCard) : undefined;
 }
 

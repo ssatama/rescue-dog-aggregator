@@ -50,4 +50,27 @@ describe("dog detail page: its extras can't be fetched (#675)", () => {
     expect(getAnimals).not.toHaveBeenCalled();
     expect(getBreedStats).not.toHaveBeenCalled();
   });
+
+  it("leaves similar dogs to the browser when only one of the two lists came back (#832)", async () => {
+    getAnimalBySlug.mockResolvedValue({ ...dog, primary_breed: "Greyhound" });
+    const other = { id: 2, name: "Bo", slug: "bo-2", standardized_size: "Medium" };
+    const similarDogs = async () => {
+      const page = await DogDetailPageAsync({ params: Promise.resolve({ slug: "sunny-11687" }) });
+      const find = (node) =>
+        !node || typeof node !== "object"
+          ? undefined
+          : Array.isArray(node)
+            ? node.map(find).find(Boolean)
+            : node.props && "initialSimilarDogs" in node.props
+              ? node.props
+              : find(node.props?.children);
+      return find(page).initialSimilarDogs;
+    };
+
+    getAnimals.orFallback.mockImplementation(async (query) => (query.primary_breed ? [other] : []));
+    expect(await similarDogs()).toBeUndefined();
+
+    getAnimals.orFallback.mockResolvedValue([other]);
+    expect((await similarDogs()).map((d) => d.name)).toEqual(["Bo"]);
+  });
 });

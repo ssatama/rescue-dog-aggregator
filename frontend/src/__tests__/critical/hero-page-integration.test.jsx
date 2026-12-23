@@ -81,12 +81,6 @@ jest.mock("../../components/dogs/SimilarDogsSection", () => {
   };
 });
 
-jest.mock("../../components/organizations/OrganizationCard", () => {
-  return function MockOrganizationCard() {
-    return <div data-testid="organization-card">Organization</div>;
-  };
-});
-
 describe("Hero Page Integration - Critical Tests", () => {
   const mockAnimals = [
     {

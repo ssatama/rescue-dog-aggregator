@@ -1,5 +1,4 @@
 // src/app/dogs/[slug]/__tests__/DogDetailClient.integration.test.jsx
-// TDD Phase 3: RED - Tests for dog detail OrganizationCard integration
 
 import React from "react";
 import { render, screen, waitFor, fireEvent } from "../../../../test-utils";
@@ -14,22 +13,6 @@ jest.mock("../../../../services/animalsService", () => ({
 }));
 
 // next/navigation is mocked globally in jest.setup.js
-
-// Mock OrganizationCard to verify props
-jest.mock("../../../../components/organizations/OrganizationCard", () => {
-  return function MockOrganizationCard({ organization, size }) {
-    return (
-      <div
-        data-testid="organization-card-mock"
-        data-size={size}
-        data-org-id={organization?.id}
-        data-org-name={organization?.name}
-      >
-        OrganizationCard - {organization?.name} - Size: {size}
-      </div>
-    );
-  };
-});
 
 // Mock other components and utilities
 jest.mock("../../../../components/layout/Layout", () => {
@@ -151,6 +134,7 @@ describe("DogDetailClient Dog Detail Integration", () => {
     organization: {
       id: "org-123",
       name: "Happy Tails Rescue",
+      slug: "happy-tails-rescue",
       website_url: "https://happytails.org",
       logo_url: "https://example.com/logo.jpg",
       country: "US",
@@ -176,141 +160,24 @@ describe("DogDetailClient Dog Detail Integration", () => {
     getAnimalBySlug.mockResolvedValue(mockDogData);
   });
 
-  describe("OrganizationCard Integration", () => {
-    test("renders OrganizationCard instead of OrganizationSection", async () => {
+  describe("What follows the dog's own story (#832)", () => {
+    test("similar dogs, then one line about the rescue", async () => {
       render(<DogDetailClient params={{ slug: "test-dog-mixed-breed-1" }} />);
 
-      await waitFor(() => {
-        expect(
-          screen.getByTestId("organization-card-mock"),
-        ).toBeInTheDocument();
-      });
+      const line = await screen.findByTestId("rescue-line");
+      expect(line).toHaveTextContent("Happy Tails RescueSan Francisco, United States · 25 dogs listed");
+      expect(line).toHaveAttribute("href", "/organizations/happy-tails-rescue");
+      const similar = screen.getByTestId("similar-dogs-section");
+      expect(similar.compareDocumentPosition(line)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
-    test('passes size="medium" prop to OrganizationCard', async () => {
-      render(<DogDetailClient params={{ slug: "test-dog-mixed-breed-1" }} />);
-
-      await waitFor(() => {
-        const orgCard = screen.getByTestId("organization-card-mock");
-        expect(orgCard).toHaveAttribute("data-size", "medium");
-      });
-    });
-
-    test("passes correct organization data to OrganizationCard", async () => {
-      render(<DogDetailClient params={{ slug: "test-dog-mixed-breed-1" }} />);
-
-      await waitFor(() => {
-        const orgCard = screen.getByTestId("organization-card-mock");
-        expect(orgCard).toHaveAttribute("data-org-id", "org-123");
-        expect(orgCard).toHaveAttribute("data-org-name", "Happy Tails Rescue");
-      });
-    });
-
-    test("no longer renders OrganizationSection component", async () => {
-      render(<DogDetailClient params={{ slug: "test-dog-mixed-breed-1" }} />);
-
-      await waitFor(() => {
-        // Should not find the old OrganizationSection elements
-        expect(
-          screen.queryByTestId("organization-section"),
-        ).not.toBeInTheDocument();
-        expect(
-          screen.queryByTestId("organization-header"),
-        ).not.toBeInTheDocument();
-        expect(
-          screen.queryByTestId("organization-name"),
-        ).not.toBeInTheDocument();
-        expect(
-          screen.queryByTestId("view-all-dogs-link"),
-        ).not.toBeInTheDocument();
-        expect(
-          screen.queryByTestId("visit-website-button"),
-        ).not.toBeInTheDocument();
-      });
-    });
-
-    test("maintains organization container positioning", async () => {
-      render(<DogDetailClient params={{ slug: "test-dog-mixed-breed-1" }} />);
-
-      await waitFor(() => {
-        const container = screen.getByTestId("organization-container");
-        expect(container).toBeInTheDocument();
-
-        // OrganizationCard should be within this container
-        const orgCard = screen.getByTestId("organization-card-mock");
-        expect(container).toContainElement(orgCard);
-      });
-    });
-
-    test("OrganizationCard appears in proper DOM order", async () => {
-      render(<DogDetailClient params={{ slug: "test-dog-mixed-breed-1" }} />);
-
-      await waitFor(() => {
-        const orgContainer = screen.getByTestId("organization-container");
-        expect(orgContainer).toBeInTheDocument();
-
-        // OrganizationCard should be within this container
-        const orgCard = screen.getByTestId("organization-card-mock");
-        expect(orgContainer).toContainElement(orgCard);
-      });
-    });
-  });
-
-  describe("Data Integration", () => {
-    test("passes full organization object from dog data", async () => {
-      render(<DogDetailClient params={{ slug: "test-dog-mixed-breed-1" }} />);
-
-      await waitFor(() => {
-        const orgCard = screen.getByTestId("organization-card-mock");
-        // Verify the organization data is being passed correctly
-        expect(orgCard.textContent).toContain("Happy Tails Rescue");
-        expect(orgCard.textContent).toContain("medium");
-      });
-    });
-
-    test("handles missing organization data gracefully", async () => {
-      const dogWithoutOrg = { ...mockDogData, organization: null };
-      const {
-        getAnimalBySlug,
-      } = require("../../../../services/animalsService");
-      getAnimalBySlug.mockResolvedValue(dogWithoutOrg);
+    test("no line without a rescue", async () => {
+      getAnimalBySlug.mockResolvedValue({ ...mockDogData, organization: null });
 
       render(<DogDetailClient params={{ slug: "test-dog-mixed-breed-1" }} />);
 
-      await waitFor(() => {
-        expect(screen.getByRole("heading", { level: 1, name: "Buddy" })).toBeInTheDocument();
-      });
-
-      // No rescue data: the rescue card is left out rather than a placeholder
-      expect(screen.queryByTestId("organization-container")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("organization-card-mock")).not.toBeInTheDocument();
-    });
-
-    test("preserves all organization features in medium size", async () => {
-      render(<DogDetailClient params={{ slug: "test-dog-mixed-breed-1" }} />);
-
-      await waitFor(() => {
-        const orgCard = screen.getByTestId("organization-card-mock");
-
-        // Verify all organization data is being passed
-        expect(orgCard).toHaveAttribute("data-org-id", "org-123");
-        expect(orgCard).toHaveAttribute("data-org-name", "Happy Tails Rescue");
-        expect(orgCard).toHaveAttribute("data-size", "medium");
-      });
-    });
-  });
-
-  describe("Layout and Styling", () => {
-    test("organization section and similar dogs section both render", async () => {
-      render(<DogDetailClient params={{ slug: "test-dog-mixed-breed-1" }} />);
-
-      await waitFor(() => {
-        const orgContainer = screen.getByTestId("organization-container");
-        const similarSections = screen.queryAllByTestId("similar-dogs-section");
-
-        expect(orgContainer).toBeInTheDocument();
-        expect(similarSections.length).toBeGreaterThan(0);
-      });
+      expect(await screen.findByRole("heading", { level: 1, name: "Buddy" })).toBeInTheDocument();
+      expect(screen.queryByTestId("rescue-line")).not.toBeInTheDocument();
     });
   });
 
@@ -348,10 +215,10 @@ describe("DogDetailClient Dog Detail Integration", () => {
       render(<DogDetailClient params={{ slug: "test-dog-mixed-breed-1" }} />);
 
       await waitFor(() => {
-        const orgCard = screen.getByTestId("organization-card-mock");
-        expect(orgCard).toHaveAttribute("data-org-name", "Minimal Org");
-        expect(orgCard).toHaveAttribute("data-size", "medium");
+        expect(screen.getByRole("heading", { level: 1, name: "Buddy" })).toBeInTheDocument();
       });
+      // No slug, so no page to link to
+      expect(screen.queryByTestId("rescue-line")).not.toBeInTheDocument();
     });
   });
 
@@ -370,7 +237,7 @@ describe("DogDetailClient Dog Detail Integration", () => {
           screen.queryByTestId("dog-detail-skeleton"),
         ).not.toBeInTheDocument();
         expect(
-          screen.getByTestId("organization-card-mock"),
+          screen.getByTestId("rescue-line"),
         ).toBeInTheDocument();
       });
     });

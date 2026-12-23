@@ -1,4 +1,4 @@
-import { adoptionDomain, companionAnswer, dogLocation, pickSimilarDogs, similarDogsQuery, isNeutered, isVaccinated, listedAgo, medicalNote, shareText } from "../dogFacts";
+import { adoptionDomain, companionAnswer, dogLocation, isNeutered, isVaccinated, listedAgo, medicalNote, shareText } from "../dogFacts";
 import type { Dog } from "../../types/dog";
 
 const dog = (properties: Record<string, unknown>): Dog =>
@@ -177,57 +177,5 @@ describe("companionAnswer", () => {
 
   it("is null when neither source assessed it", () => {
     expect(companionAnswer(dog({ good_with_dogs: "Unknown" }), "good_with_dogs")).toBeNull();
-  });
-});
-
-describe("similarDogsQuery", () => {
-  it("matches size and age group", () => {
-    expect(similarDogsQuery({ standardized_size: "Large", age_min_months: 40 } as Dog)).toEqual({
-      standardized_size: "Large",
-      age_category: "Adult",
-      age_known: true,
-    });
-  });
-
-  it("uses whichever of the two is known", () => {
-    expect(similarDogsQuery({ age_min_months: 6 } as Dog)).toEqual({ age_category: "Puppy", age_known: true });
-    expect(similarDogsQuery({ standardized_size: "Small" } as Dog)).toEqual({ standardized_size: "Small" });
-  });
-
-  it("asks on the catalog's scale: a Tiny dog's similar dogs are Small ones, which include Tiny (#550)", () => {
-    expect(similarDogsQuery({ standardized_size: "Tiny" } as Dog)).toEqual({ standardized_size: "Small" });
-    expect(similarDogsQuery({ standardized_size: "XLarge" } as Dog)).toEqual({ standardized_size: "XLarge" });
-  });
-
-  it("is null when neither is known, rather than matching every dog", () => {
-    expect(similarDogsQuery({ standardized_size: "Unknown" } as Dog)).toBeNull();
-  });
-});
-
-describe("pickSimilarDogs", () => {
-  const cand = (id: number, org: number) => ({ id, name: `Dog ${id}`, organization_id: org }) as Dog;
-  // id 20 starts the rotation at the top of a 5- or 4-dog list
-  const me = cand(20, 1);
-
-  it("takes one dog per rescue, other rescues first", () => {
-    const picked = pickSimilarDogs(me, [cand(10, 1), cand(11, 1), cand(12, 2), cand(13, 2), cand(14, 3)]);
-    expect(picked.map((d) => d.id)).toEqual([12, 14, 10]);
-  });
-
-  it("fills up from the same rescues when few others match", () => {
-    const picked = pickSimilarDogs(me, [cand(20, 1), cand(10, 1), cand(11, 1), cand(12, 1)]);
-    expect(picked.map((d) => d.id)).toEqual([10, 11, 12]);
-  });
-
-  it("starts the list at a point set by the dog's id, so neighbours differ", () => {
-    const pool = [10, 11, 12, 13, 14].map((id) => cand(id, id));
-    expect(pickSimilarDogs(cand(1, 99), pool).map((d) => d.id)).toEqual([11, 12, 13]);
-    expect(pickSimilarDogs(cand(3, 99), pool).map((d) => d.id)).toEqual([13, 14, 10]);
-    // Same dog, same three: ISR pages stay stable
-    expect(pickSimilarDogs(cand(3, 99), pool)).toEqual(pickSimilarDogs(cand(3, 99), pool));
-  });
-
-  it("returns nothing for no candidates", () => {
-    expect(pickSimilarDogs(me, [])).toEqual([]);
   });
 });
