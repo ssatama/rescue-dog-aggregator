@@ -261,6 +261,64 @@ describe("DogGallery", () => {
     );
   });
 
+  describe("clicking and swiping in full screen", () => {
+    const open = (n: number, at = 1) => {
+      renderGallery(photos(n));
+      fireEvent.click(screen.getByRole("button", { name: `View photo ${at} of Dolly full screen` }));
+      return screen.getByRole("dialog");
+    };
+    const swipe = (el: HTMLElement, from: [number, number], to: [number, number]) => {
+      const start = [{ clientX: from[0], clientY: from[1] }];
+      fireEvent.touchStart(el, { touches: start, changedTouches: start });
+      fireEvent.touchEnd(el, { touches: [], changedTouches: [{ clientX: to[0], clientY: to[1] }] });
+    };
+
+    it("closes on the background and returns focus to the photo", async () => {
+      fireEvent.click(open(3, 2));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "View photo 2 of Dolly full screen" })).toHaveFocus(),
+      );
+    });
+
+    it("shows the next photo on a photo click, and the first after the last", () => {
+      const dialog = open(2);
+      fireEvent.click(within(dialog).getByRole("img"));
+      expect(within(dialog).getByText("2 / 2")).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("img"));
+      expect(within(dialog).getByText("1 / 2")).toBeInTheDocument();
+    });
+
+    it("closes on a photo click when there is only one", () => {
+      fireEvent.click(within(open(1)).getByRole("img"));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("keeps the arrows' own clicks", () => {
+      const dialog = open(3);
+      fireEvent.click(within(dialog).getByRole("button", { name: "Next photo" }));
+      expect(within(dialog).getByText("2 / 3")).toBeInTheDocument();
+    });
+
+    it("swipes between photos, stopping at both ends", () => {
+      const dialog = open(2);
+      swipe(dialog, [100, 300], [300, 300]);
+      expect(within(dialog).getByText("1 / 2")).toBeInTheDocument();
+      swipe(dialog, [300, 300], [100, 310]);
+      expect(within(dialog).getByText("2 / 2")).toBeInTheDocument();
+      swipe(dialog, [300, 300], [100, 310]);
+      expect(within(dialog).getByText("2 / 2")).toBeInTheDocument();
+      swipe(dialog, [100, 300], [300, 300]);
+      expect(within(dialog).getByText("1 / 2")).toBeInTheDocument();
+    });
+
+    it("ignores vertical swipes", () => {
+      const dialog = open(2);
+      swipe(dialog, [300, 100], [220, 400]);
+      expect(within(dialog).getByText("1 / 2")).toBeInTheDocument();
+    });
+  });
+
   it("reports a photo that fails to load", () => {
     renderGallery([{ url: `${CDN}/broken.jpg`, width: 800, height: 600 }]);
 
