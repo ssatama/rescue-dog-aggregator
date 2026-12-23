@@ -132,6 +132,21 @@ describe("SEO Meta Tags", () => {
       );
     });
 
+    test("never writes an unknown breed into the share text", async () => {
+      getAnimalBySlug.mockResolvedValue({
+        id: 4,
+        slug: "bertin-4",
+        name: "Bertin",
+        standardized_breed: "Unknown",
+        primary_image_url: "https://example.com/bertin.jpg",
+      });
+
+      const metadata = await generateDogMetadata({ params: { slug: "bertin-4" } });
+
+      expect(metadata.openGraph.images[0].alt).toBe("Photo of Bertin, a dog available for adoption");
+      expect(JSON.stringify(metadata)).not.toMatch(/unknown/i);
+    });
+
     test("should handle API errors gracefully", async () => {
       getAnimalBySlug.mockRejectedValue(new Error("Dog not found"));
 

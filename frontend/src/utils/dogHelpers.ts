@@ -83,7 +83,9 @@ export const formatCurrentAge = (
   return from === to ? count(from, "year") : `${from}-${to} years`;
 };
 
-export const formatBreed = (dog: DogInput | null | undefined): string | null => {
+export const formatBreed = (
+  dog: Partial<Pick<Dog, "standardized_breed" | "breed" | "primary_breed">> | null | undefined,
+): string | null => {
   // standardized_breed is the display label and carries the cross, e.g.
   // "Border Collie Cross" or "Bichon Frise x Maltese". primary_breed is the
   // canonical identity behind breed pages and filters and omits the cross, so

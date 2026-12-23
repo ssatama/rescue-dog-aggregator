@@ -1,5 +1,5 @@
 import type { Dog } from "@/types/dog";
-import { formatCurrentAge } from "@/utils/dogHelpers";
+import { formatBreed, formatCurrentAge } from "@/utils/dogHelpers";
 import { dogCountry, dogLocation } from "@/utils/dogFacts";
 import { getCountryName, normalizeCountryCode } from "@/utils/countryNames";
 
@@ -172,11 +172,12 @@ export const generatePetSchema = (dog: DogForSchema | null | undefined): Record<
     });
   }
 
-  if (dog.standardized_breed || dog.breed) {
+  const breed = formatBreed(dog);
+  if (breed) {
     additionalProperty.push({
       "@type": "PropertyValue",
       name: "Breed",
-      value: dog.standardized_breed || dog.breed,
+      value: breed,
     });
   }
 

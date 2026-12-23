@@ -467,6 +467,18 @@ values on 41 dogs (38 sizes, now the adult's; Nova's age; two weights). A steps-
 apply purges nothing, so the 41 slugs' tags and paths were purged by hand with
 `invalidate_sync`.
 
+**The #838 names and breeds (2026-12-23, 13:34-13:42 UTC).** From the laptop,
+on `main` at `6a9a5abc`; both dry runs matched what was written.
+- `apply --orgs santerpawsbulgarianrescue --reprofile none --confirm`: 71 → 71
+  available, no profile inputs changed. Ten names now follow the page's `<h1>`: six
+  lost a number that came from the URL ("Sheba 2"), four took the rescue's own
+  spelling ("Lilly Lulu" → "Lilly & Fleabag (Lulu)"). Slugs stayed. Ages moved with
+  the calendar. The old names remain in `dog_profiler_data.name`, which no page shows.
+- `breed_commands.py restandardize --apply`: five Tierschutzverein dogs (Pdenco,
+  Mischhling, Malteser, Pyrenäenberghund, Gos d‘Atura). It purges nothing.
+- A laptop run has no `REVALIDATION_TOKEN`, so its purge is skipped with only a
+  warning: the 67 changed slugs were purged by hand with `invalidate_sync`.
+
 **The epic #844 backfills (2026-12-23, 06:34-07:28 UTC).** From the laptop, on
 `main` between `50aa28b5` and `06802a34`. MISIs `misis-adult-size` again (33 rows), then
 `apply --orgs X --reprofile none --confirm` for the rescues whose scraper changed:
