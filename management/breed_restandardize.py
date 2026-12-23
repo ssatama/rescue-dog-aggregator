@@ -62,8 +62,12 @@ def _display_name(identity) -> str:
 def _resolved_fields(source: str) -> dict[str, Any]:
     identity = resolve_breed(source)
 
+    if identity.primary is None and identity.breed_type != "mixed":
+        # As in a scrape: text that names no known breed leaves the fields empty, not "Unknown" (#568)
+        return dict.fromkeys(DERIVED_FIELDS)
+
     if identity.primary is None:
-        name = "Mixed Breed" if identity.breed_type == "mixed" else "Unknown"
+        name = "Mixed Breed"
         return {
             "primary_breed": name,
             "secondary_breed": None,

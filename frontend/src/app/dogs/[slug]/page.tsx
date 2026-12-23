@@ -17,6 +17,7 @@ import { getIndexableBreeds } from "@/utils/indexableBreeds";
 import { clampDescription, clampTitle } from "@/utils/seoMeta";
 import { getCountryName } from "@/utils/countryNames";
 import { dogCountry } from "@/utils/dogFacts";
+import { formatBreed } from "@/utils/dogHelpers";
 import { pickSimilarDogs, similarDogsQueries } from "@/utils/similarDogs";
 import { forCard, withoutProfilerInternals } from "@/utils/dogPayload";
 
@@ -62,8 +63,8 @@ export async function generateMetadata(props: DogDetailPageProps): Promise<Metad
 
     // Name, breed and location first, no site suffix: search engines cut titles past ~65
     // characters, and the suffix used to push every dog page over (#444)
-    const breedLabel = dog.standardized_breed || dog.breed;
-    const breedText = breedLabel && breedLabel.toLowerCase() !== "unknown" ? breedLabel : "Rescue Dog";
+    const breed = formatBreed(dog);
+    const breedText = breed ?? "Rescue Dog";
     // Where the dog is, not where its rescue is; left out when nothing says (#702)
     const countryCode = dogCountry(dog);
     const country = countryCode ? getCountryName(countryCode) : null;
@@ -110,7 +111,7 @@ export async function generateMetadata(props: DogDetailPageProps): Promise<Metad
     const ogImages = dog.primary_image_url
       ? [{
           url: dog.primary_image_url,
-          alt: `Photo of ${dog.name}, a ${dog.standardized_breed || dog.breed || "dog"} available for adoption`,
+          alt: `Photo of ${dog.name}, a ${breed ?? "dog"} available for adoption`,
         }]
       : [fallbackImage];
 
@@ -140,7 +141,7 @@ export async function generateMetadata(props: DogDetailPageProps): Promise<Metad
         tags: [
           "rescue dogs",
           "pet adoption",
-          ...(dog.standardized_breed ? [dog.standardized_breed] : []),
+          ...(breed ? [breed] : []),
           ...(dog.organization?.city ? [dog.organization.city] : []),
         ].filter(Boolean),
       },

@@ -1,3 +1,4 @@
+import { formatBreed } from "@/utils/dogHelpers";
 import type { Dog } from "@/types/dog";
 import { stripHtml } from "./security";
 
@@ -96,7 +97,7 @@ export const generateFallbackDescription = (dog: Partial<Dog> | null | undefined
     return "Dog available for adoption";
   }
 
-  const breed = dog.standardized_breed || dog.breed || "dog";
+  const breed = formatBreed(dog) ?? "dog";
   let description = `${dog.name} is a ${breed} available for adoption`;
 
   if (dog.organization) {
