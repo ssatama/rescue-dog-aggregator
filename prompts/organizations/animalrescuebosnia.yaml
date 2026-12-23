@@ -2,7 +2,7 @@ metadata:
   organization_id: 15
   organization_name: "Animal Rescue Bosnia"
   language: en
-  version: "1.1.0"
+  version: "1.2.0"
   created: "2025-08-24"
 
 system_prompt: |
@@ -85,7 +85,7 @@ extraction_prompt: |
 
   PERSONALITY (extract from descriptions only):
   - personality_traits: List 3-5 traits ONLY from explicit descriptions
-  - favorite_activities: ALWAYS list at least 2 activities. If only one is mentioned, add a second complementary activity. Use ["playing", "exploring"] for puppies, ["walks", "quiet time"] for adults if not specified
+  - favorite_activities: up to 4 activities the text says the dog enjoys. One is fine; [] if it names none. Never add one yourself
   - unique_quirk: Any specific behavior or story detail mentioned
 
   ADOPTION INFO (REQUIRED - use defaults):

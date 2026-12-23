@@ -2,7 +2,7 @@ metadata:
   organization_id: 29
   organization_name: "Furry Rescue Italy"
   language: en
-  version: "1.1.0"
+  version: "1.2.0"
   created: "2025-08-26"
 
 system_prompt: |
@@ -86,7 +86,7 @@ extraction_prompt: |
 
   PERSONALITY (extract from descriptions only):
   - personality_traits: List 3-5 traits from "personality" field or description (e.g., "sweet", "sociable", "playful")
-  - favorite_activities: MUST have at least 2 items. If only 1 activity mentioned, add "quiet time" as second. If none mentioned, use ["walks", "quiet time"]
+  - favorite_activities: up to 4 activities the text says the dog enjoys. One is fine; [] if it names none. Never add one yourself
   - unique_quirk: Any specific behavior or story detail that makes this dog unique
 
   ADOPTION INFO (REQUIRED - use defaults):
