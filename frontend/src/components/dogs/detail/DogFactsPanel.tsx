@@ -24,7 +24,7 @@ import {
   medicalNote,
   shareText,
 } from "@/utils/dogFacts";
-import AdoptableBadge from "@/components/location/AdoptableBadge";
+import AdoptableWhere from "@/components/location/AdoptableWhere";
 import type { Dog } from "@/types/dog";
 
 export const ENERGY: Record<string, string> = {
@@ -340,12 +340,14 @@ export default function DogFactsPanel({
       )}
 
       <Where dog={dog} />
-      <AdoptableBadge dog={dog} className="-mt-1 w-fit" />
+      {/* On phones the button is in the bottom bar, so the line sits with the facts */}
+      {adoptable && <AdoptableWhere dog={dog} className="-mt-1 grid lg:hidden" />}
       <LivesWith dog={dog} />
       <GoodToKnow dog={dog} />
 
       {adoptable && (
         <div className="hidden gap-2 lg:grid">
+          <AdoptableWhere dog={dog} className="grid" />
           <AdoptLink dog={dog} placement="panel" />
           {domain && (
             <p className="text-center text-xs text-subtle">

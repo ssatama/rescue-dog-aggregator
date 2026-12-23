@@ -46,6 +46,20 @@ describe("DogFactsPanel", () => {
     expect(screen.queryByText(/unknown|not yet assessed/i)).not.toBeInTheDocument();
   });
 
+  it("says where the dog can be adopted, only while it can be", () => {
+    const organization = { ...base.organization, name: "Dogs Trust", ships_to: ["UK"] };
+    const { unmount } = render(<DogFactsPanel dog={dog({ organization })} />);
+    // One by the desktop button, one with the facts on phones; CSS shows one
+    expect(screen.getAllByTestId("adoptable-where").map((p) => p.textContent)).toEqual([
+      "Adoptable in the UK",
+      "Adoptable in the UK",
+    ]);
+    unmount();
+
+    render(<DogFactsPanel dog={dog({ organization, status: "reserved" })} />);
+    expect(screen.queryByTestId("adoptable-where")).not.toBeInTheDocument();
+  });
+
   it("shows known companions and one quiet chip for the rest", () => {
     render(
       <DogFactsPanel
