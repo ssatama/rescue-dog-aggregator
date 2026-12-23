@@ -6,7 +6,7 @@ import DogCard from "../dogs/DogCard";
 import DogCardErrorBoundary from "../error/DogCardErrorBoundary";
 import { DOG_GRID, HOME_ROW_DOGS } from "@/constants/layout";
 import type { Dog } from "@/types/dog";
-
+import type { ListContext } from "@/types/dogComponents";
 
 interface HomeDogRowProps {
   id: string;
@@ -22,6 +22,8 @@ interface HomeDogRowProps {
   notes?: (string | null)[];
   /** Off when the row's title already says the dogs are adoptable. */
   adoptableBadge?: boolean;
+  /** Tells analytics which page the row is on */
+  listContext?: ListContext;
 }
 
 export default function HomeDogRow({
@@ -34,6 +36,7 @@ export default function HomeDogRow({
   priority = false,
   notes,
   adoptableBadge,
+  listContext = "home",
 }: HomeDogRowProps): React.JSX.Element | null {
   if (dogs.length === 0) return null;
   return (
@@ -61,7 +64,7 @@ export default function HomeDogRow({
               dog={dog}
               priority={priority && index < 4}
               position={index}
-              listContext="home"
+              listContext={listContext}
               note={notes?.[index]}
               adoptableBadge={adoptableBadge}
             />

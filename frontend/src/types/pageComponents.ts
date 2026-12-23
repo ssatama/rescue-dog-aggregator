@@ -49,6 +49,8 @@ export interface AgeHubStats {
 
 export interface AgeHubClientProps {
   initialStats: AgeHubStats;
+  puppies: Dog[];
+  seniors: Dog[];
 }
 
 export interface CountryData {
@@ -68,6 +70,8 @@ export interface CountriesHubClientProps {
   initialStats: CountriesHubStats;
   /** Every dog's per-country counts of where it can be adopted */
   adoptableOptions?: FilterCount[];
+  /** One dog living in each country, by country code */
+  dogs?: Record<string, Dog | undefined>;
 }
 
 export interface AgeLandingClientProps {

@@ -5,7 +5,7 @@ import type { ErrorBoundaryState } from "./uiComponents";
 
 export type { ErrorBoundaryProps, ErrorBoundaryState, ExpandableTextProps } from "./uiComponents";
 export type { DogStatus };
-export type ListContext = "home" | "search" | "org-page" | "favorites" | "breed-page" | "similar";
+export type ListContext = "home" | "search" | "org-page" | "favorites" | "breed-page" | "similar" | "age-hub" | "not-found" | "no-favorites";
 export type LoadingType = "initial" | "filter" | "pagination";
 
 export interface DogCardSkeletonOptimizedProps {

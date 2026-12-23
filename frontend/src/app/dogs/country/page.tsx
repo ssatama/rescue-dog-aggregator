@@ -4,8 +4,9 @@ import type { Metadata } from "next";
 import CountriesHubClient from "./CountriesHubClient";
 import Layout from "@/components/layout/Layout";
 import CountryStructuredData from "@/components/countries/CountryStructuredData";
-import { getCountryStats, getListCounts } from "@/services/serverAnimalsService";
+import { getAnimals, getCountryStats, getListCounts } from "@/services/serverAnimalsService";
 import { getCountryPageStats } from "@/utils/countryData";
+import { forCard } from "@/utils/dogPayload";
 
 export const revalidate = 604800;
 
@@ -35,6 +36,14 @@ export default async function CountriesPage(): Promise<React.JSX.Element> {
   const [allStats, allCounts] = await Promise.all([getCountryStats(), getListCounts({})]);
   // Only countries with a page: enough dogs, and a known country for each (#702)
   const countryStats = getCountryPageStats(allStats);
+  const dogs = Object.fromEntries(
+    await Promise.all(
+      (countryStats?.countries ?? []).map(async ({ code }) => {
+        const [dog] = await getAnimals({ sort: "recommended", limit: 1, location_country: code });
+        return [code, dog && forCard(dog)] as const;
+      }),
+    ),
+  );
 
   return (
     <Layout>
@@ -45,6 +54,7 @@ export default async function CountriesPage(): Promise<React.JSX.Element> {
       <CountriesHubClient
         initialStats={countryStats}
         adoptableOptions={allCounts?.available_country_options}
+        dogs={dogs}
       />
     </Layout>
   );

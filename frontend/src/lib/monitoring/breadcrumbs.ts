@@ -1,3 +1,4 @@
+import type { ListContext } from "@/types/dogComponents";
 import * as Sentry from "@sentry/nextjs";
 
 // Debounce timers for tracking functions
@@ -44,7 +45,7 @@ export function trackDogCardClick(
   dogId: string,
   dogName: string,
   position: number,
-  listContext: "search" | "org-page" | "home" | "favorites" | "breed-page" | "similar",
+  listContext: ListContext,
 ): void {
   try {
     Sentry.addBreadcrumb({
