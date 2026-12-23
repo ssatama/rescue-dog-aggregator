@@ -20,8 +20,6 @@ interface BreedImageParams {
 
 export interface BreedGroupDisplay {
   name: string;
-  icon: string;
-  description: string;
   count: number;
   top_breeds: Array<{
     name: string;
@@ -170,44 +168,6 @@ async function fetchBreedGroups(): Promise<BreedGroupDisplay[]> {
     }
   });
 
-  const groupConfigs: Record<
-    string,
-    { icon: string; description: string }
-  > = {
-    Hound: {
-      icon: "\u{1F415}",
-      description: "Calm indoors, strong instinct to follow a scent or a sprint",
-    },
-    Sporting: {
-      icon: "\u{1F9AE}",
-      description: "Energetic and people-focused; happiest with a job to do",
-    },
-    Herding: {
-      icon: "\u{1F411}",
-      description: "Clever and quick to learn; need their minds kept busy",
-    },
-    Working: {
-      icon: "\u{1F4AA}",
-      description: "Big, steady dogs that bond closely and take life seriously",
-    },
-    Terrier: {
-      icon: "\u{1F9B4}",
-      description: "Bold, funny and full of character in a small package",
-    },
-    Toy: {
-      icon: "\u{1F380}",
-      description: "Small companions who want to be wherever you are",
-    },
-    "Non-Sporting": {
-      icon: "\u{1F43E}",
-      description: "A varied group with one thing in common: made for company",
-    },
-    Mixed: {
-      icon: "\u{2764}\u{FE0F}",
-      description: "Unique personalities from diverse backgrounds",
-    },
-  };
-
   const breedGroups = (stats.breed_groups || [])
     .filter(
       (group) =>
@@ -229,15 +189,8 @@ async function fetchBreedGroups(): Promise<BreedGroupDisplay[]> {
           image_url: breedImageMap[breed.primary_breed] || null,
         }));
 
-      const config = groupConfigs[group.name] || {
-        icon: "\u{1F436}",
-        description: "Wonderful dogs waiting for homes",
-      };
-
       return {
         name: `${group.name} Group`,
-        icon: config.icon,
-        description: config.description,
         count: group.count,
         top_breeds: groupBreeds,
       };

@@ -1,111 +1,101 @@
 import type { FilterCountsResponse } from "@/schemas/common";
 
-/** A stat shows only when at least this many dogs have the value (#500) */
+/** A fact shows only when at least this many dogs have the value (#500) */
 export const MIN_SAMPLE = 5;
 
-export interface ShareStat {
-  key: string;
-  label: string;
+interface Share {
   /** Dogs with a positive value */
   count: number;
   /** Dogs whose profile records the value at all: the sample */
   known: number;
-  percent: number;
 }
 
-export interface MixPart {
-  label: string;
-  count: number;
-  percent: number;
+type Options = { value: unknown; label?: string; count: number }[] | undefined;
+
+function countOf(options: Options, label: string): number {
+  return options?.find((option) => String(option.label ?? option.value) === label)?.count ?? 0;
 }
 
-export interface MixStat {
-  known: number;
-  parts: MixPart[];
+/** "28 of 29", "all 7", "none of 12" */
+function share({ count, known }: Share): string {
+  if (count === known) return `all ${known}`;
+  return `${count || "none"} of ${known}`;
 }
 
-export interface BreedPracticalStats {
-  compatibility: ShareStat[];
-  energy: MixStat | null;
-  size: MixStat | null;
-  /** Dogs per age group. A dog whose estimated age spans two groups counts in
-   * both, so these are counts, never shares of a whole. */
-  age: AgeGroup[] | null;
+/** "a", "a and b", "a, b and c" */
+function list(parts: string[]): string {
+  return parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
-export interface AgeGroup {
-  label: string;
-  count: number;
-}
-
-const COMPATIBILITY = [
-  ["good_with_kids", "Good with children"],
-  ["good_with_cats", "Good with cats"],
-  ["good_with_dogs", "Good with other dogs"],
-  ["first_time_friendly", "Suits first-time owners"],
-] as const;
-
-const SIZE_ORDER = ["Small", "Medium", "Large", "Giant"];
-const AGE_ORDER = ["Puppy", "Young", "Adult", "Senior"];
-
-function percent(count: number, total: number): number {
-  return Math.round((count / total) * 100);
-}
-
-/** Shares of `known` dogs; null below the sample threshold */
-function mix(parts: AgeGroup[], known = parts.reduce((sum, part) => sum + part.count, 0)): MixStat | null {
-  if (known < MIN_SAMPLE) return null;
-  return {
-    known,
-    parts: parts.filter((part) => part.count > 0).map((part) => ({ ...part, percent: percent(part.count, known) })),
-  };
-}
-
-function ordered(options: { value: unknown; label?: string; count: number }[] | undefined, order: string[]) {
-  const byLabel = new Map((options ?? []).map((option) => [String(option.label ?? option.value), option.count]));
-  return order.map((label) => ({ label, count: byLabel.get(label) ?? 0 }));
+function sentence(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
 /**
- * What adopters ask about a breed, from the dogs whose profile records it.
- * Every stat carries its sample, and one with fewer than MIN_SAMPLE dogs is
- * left out rather than shown on a handful of dogs.
+ * What adopters ask about a breed, in plain sentences: who the dogs can live
+ * with, then size, energy and age. Always counts, never percentages, and a
+ * fact fewer than MIN_SAMPLE dogs have is left out (#839). So is "suits a
+ * first-time owner": the profiles rarely say yes, and "none of 23 Labradors"
+ * is their caution, not what the rescues say.
  */
-export function buildPracticalStats(counts: FilterCountsResponse | null | undefined): BreedPracticalStats {
+export function breedFacts(counts: FilterCountsResponse | null | undefined): string[] {
   const lifestyle = counts?.lifestyle;
+  let livesWith = "";
+  const build: string[] = [];
 
-  const compatibility: ShareStat[] = lifestyle
-    ? COMPATIBILITY.flatMap(([key, label]) => {
-        const { count, known } = lifestyle[key];
-        return known >= MIN_SAMPLE ? [{ key, label, count, known, percent: percent(count, known) }] : [];
-      })
-    : [];
+  if (lifestyle) {
+    // The counts include dogs that need training first, so "can live with"
+    const company = (
+      [
+        [lifestyle.good_with_dogs, "other dogs"],
+        [lifestyle.good_with_kids, "children"],
+        [lifestyle.good_with_cats, "cats"],
+      ] as const
+    )
+      .filter(([stat]) => stat.known >= MIN_SAMPLE)
+      .map(([stat, who], index) => `${share(stat)} ${index === 0 ? "dogs assessed can live " : ""}with ${who}`);
+    if (company.length > 0) livesWith = sentence(list(company));
+  }
+
+  const sizes = ["Small", "Medium", "Large", "Giant"]
+    .map((label) => ({ label: label.toLowerCase(), count: countOf(counts?.size_options, label) }))
+    .filter((size) => size.count > 0)
+    .toSorted((a, b) => b.count - a.count);
+  const sized = sizes.reduce((sum, size) => sum + size.count, 0);
+  if (sized >= MIN_SAMPLE) {
+    build.push(
+      sizes.length === 1
+        ? sentence(`all ${sized} are ${sizes[0].label}`)
+        : sentence(list(sizes.map(({ label, count }, index) => `${count}${index === 0 ? (count === 1 ? " is" : " are") : ""} ${label}`))),
+    );
+  }
 
   // The three bands read one profile key, so they share one known count
-  const energy = lifestyle
-    ? mix(
-        [
-          { label: "Low", count: lifestyle.energy_low.count },
-          { label: "Medium", count: lifestyle.energy_medium.count },
-          { label: "High", count: lifestyle.energy_high.count },
-        ],
-        lifestyle.energy_low.known,
-      )
-    : null;
+  if (lifestyle && lifestyle.energy_low.known >= MIN_SAMPLE) {
+    const [level, top] = (
+      [
+        ["high", lifestyle.energy_high],
+        ["medium", lifestyle.energy_medium],
+        ["low", lifestyle.energy_low],
+      ] as const
+    ).reduce((best, band) => (band[1].count > best[1].count ? band : best));
+    if (top.count > 1) build.push(sentence(`${share(top)} have ${level} energy`));
+  }
 
-  // Overlapping groups can't be summed into a sample, so the largest group
-  // alone must reach it: that many dogs certainly have a known age
-  const ages = ordered(counts?.age_options, AGE_ORDER).filter((part) => part.count > 0);
-  const largestGroup = Math.max(0, ...ages.map((part) => part.count));
+  // A dog whose estimated age spans two groups counts in both, so these are
+  // counts, never shares. The largest group alone must reach the sample.
+  const largestGroup = Math.max(0, ...(counts?.age_options ?? []).map((option) => option.count));
+  if (largestGroup >= MIN_SAMPLE) {
+    const ages = (
+      [
+        [countOf(counts?.age_options, "Puppy"), "is a puppy", "are puppies"],
+        [countOf(counts?.age_options, "Senior"), "is a senior", "are seniors"],
+      ] as const
+    )
+      .filter(([count]) => count > 0)
+      .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
+    if (ages.length > 0) build.push(sentence(list(ages)));
+  }
 
-  return {
-    compatibility,
-    energy,
-    size: mix(ordered(counts?.size_options, SIZE_ORDER)),
-    age: largestGroup >= MIN_SAMPLE ? ages : null,
-  };
-}
-
-export function hasPracticalStats(stats: BreedPracticalStats): boolean {
-  return stats.compatibility.length > 0 || Boolean(stats.energy || stats.size || stats.age);
+  return [livesWith, build.join(" ")].filter(Boolean);
 }

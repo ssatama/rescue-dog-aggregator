@@ -525,11 +525,12 @@ export async function getAllMetadata(cacheOptions?: FetchCacheOptions): Promise<
 }
 
  
-// The newest six with a photo and a page, for the breed page's gallery
+// The newest with a photo and a page. The breed page's gallery takes three that
+// the list below it doesn't open with, so seven are enough (#839)
 function pickGalleryDogs(candidateDogs: Dog[], label: string): GalleryDog[] {
   const topDogs = candidateDogs
     .filter((dog): dog is Dog & { slug: string; primary_image_url: string } => Boolean(dog.primary_image_url && dog.slug))
-    .slice(0, 6)
+    .slice(0, 7)
     .map((dog) => ({
       name: dog.name,
       slug: dog.slug,

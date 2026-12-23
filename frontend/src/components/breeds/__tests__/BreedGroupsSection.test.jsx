@@ -6,8 +6,6 @@ import BreedGroupsSection from "../BreedGroupsSection";
 const mockBreedGroups = [
   {
     name: "Hound Group",
-    icon: "🐕",
-    description: "Bred for hunting by sight or scent",
     count: 330,
     top_breeds: [
       { name: "Galgo", slug: "galgo", count: 101 },
@@ -17,8 +15,6 @@ const mockBreedGroups = [
   },
   {
     name: "Sporting Group",
-    icon: "🦮",
-    description: "Active dogs bred for hunting and retrieving",
     count: 140,
     top_breeds: [
       { name: "Cocker Spaniel", slug: "cocker-spaniel", count: 43 },
@@ -28,8 +24,6 @@ const mockBreedGroups = [
   },
   {
     name: "Herding Group",
-    icon: "🐑",
-    description: "Intelligent breeds that control livestock",
     count: 122,
     top_breeds: [
       { name: "Collie", slug: "collie", count: 45 },
@@ -39,8 +33,6 @@ const mockBreedGroups = [
   },
   {
     name: "Working Group",
-    icon: "💪",
-    description: "Strong dogs bred for guarding and rescue",
     count: 85,
     top_breeds: [
       { name: "Husky", slug: "husky", count: 33 },
@@ -50,8 +42,6 @@ const mockBreedGroups = [
   },
   {
     name: "Terrier Group",
-    icon: "🦴",
-    description: "Feisty & determined",
     count: 101,
     top_breeds: [
       { name: "Jack Russell", slug: "jack-russell", count: 28 },
@@ -60,8 +50,6 @@ const mockBreedGroups = [
   },
   {
     name: "Toy Group",
-    icon: "🎀",
-    description: "Small companions",
     count: 73,
     top_breeds: [
       { name: "Chihuahua", slug: "chihuahua", count: 22 },
@@ -90,17 +78,12 @@ describe("BreedGroupsSection", () => {
     expect(screen.queryByText("Toy Group")).not.toBeInTheDocument();
   });
 
-  it("displays group counts and descriptions", () => {
+  it("names each group's most listed breeds and its count", () => {
     render(<BreedGroupsSection breedGroups={mockBreedGroups} />);
 
-    expect(screen.getByText("330 dogs")).toBeInTheDocument();
-    expect(
-      screen.getByText("Bred for hunting by sight or scent"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("140 dogs")).toBeInTheDocument();
-    expect(
-      screen.getByText("Active dogs bred for hunting and retrieving"),
-    ).toBeInTheDocument();
+    const hounds = screen.getByTestId("breed-group-hound-group");
+    expect(hounds).toHaveTextContent("330 dogs");
+    expect(hounds).toHaveTextContent("Galgo, Podenco, Greyhound");
   });
 
   it("expands to show all groups when Show More clicked", () => {
@@ -208,15 +191,6 @@ describe("BreedGroupsSection", () => {
     expect(houndGroup).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(houndGroup);
     expect(houndGroup).toHaveAttribute("aria-expanded", "true");
-  });
-
-  it("displays group icons", () => {
-    render(<BreedGroupsSection breedGroups={mockBreedGroups} />);
-
-    expect(screen.getByText("🐕")).toBeInTheDocument();
-    expect(screen.getByText("🦮")).toBeInTheDocument();
-    expect(screen.getByText("🐑")).toBeInTheDocument();
-    expect(screen.getByText("💪")).toBeInTheDocument();
   });
 
   it("renders breed links for collapsed groups so crawlers can follow them", () => {
