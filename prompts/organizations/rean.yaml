@@ -2,7 +2,7 @@ metadata:
   organization_id: 5
   organization_name: "REAN (Rescuing European Animals in Need)"
   language: en
-  version: "1.1.0"
+  version: "1.2.0"
   created: "2025-01-26"
 
 system_prompt: |
@@ -95,7 +95,7 @@ extraction_prompt: |
 
   PERSONALITY (extract from description):
   - personality_traits: List 3-5 key traits from the description
-  - favorite_activities: 2-4 activities mentioned (walks, cuddles, playing, etc.)
+  - favorite_activities: up to 4 activities the text says the dog enjoys. One is fine; [] if it names none. Never add one yourself
   - unique_quirk: Any endearing behavior mentioned (e.g., "making us laugh all the time")
 
   ADOPTION INFO:

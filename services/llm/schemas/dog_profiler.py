@@ -63,7 +63,7 @@ class DogProfilerData(BaseModel):
 
     # ===== PERSONALITY =====
     personality_traits: list[str] = Field(..., min_length=3, max_length=5, description="Key personality characteristics")
-    favorite_activities: list[str] = Field(..., min_length=2, max_length=4, description="Things the dog enjoys doing")
+    favorite_activities: list[str] = Field(..., min_length=1, max_length=4, description="Things the dog enjoys doing")
     unique_quirk: str | None = Field(None, max_length=200, description="A unique or endearing trait")
 
     # ===== ADOPTION INFO =====

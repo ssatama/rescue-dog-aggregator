@@ -143,9 +143,11 @@ class ExtractedProfileNormalizer:
         }
 
         for field, limit in text_limits.items():
-            if field in result and result[field]:
-                if isinstance(result[field], str):
-                    result[field] = self.normalizers.smart_truncate(result[field], limit)
+            # GPT-6 Luna often lists its sentences instead of joining them
+            if isinstance(result.get(field), list):
+                result[field] = " ".join(str(part).strip() for part in result[field]) or None
+            if isinstance(result.get(field), str):
+                result[field] = self.normalizers.smart_truncate(result[field], limit)
 
         result["tagline"] = clean_tagline(result.get("tagline"))
         return result

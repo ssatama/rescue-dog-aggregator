@@ -2,7 +2,7 @@ metadata:
   organization_id: 11
   organization_name: "Tierschutzverein Europa e.V."
   language: de
-  version: "1.1.0"
+  version: "1.2.0"
   created: "2025-01-19"
 
 system_prompt: |
@@ -88,7 +88,7 @@ extraction_prompt: |
 
   PERSONALITY (extract from descriptions):
   - personality_traits: List 3-5 key traits from the text
-  - favorite_activities: 2-4 activities mentioned or typical for breed
+  - favorite_activities: up to 4 activities the text says the dog enjoys. One is fine; [] if it names none. Never add one yourself
   - unique_quirk: Any endearing or unique behavior mentioned
 
   ADOPTION INFO:

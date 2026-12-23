@@ -2,7 +2,7 @@ metadata:
   organization_id: 28
   organization_name: "Dogs Trust"
   language: en
-  version: "1.2.0"
+  version: "1.3.0"
   created: "2025-08-21"
 
 system_prompt: |
@@ -87,7 +87,7 @@ extraction_prompt: |
 
   PERSONALITY (extract from descriptions only):
   - personality_traits: List 3-5 traits ONLY from explicit descriptions
-  - favorite_activities: ALWAYS list at least 2 activities. If only 1 activity is mentioned in source, add "quiet time" as second. If none mentioned, use ["walks", "quiet time"]. Must have minimum 2 items.
+  - favorite_activities: up to 4 activities the text says the dog enjoys. One is fine; [] if it names none. Never add one yourself
   - unique_quirk: Any specific behavior explicitly mentioned
 
   ADOPTION INFO (REQUIRED - use defaults):

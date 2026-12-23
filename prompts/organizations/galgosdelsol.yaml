@@ -2,7 +2,7 @@ metadata:
   organization_id: 25
   organization_name: "Galgos del Sol"
   language: en
-  version: "1.1.0"
+  version: "1.2.0"
   created: "2025-08-24"
 
 system_prompt: |
@@ -86,7 +86,7 @@ extraction_prompt: |
 
   PERSONALITY (extract only from explicit descriptions):
   - personality_traits: 3-5 traits ONLY from the source text
-  - favorite_activities: ALWAYS return at least 2 items. If activities mentioned in source, use those. Otherwise default to ["walks", "quiet time"] for Galgos, ["exploring", "playing"] for Podencos, ["walks", "companionship"] for mixed breeds
+  - favorite_activities: up to 4 activities the text says the dog enjoys. One is fine; [] if it names none. Never add one yourself
   - unique_quirk: Any specific behavior mentioned
 
   ADOPTION INFO (defaults for Spanish rescues):

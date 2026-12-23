@@ -2,7 +2,7 @@ metadata:
   organization_id: 13
   organization_name: "MISIs Animal Rescue"
   language: en
-  version: "1.1.0"
+  version: "1.2.0"
   created: "2025-08-24"
 
 system_prompt: |
@@ -105,7 +105,7 @@ extraction_prompt: |
 
   PERSONALITY (extract from narrative):
   - personality_traits: List 3-5 traits ONLY from explicit descriptions in text
-  - favorite_activities: MUST be array with 2+ items. If only 1 activity mentioned, add "quiet time" as second. If NO activities mentioned, use EXACTLY ["walks", "quiet time"]. Never return array with less than 2 items.
+  - favorite_activities: up to 4 activities the text says the dog enjoys. One is fine; [] if it names none. Never add one yourself
   - unique_quirk: Any distinctive behavior or characteristic explicitly mentioned, or null
 
   ADOPTION INFO (CRITICAL - READ CAREFULLY):

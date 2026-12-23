@@ -2,7 +2,7 @@ metadata:
   organization_id: 12
   organization_name: "Daisy Family Rescue e.V."
   language: de
-  version: "1.1.0"
+  version: "1.2.0"
   created: "2025-01-26"
 
 system_prompt: |
@@ -95,7 +95,7 @@ extraction_prompt: |
 
   PERSONALITY (extract from character_german and the story):
   - personality_traits: List 3-5 key traits from character_german
-  - favorite_activities: 2-4 activities mentioned or inferred
+  - favorite_activities: up to 4 activities the text says the dog enjoys. One is fine; [] if it names none. Never add one yourself
   - unique_quirk: Any endearing or unique behavior from character description
 
   ADOPTION INFO:
