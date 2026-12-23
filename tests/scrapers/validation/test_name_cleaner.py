@@ -28,6 +28,11 @@ class TestCleanName:
             ("Max - URGENT - HOME NEEDED", "Mixed Breed", "Max"),  # labels in a row
             ("Max - OVERLOOKED - URGENT", "Mixed Breed", "Max"),
             ("Max | URGENT | FOSTER NEEDED", "Mixed Breed", "Max"),
+            ("Leo SENIOR DOG", "Mixed Breed", "Leo"),  # these five from The Underdog and Tierschutzverein (#838)
+            ("Leo SENIOR IN KENNELS", "Mixed Breed", "Leo"),
+            ("Aspen IN KENNELS", "Mixed Breed", "Aspen"),
+            ("Becky - vermittlungshilfe", "Mixed Breed", "Becky"),
+            ("Sadie APPLICATIONS CLOSED", "Mixed Breed", "Sadie APPLICATIONS CLOSED"),  # kept: nothing else says so
         ],
     )
     def test_strips_labels_and_appended_breed_words(self, name, breed, expected):
