@@ -11,7 +11,7 @@ import copy
 from typing import Any
 
 from services.llm.field_normalizers import FieldNormalizers
-from services.llm.tagline import clean_tagline
+from services.llm.tagline import NO_ANSWER, clean_tagline
 
 # Filled in when the model doesn't answer. None of these fields has an
 # "unknown" value, so null, "" or "unknown" from the model also means no answer.
@@ -144,8 +144,10 @@ class ExtractedProfileNormalizer:
 
         for field, limit in text_limits.items():
             # GPT-6 Luna often lists its sentences instead of joining them
-            if isinstance(result.get(field), list):
-                result[field] = " ".join(str(part).strip() for part in result[field]) or None
+            value = result.get(field)
+            if isinstance(value, list) and all(isinstance(part, str) for part in value):
+                sentences = [part.strip() for part in value if part.strip()]
+                result[field] = " ".join(s if s[-1] in ".!?" else f"{s}." for s in sentences) or None
             if isinstance(result.get(field), str):
                 result[field] = self.normalizers.smart_truncate(result[field], limit)
 
@@ -191,6 +193,8 @@ class ExtractedProfileNormalizer:
         # Favorite activities
         if "favorite_activities" in result:
             activities = result["favorite_activities"]
+            if isinstance(activities, list):
+                activities = result["favorite_activities"] = [a for a in activities if not (isinstance(a, str) and a.strip().lower() in NO_ANSWER)]
             if not activities or not isinstance(activities, list):
                 result["favorite_activities"] = ["walks", "play"]
                 favorite_activities_defaulted = True

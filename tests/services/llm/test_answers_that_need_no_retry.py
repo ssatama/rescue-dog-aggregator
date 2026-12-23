@@ -8,7 +8,7 @@ pytestmark = pytest.mark.unit
 
 
 def test_sentences_in_a_list_become_one_text():
-    profile = ExtractedProfileNormalizer().normalize({"special_needs": ["Needs a kind dog at home. ", "Needs a secure garden."], "medical_needs": []})
+    profile = ExtractedProfileNormalizer().normalize({"special_needs": ["Needs a kind dog at home ", "Needs a secure garden."], "medical_needs": []})
 
     assert profile["special_needs"] == "Needs a kind dog at home. Needs a secure garden."
     assert profile["medical_needs"] is None
@@ -23,3 +23,8 @@ def test_no_activity_in_the_text_is_a_hidden_guess_and_one_is_enough():
 
     assert normalize({"favorite_activities": []})["confidence_scores"]["favorite_activities"] == 0.1
     assert normalize({"favorite_activities": ["swimming"]})["favorite_activities"] == ["swimming"]
+    assert normalize({"favorite_activities": ["unknown", ""]})["confidence_scores"]["favorite_activities"] == 0.1
+
+
+def test_a_list_with_anything_but_text_is_left_for_the_schema_to_reject():
+    assert ExtractedProfileNormalizer().normalize({"unique_quirk": [None]})["unique_quirk"] == [None]
