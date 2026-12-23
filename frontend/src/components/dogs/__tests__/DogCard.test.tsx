@@ -188,7 +188,7 @@ describe("DogCard", () => {
       render(<DogCard dog={fullDog} />);
       const img = screen.getByAltText("Bella");
       Object.defineProperty(img, "currentSrc", {
-        value: "https://images.rescuedogs.me/cdn-cgi/image/width=640,quality=75/bella.jpg",
+        value: "https://images.rescuedogs.me/rescue_dogs/x/bella_w640.webp",
       });
       const probe = { naturalWidth: 640, naturalHeight: 480, onload: null as null | (() => void), src: "" };
       const ImageSpy = jest.spyOn(window, "Image").mockImplementation(() => probe as unknown as HTMLImageElement);
@@ -219,6 +219,12 @@ describe("DogCard", () => {
     it("never stretches a photo smaller than the frame", () => {
       render(<DogCard dog={fullDog} />);
       expect(loadPhoto(160, 120, 300)).toHaveAttribute("data-fit", "whole");
+    });
+
+    it("never stretches a wide photo that is lower than the frame", () => {
+      render(<DogCard dog={fullDog} />);
+      Object.defineProperty(screen.getByAltText("Bella"), "clientHeight", { value: 298 });
+      expect(loadPhoto(300, 225, 298)).toHaveAttribute("data-fit", "whole");
     });
   });
 

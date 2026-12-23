@@ -117,14 +117,14 @@ export function CardPhoto({
 
   const handleLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
-    const frameWidth = img.clientWidth;
+    const { clientWidth: frameWidth, clientHeight: frameHeight } = img;
     // The loaded copy is min(requested width, original width). If it came back
     // at the requested width the original is at least that big, so only a copy
     // narrower than requested says the source itself is small.
-    const requested = Number(/[?,/]width=(\d+)/.exec(img.currentSrc)?.[1]) || Infinity;
+    const requested = Number(/_w(\d+)\.webp/.exec(img.currentSrc)?.[1]) || Infinity;
     measure(img, (width, height) => {
       const ratio = width / height;
-      const smallerThanFrame = width < frameWidth && width < requested;
+      const smallerThanFrame = (width < frameWidth || height < frameHeight) && width < requested;
       setFit(
         ratio >= FILL_MIN_RATIO && ratio <= FILL_MAX_RATIO && !smallerThanFrame
           ? "fill"
@@ -290,9 +290,9 @@ function DogCard({
           sizes={compact ? IMAGE_SIZES.THUMBNAIL : (sizes ?? IMAGE_SIZES.CATALOG_CARD)}
         />
         {!compact && <FavoriteHeart dog={dog} />}
-        {/* At the bottom: heads are at the top */}
+        {/* At the bottom: heads are at the top. A tap on it opens the dog, like the rest of the card */}
         {!compact && adoptableBadge && (
-          <AdoptableBadge dog={dog} className="absolute bottom-2 left-2 z-[2] bg-surface/95 shadow-sm" />
+          <AdoptableBadge dog={dog} className="pointer-events-none absolute bottom-2 left-2 z-[2] bg-surface/95 shadow-sm" />
         )}
       </div>
 

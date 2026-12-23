@@ -16,7 +16,7 @@ catalog toolbar, not from the header (#499).
   gallery photos; tap anywhere else for the details modal
 - **Keyboard** - left/right arrows browse, F saves or unsaves, Enter opens the
   details (not while the details or the filter modal are open)
-- **Card facts** - breed · age · sex, rescue · country, "Adoptable to you",
+- **Card facts** - breed · age · sex, country · rescue, "Adoptable to you",
   tagline and up to three traits; missing facts are left out
 - **End of the stack** - a "You've seen every dog here" state with Start over,
   Change filters and Browse all dogs; no "1 of 20" counter

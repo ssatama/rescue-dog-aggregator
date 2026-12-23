@@ -30,7 +30,7 @@ function BreedTile({ tile, priority }: { tile: Tile; priority: boolean }): React
       className="group overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:bg-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       data-testid="breed-card"
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-soft">
+      <div className="relative aspect-square overflow-hidden bg-soft">
         <CardPhoto
           dog={{ name: tile.name, primary_image_url: tile.image }}
           priority={priority}
