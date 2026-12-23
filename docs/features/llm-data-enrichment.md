@@ -389,7 +389,7 @@ truncating the JSON answer).
 The judges saw `medical_needs` and `special_needs` too, which the site doesn't
 show. So every prompt also ends with `MUST_KNOW_RULE` (`prompt_builder.py`):
 illness, a disability, biting, and "no other pets or children" go in the
-description, and an age limit for children is `older_children`.
+description; an age limit for children is `older_children`, adults only is "no".
 
 ### Taglines
 
@@ -436,9 +436,9 @@ async def process_batch(dogs, batch_size=5):
 
 Optimized prompts for cost efficiency:
 
-- Average input: ~3,100 tokens
-- Average output: ~1,700 tokens, reasoning included
-- Cost: ~$0.0012 per dog
+- Average input: ~3,400 tokens
+- Average output: ~1,750 tokens, reasoning included
+- Cost: ~$0.0013 per dog
 
 ## Monitoring
 

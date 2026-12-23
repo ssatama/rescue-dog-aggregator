@@ -35,7 +35,7 @@ ENGLISH_OUTPUT_RULE = (
 MUST_KNOW_RULE = (
     "MUST KNOW: if the text says the dog is ill or disabled (deaf, blind, epilepsy, leishmaniosis), has bitten or guards, or can only live "
     "without other pets or children, the description must say so, plainly and kindly. "
-    'good_with_children is "older_children", never "yes", when the text gives a minimum age or asks for older, bigger or teenage children.'
+    'good_with_children is "older_children", never "yes", when the text gives a minimum age or asks for older, bigger or teenage children, and "no" when the home must be adults only.'
 )
 
 
