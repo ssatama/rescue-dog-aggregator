@@ -266,7 +266,7 @@ export function registerDisplayMode(): void {
 // browser installs: its own dialog (`prompt`) or our steps (`ios`,
 // `mac-safari`). `app_installed` only fires where the browser reports it
 // (Chrome, Edge); installed launches carry `display_mode: standalone`.
-export type InstallSurface = "nudge" | "menu" | "footer";
+export type InstallSurface = "menu" | "footer";
 
 export function trackAppInstallClicked(
   surface: InstallSurface,
@@ -279,12 +279,4 @@ export function trackAppInstallClicked(
  * caught on any page, whether or not an install button is on it. */
 export function trackAppInstalls(): void {
   window.addEventListener("appinstalled", () => capture("app_installed", {}));
-}
-
-export function trackInstallNudgeShown(method: InstallMethod): void {
-  capture("install_nudge_shown", { method });
-}
-
-export function trackInstallNudgeDismissed(method: InstallMethod): void {
-  capture("install_nudge_dismissed", { method });
 }

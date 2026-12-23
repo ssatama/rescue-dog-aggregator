@@ -1,15 +1,13 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import InstallAppButton from "../InstallAppButton";
 import { promptInstall, useInstallMethod } from "@/lib/installApp";
 import { trackAppInstallClicked } from "@/lib/analytics";
-import { dismissNudge } from "@/lib/installNudge";
 
 jest.mock("@/lib/installApp", () => ({
   useInstallMethod: jest.fn(),
   promptInstall: jest.fn(() => Promise.resolve(true)),
 }));
 jest.mock("@/lib/analytics", () => ({ trackAppInstallClicked: jest.fn() }));
-jest.mock("@/lib/installNudge", () => ({ dismissNudge: jest.fn() }));
 
 const mockMethod = useInstallMethod as jest.Mock;
 
@@ -32,27 +30,15 @@ describe("InstallAppButton", () => {
     expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
   });
 
-  it("opens the browser's dialog, reports the click and retires the card", async () => {
+  it("opens the browser's dialog and reports the click", () => {
     mockMethod.mockReturnValue("prompt");
     render(<InstallAppButton surface="menu" />);
     fireEvent.click(screen.getByRole("button", { name: "Install app" }));
     expect(trackAppInstallClicked).toHaveBeenCalledWith("menu", "prompt");
     expect(promptInstall).toHaveBeenCalled();
-    await screen.findByRole("button", { name: "Install app" });
-    expect(dismissNudge).toHaveBeenCalled();
   });
 
-  it("keeps the card when the browser showed no dialog", async () => {
-    mockMethod.mockReturnValue("prompt");
-    (promptInstall as jest.Mock).mockResolvedValueOnce(false);
-    render(<InstallAppButton surface="nudge" />);
-    fireEvent.click(screen.getByRole("button", { name: "Install app" }));
-    await waitFor(() => expect(promptInstall).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(dismissNudge).not.toHaveBeenCalled();
-  });
-
-  it("shows the iPhone steps, and retires the card once they are read, from any button", async () => {
+  it("shows the iPhone steps, and closes them once they are read", async () => {
     mockMethod.mockReturnValue("ios");
     render(<InstallAppButton surface="footer" />);
     fireEvent.click(screen.getByRole("button", { name: "Add to Home Screen" }));
@@ -62,7 +48,7 @@ describe("InstallAppButton", () => {
     expect(promptInstall).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
-    expect(dismissNudge).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("marks Escape as handled, so the menu drawer behind the steps stays open", async () => {
@@ -78,23 +64,6 @@ describe("InstallAppButton", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(drawerEscape).toHaveReturnedWith(true);
     document.removeEventListener("keydown", drawerEscape);
-  });
-
-  it("retires the card as soon as the steps open from the menu or footer", async () => {
-    mockMethod.mockReturnValue("ios");
-    render(<InstallAppButton surface="menu" />);
-    fireEvent.click(screen.getByRole("button", { name: "Add to Home Screen" }));
-    // iOS may discard the tab before the steps are ever closed
-    expect(dismissNudge).toHaveBeenCalled();
-    await screen.findByRole("dialog");
-  });
-
-  it("keeps the card while its own steps are open", async () => {
-    mockMethod.mockReturnValue("ios");
-    render(<InstallAppButton surface="nudge" />);
-    fireEvent.click(screen.getByRole("button", { name: "Add to Home Screen" }));
-    await screen.findByRole("dialog");
-    expect(dismissNudge).not.toHaveBeenCalled();
   });
 
   it("shows the Safari on Mac steps", async () => {
