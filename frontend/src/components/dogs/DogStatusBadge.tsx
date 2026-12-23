@@ -2,9 +2,9 @@ import React from "react";
 import type { DogStatus, DogStatusBadgeProps } from "@/types/dogComponents";
 
 // Adoption can't be detected, so no status ever claims it (#484): a dog that
-// left a rescue's site is "no longer listed".
-const statusConfigs: Record<DogStatus, { label: string; className: string }> = {
-  available: { label: "Available", className: "bg-good-soft text-good" },
+// left a rescue's site is "no longer listed". Every listed dog is available,
+// so that one goes without saying.
+const statusConfigs: Partial<Record<DogStatus, { label: string; className: string }>> = {
   unknown: { label: "Checking availability", className: "bg-soft text-subtle" },
   reserved: { label: "Reserved", className: "bg-soft text-ink" },
   adopted: { label: "No longer listed", className: "bg-soft text-subtle" },
@@ -13,8 +13,9 @@ const statusConfigs: Record<DogStatus, { label: string; className: string }> = {
 export default function DogStatusBadge({
   status = "available",
   className = "",
-}: DogStatusBadgeProps): React.ReactElement {
-  const config = statusConfigs[status] || statusConfigs.available;
+}: DogStatusBadgeProps): React.ReactElement | null {
+  const config = statusConfigs[status];
+  if (!config) return null;
 
   return (
     <span

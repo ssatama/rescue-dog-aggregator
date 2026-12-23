@@ -79,7 +79,8 @@ export const formatCurrentAge = (
   if (max >= AGE_CAP_MONTHS) return `${Math.floor(min / 12)}+ years`;
   if (max - min === 0 || max - min === 12) return inMonths(min);
   if (max < 24) return `${min}-${max} months`;
-  return `${Math.floor(min / 12)}-${Math.floor(max / 12)} years`;
+  const [from, to] = [Math.floor(min / 12), Math.floor(max / 12)];
+  return from === to ? count(from, "year") : `${from}-${to} years`;
 };
 
 export const formatBreed = (dog: DogInput | null | undefined): string | null => {

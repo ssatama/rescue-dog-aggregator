@@ -25,6 +25,8 @@ describe("formatCurrentAge", () => {
   it("keeps a stated range a range, not its lower end (round 2)", () => {
     expect(formatCurrentAge(dog({ age_min_months: 24, age_max_months: 60 }))).toBe("2-5 years");
     expect(formatCurrentAge(dog({ age_min_months: 36, age_max_months: 96 }))).toBe("3-8 years");
+    // Both ends in the same year: never "3-3 years"
+    expect(formatCurrentAge(dog({ age_min_months: 37, age_max_months: 42 }))).toBe("3 years");
     expect(formatCurrentAge(dog({ age_min_months: 1, age_max_months: 7 }))).toBe("1-7 months"); // "Under 6 months", a month on
   });
 

@@ -259,7 +259,7 @@ describe("NavigationArrows Component", () => {
       expect(nextButton).toHaveClass("-translate-y-1/2");
     });
 
-    test("applies hover and transition styles", () => {
+    test("uses the theme tokens, so it is not white in dark mode, and names the dog", () => {
       render(
         <NavigationArrows
           onPrev={mockOnPrev}
@@ -272,27 +272,10 @@ describe("NavigationArrows Component", () => {
       const prevButton = screen.getByTestId("nav-arrow-prev");
       const nextButton = screen.getByTestId("nav-arrow-next");
 
-      expect(prevButton).toHaveClass("hover:bg-gray-50");
-      expect(nextButton).toHaveClass("hover:bg-gray-50");
-      expect(prevButton).toHaveClass("transition-all");
-      expect(nextButton).toHaveClass("transition-all");
-    });
-
-    test("applies shadow and background styles", () => {
-      render(
-        <NavigationArrows
-          onPrev={mockOnPrev}
-          onNext={mockOnNext}
-          hasPrev={true}
-          hasNext={true}
-        />,
-      );
-
-      const prevButton = screen.getByTestId("nav-arrow-prev");
-      const nextButton = screen.getByTestId("nav-arrow-next");
-
-      expect(prevButton).toHaveClass("bg-white", "shadow-lg");
-      expect(nextButton).toHaveClass("bg-white", "shadow-lg");
+      expect(prevButton).toHaveClass("bg-surface", "border-line", "text-ink");
+      expect(nextButton).toHaveClass("bg-surface", "border-line", "text-ink");
+      expect(prevButton).toHaveTextContent("Previous dog");
+      expect(nextButton).toHaveTextContent("Next dog");
     });
   });
 

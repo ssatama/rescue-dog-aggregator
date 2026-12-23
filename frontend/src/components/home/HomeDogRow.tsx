@@ -18,6 +18,8 @@ interface HomeDogRowProps {
   dogs: Dog[];
   /** Load the first photos eagerly: only for the row on the first screen. */
   priority?: boolean;
+  /** Off when the row's title already says the dogs are adoptable. */
+  adoptableBadge?: boolean;
 }
 
 export default function HomeDogRow({
@@ -28,6 +30,7 @@ export default function HomeDogRow({
   linkLabel,
   dogs,
   priority = false,
+  adoptableBadge,
 }: HomeDogRowProps): React.JSX.Element | null {
   if (dogs.length === 0) return null;
   return (
@@ -51,7 +54,13 @@ export default function HomeDogRow({
       <div className={`${DOG_GRID} sm:max-xl:[&>*:nth-child(n+7)]:hidden`}>
         {dogs.slice(0, HOME_ROW_DOGS).map((dog, index) => (
           <DogCardErrorBoundary key={dog.id} dogId={dog.id}>
-            <DogCard dog={dog} priority={priority && index < 4} position={index} listContext="home" />
+            <DogCard
+              dog={dog}
+              priority={priority && index < 4}
+              position={index}
+              listContext="home"
+              adoptableBadge={adoptableBadge}
+            />
           </DogCardErrorBoundary>
         ))}
       </div>
