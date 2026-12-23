@@ -7,6 +7,8 @@ scraper:
   module: "scrapers.daisy_family_rescue.dogs_scraper"
   config:
     rate_limit_delay: 2.5
+    # Small WordPress hosting: a burst of photo requests gets the IP refused
+    pace_photo_downloads: true
     max_retries: 3
     timeout: 60
     skip_existing_animals: true

@@ -223,6 +223,22 @@ class TestUpdateAnimal:
     def test_a_missing_animal_is_an_error_not_a_silent_success(self, service):
         assert service.update_animal(1, BELLA) == (None, "error")
 
+    def test_a_new_photo_that_could_not_be_fetched_keeps_the_stored_one(self, pool, service, bella):
+        fetched_nothing = RESCRAPED | {"primary_image_url": "http://img/new.jpg", "original_image_url": "http://img/new.jpg"}
+
+        assert service.update_animal(bella, fetched_nothing) == (bella, "no_change")
+        assert service.update_animal(bella, fetched_nothing | {"name": "Bella B"}) == (bella, "updated")
+
+        row = _row(pool, bella)
+        assert (row["primary_image_url"], row["original_image_url"]) == (BELLA["primary_image_url"], BELLA["original_image_url"])
+
+    def test_a_new_photo_that_was_fetched_replaces_the_stored_one(self, pool, service, bella):
+        fetched = RESCRAPED | {"primary_image_url": "https://images.rescuedogs.me/new.jpg", "original_image_url": "http://img/new.jpg"}
+
+        assert service.update_animal(bella, fetched) == (bella, "updated")
+        row = _row(pool, bella)
+        assert (row["primary_image_url"], row["original_image_url"]) == ("https://images.rescuedogs.me/new.jpg", "http://img/new.jpg")
+
     def test_a_failed_update_costs_only_itself(self, pool, service, bella):
         """The one path that never used the pool: a failure there could take every later update with it (#859)."""
         assert service.update_animal(bella, {**RESCRAPED, "name": "x" * 1000}) == (None, "error")
