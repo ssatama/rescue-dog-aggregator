@@ -98,7 +98,7 @@ MCP endpoint is rate limited per IP at 120 requests/minute and 3,000/hour.
 
 ## Guides
 
-Long-form adoption guides, about 3,600 words each. Their full text is in
+Long-form adoption guides, 3,500 to 5,000 words each. Their full text is in
 [llms-full.txt](https://www.rescuedogs.me/llms-full.txt).
 
 - [European Rescue Guide: Everything You Need to Know](https://www.rescuedogs.me/guides/european-rescue-guide): adopting a rescue dog from Europe; what the law requires in the UK, EU and Switzerland, plus transport, costs and what to expect on arrival

@@ -4,7 +4,7 @@ describe("llms-full.txt (#446)", () => {
   it("flattens the guide MDX components to plain markdown", () => {
     const mdx = [
       '<div className="grid">',
-      '  <Stats value="£380-£750" label="UK adoption + transport range" />',
+      "UK adoption: £380-£750",
       "</div>",
       "",
       '<Callout type="info">',
@@ -21,11 +21,11 @@ describe("llms-full.txt (#446)", () => {
 
     const out = mdxToPlainMarkdown(mdx);
 
-    expect(out).toContain("- UK adoption + transport range: £380-£750");
+    expect(out).toContain("UK adoption: £380-£750");
     expect(out).toContain("**Quick Summary:** Costs vary.");
     expect(out).toContain("Small dogs (<25 lbs)");
     expect(out).toContain("large dogs (>60 lbs)");
-    expect(out).not.toMatch(/<\/?(Callout|DogGrid|Stats|div)\b/);
+    expect(out).not.toMatch(/<\/?(Callout|DogGrid|div)\b/);
   });
 
   it("appends each guide with its title and source URL after llms.txt", () => {

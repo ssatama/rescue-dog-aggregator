@@ -34,8 +34,8 @@ export default function ContactSection() {
     <section id="contact" className="scroll-mt-24">
       <h2 className="mb-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">Get in touch</h2>
       <p className="mb-5 text-lg leading-relaxed text-subtle">
-        Questions about the platform? Interested in listing your rescue
-        organization? We&apos;d love to hear from you.
+        A question about the site, or a rescue that should be on it? Write to
+        us.
       </p>
       <ul className="grid gap-3 sm:grid-cols-3">
         {contacts.map((contact) => {

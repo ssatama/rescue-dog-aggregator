@@ -5,7 +5,7 @@ export default function HarleyStory() {
   return (
     <section>
       <h2 className="mb-5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-        Why this exists
+        It started with Harley
       </h2>
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-6">
         <div className="group relative">
@@ -19,21 +19,7 @@ export default function HarleyStory() {
               priority
             />
           </div>
-          <div className="mt-2 flex items-center gap-2 text-subtle">
-            <svg
-              className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
+          <div className="mt-2 text-subtle">
             <p className="text-sm">
               August 2023 · Day 1 in Berlin
             </p>
@@ -50,21 +36,7 @@ export default function HarleyStory() {
               className="w-full h-auto object-cover aspect-[3/4]"
             />
           </div>
-          <div className="mt-2 flex items-center gap-2 text-subtle">
-            <svg
-              className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
+          <div className="mt-2 text-subtle">
             <p className="text-sm">
               Summer 2024 · At the cottage
             </p>
@@ -78,6 +50,13 @@ export default function HarleyStory() {
           design and confusing navigation. Rescue organizations are not tech
           experts - they are experts at rescuing dogs. Every rescue dog deserves
           to be presented at their best.
+        </p>
+        <p className="mt-4 text-lg leading-relaxed text-ink">
+          So this site puts dogs from rescues in the UK and across Europe in one
+          place, with their photos, their story and what the rescue knows about
+          them. The lists come from the rescues&apos; own sites three times a
+          week. Every dog links to its rescue, and you apply and adopt with them
+          directly.
         </p>
       </div>
     </section>

@@ -79,7 +79,7 @@ export function GuideContent({ guide, relatedGuides = [], children }: GuideConte
 
           <div
             data-guide-body
-            className="prose prose-lg mt-8 max-w-none text-ink dark:prose-invert prose-headings:font-display prose-headings:text-ink prose-strong:text-ink [&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24"
+            className="mt-8 text-ink"
           >
             {children}
           </div>
