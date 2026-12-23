@@ -15,6 +15,8 @@ import {
   getStatistics,
 } from "../services/serverAnimalsService";
 import { getAllGuides } from "../lib/guides";
+import { listedFor } from "../utils/dogFacts";
+import { forCard } from "../utils/dogPayload";
 import { reportError } from "../utils/logger";
 import { buildsWithoutApi } from "../utils/serverFetch";
 
@@ -62,13 +64,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home(): Promise<React.JSX.Element> {
-  const [statistics, lookingForHomes, waitingLongest, ageStats, guides] = await Promise.all([
+  const [statistics, recommended, waitingLongest, ageStats, puppyDogs, seniorDogs, guides] = await Promise.all([
     getStatistics(),
     // Rescues dealt out in turn, so one rescue's latest batch cannot fill the row
-    getAnimals({ sort: "recommended", limit: HOME_ROW_DOGS, animal_type: "dog", status: "available" }),
+    getAnimals({ sort: "recommended", limit: HOME_ROW_DOGS * 2, animal_type: "dog", status: "available" }),
     // Each rescue's longest-listed dog, longest first
     getAnimalsByCuration("longest_waiting", HOME_ROW_DOGS),
     getAgeStats(),
+    getAnimals({ sort: "recommended", limit: 1, age_category: "Puppy", age_known: true }),
+    getAnimals({ sort: "recommended", limit: 1, age_category: "Senior", age_known: true }),
     getAllGuides(),
   ]);
 
@@ -78,7 +82,7 @@ export default async function Home(): Promise<React.JSX.Element> {
   // shipping it. Only the GitHub Actions build renders it anyway: a PR must not
   // fail because the API is down.
   if (
-    (statistics.total_dogs === 0 || lookingForHomes.length === 0 || waitingLongest.length === 0) &&
+    (statistics.total_dogs === 0 || recommended.length === 0 || waitingLongest.length === 0) &&
     !buildsWithoutApi()
   ) {
     throw new Error("Home: no dogs or statistics came back from the API");
@@ -87,25 +91,36 @@ export default async function Home(): Promise<React.JSX.Element> {
   const rescues = statistics.organizations ?? [];
   const age = (slug: string): number =>
     ageStats.ageCategories.find((category) => category.slug === slug)?.count ?? 0;
-  const oldestListing = waitingLongest[0]?.created_at;
-  const waitingSince = oldestListing
-    ? new Date(oldestListing).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
-    : null;
+  const lookingForHomes = recommended.slice(0, HOME_ROW_DOGS);
+  const heroDog = recommended.slice(HOME_ROW_DOGS).find((dog) => dog.slug && dog.primary_image_url && dog.dog_profiler_data?.tagline);
 
   return (
     <Layout>
-      <HomeHero totalDogs={statistics.total_dogs} totalRescues={statistics.total_organizations} />
+      <HomeHero
+        totalDogs={statistics.total_dogs}
+        totalRescues={statistics.total_organizations}
+        dog={heroDog && { ...forCard(heroDog), llm_tagline: heroDog.dog_profiler_data?.tagline }}
+      />
       <div className="mx-auto grid max-w-7xl gap-10 pt-2 sm:gap-12 sm:px-2 lg:px-4">
-        <AdoptableNowRow dogs={lookingForHomes} totalDogs={statistics.total_dogs} rescues={rescues} />
+        <HomeDogRow
+          id="home-dogs"
+          title="Dogs looking for homes"
+          meta={statistics.total_dogs > 0 ? `${formatCount(statistics.total_dogs)} listed now` : null}
+          href="/dogs"
+          linkLabel="See all"
+          dogs={lookingForHomes.map(forCard)}
+          priority
+        />
+        <AdoptableNowRow rescues={rescues} shown={lookingForHomes.map((dog) => dog.id)} />
         <HomeDogRow
           id="home-waiting"
           title="Waiting longest"
-          meta={waitingSince ? `Some listed since ${waitingSince}` : null}
           href="/dogs?sort=oldest"
           linkLabel="See all"
-          dogs={waitingLongest}
+          dogs={waitingLongest.map(forCard)}
+          notes={waitingLongest.map((dog) => listedFor(dog.created_at))}
         />
-        <AgeEntryPoints puppies={age("puppies")} seniors={age("senior")} />
+        <AgeEntryPoints puppies={age("puppies")} seniors={age("senior")} puppy={puppyDogs[0]} senior={seniorDogs[0]} />
         <GuidesTeaser
           guides={guides.map(({ slug, frontmatter }) => ({
             slug,

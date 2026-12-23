@@ -34,6 +34,8 @@ export interface DogCardProps {
   /** Compact only: replaces the facts and greys the row, for a saved dog that
    * is no longer listed (#498). */
   notice?: React.ReactNode;
+  /** One more line about the dog, for what its row is about. */
+  note?: string | null;
   /** Grid only: off in a row whose title already says so. */
   adoptableBadge?: boolean;
   /** Grid only: the `sizes` for a grid other than DOG_GRID's columns. */
@@ -241,6 +243,7 @@ function DogCard({
   onOpen,
   actions,
   notice,
+  note,
   adoptableBadge = true,
   sizes,
 }: DogCardProps): React.ReactElement {
@@ -318,6 +321,7 @@ function DogCard({
           <>
             {summary && <p className="mt-0.5 line-clamp-2 text-sm text-subtle">{summary}</p>}
             {where && <p className="mt-0.5 truncate text-sm text-subtle">{where}</p>}
+            {note && <p className="mt-0.5 text-sm font-medium text-ink">{note}</p>}
             <LivesWith facts={facts} />
           </>
         )}

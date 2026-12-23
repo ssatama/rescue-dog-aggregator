@@ -1,12 +1,20 @@
 import React from "react";
-import { render, screen } from "../../../test-utils";
+import { render, screen, within } from "../../../test-utils";
 import AgeEntryPoints from "../AgeEntryPoints";
+import type { Dog } from "@/types/dog";
 
 describe("AgeEntryPoints", () => {
   it("links to the puppy and senior pages with their counts", () => {
     render(<AgeEntryPoints puppies={234} seniors={213} />);
     expect(screen.getByRole("link", { name: /Puppies.*234 dogs/ })).toHaveAttribute("href", "/dogs/puppies");
     expect(screen.getByRole("link", { name: /Seniors.*213 dogs/ })).toHaveAttribute("href", "/dogs/senior");
+  });
+
+  it("shows one of the dogs on each tile (#835)", () => {
+    const puppy = { id: 1, name: "Polly", primary_image_url: "https://images.rescuedogs.me/p.jpg" } as Dog;
+    render(<AgeEntryPoints puppies={234} seniors={213} puppy={puppy} />);
+    expect(within(screen.getByRole("link", { name: /Puppies/ })).getByRole("img", { hidden: true })).toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: /Seniors/ })).queryByRole("img", { hidden: true })).not.toBeInTheDocument();
   });
 
   it("leaves out an age with no dogs", () => {

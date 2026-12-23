@@ -1,4 +1,4 @@
-import { adoptionDomain, companionAnswer, dogLocation, isNeutered, isVaccinated, listedAgo, medicalNote, shareText } from "../dogFacts";
+import { adoptionDomain, companionAnswer, dogLocation, isNeutered, isVaccinated, listedAgo, listedFor, medicalNote, shareText } from "../dogFacts";
 import type { Dog } from "../../types/dog";
 
 const dog = (properties: Record<string, unknown>): Dog =>
@@ -177,5 +177,18 @@ describe("companionAnswer", () => {
 
   it("is null when neither source assessed it", () => {
     expect(companionAnswer(dog({ good_with_dogs: "Unknown" }), "good_with_dogs")).toBeNull();
+  });
+});
+
+describe("listedFor", () => {
+  const now = new Date("2026-12-23T12:00:00Z");
+  it("counts whole months since the dog first appeared here", () => {
+    expect(listedFor("2025-10-20T10:00:00", now)).toBe("Listed here for 14 months");
+    expect(listedFor("2026-11-20T10:00:00", now)).toBe("Listed here for 1 month");
+  });
+  it("says nothing under a month, or without a usable date", () => {
+    expect(listedFor("2026-12-01T10:00:00", now)).toBeNull();
+    expect(listedFor(undefined, now)).toBeNull();
+    expect(listedFor("soon", now)).toBeNull();
   });
 });

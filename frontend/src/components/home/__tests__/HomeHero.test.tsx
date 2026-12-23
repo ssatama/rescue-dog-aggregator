@@ -1,6 +1,9 @@
 import React from "react";
-import { render, screen } from "../../../test-utils";
+import { fireEvent, render, screen } from "../../../test-utils";
 import HomeHero, { QUICK_CHIPS } from "../HomeHero";
+import { trackDogCardClicked } from "@/lib/analytics";
+
+jest.mock("@/lib/analytics", () => ({ trackDogCardClicked: jest.fn(), trackFavoriteToggled: jest.fn() }));
 
 jest.mock("../../search/GlobalSearch", () => ({
   __esModule: true,
@@ -33,5 +36,18 @@ describe("HomeHero", () => {
   it("offers swipe as Quick browse, since the desktop header no longer links it (#499)", () => {
     render(<HomeHero totalDogs={1722} totalRescues={11} />);
     expect(screen.getByRole("link", { name: "Quick browse" })).toHaveAttribute("href", "/swipe");
+  });
+
+  it("links the dog beside the search to its page (#835)", () => {
+    const dog = { id: 9, name: "Baby", slug: "baby-9", llm_tagline: "Happiest curled up", primary_image_url: "https://images.rescuedogs.me/b.jpg" };
+    render(<HomeHero totalDogs={1722} totalRescues={11} dog={dog as never} />);
+    const link = screen.getByTestId("home-hero-dog");
+    expect(link).toHaveAttribute("href", "/dogs/baby-9");
+    expect(link).toHaveTextContent("BabyHappiest curled up");
+    // Phones get the first dogs right under the search instead
+    expect(link).toHaveClass("hidden", "lg:flex");
+
+    fireEvent.click(link);
+    expect(trackDogCardClicked).toHaveBeenCalledWith("9", 0, "home-hero");
   });
 });

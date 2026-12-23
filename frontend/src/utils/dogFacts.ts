@@ -131,6 +131,14 @@ export function listedAgo(createdAt: string | undefined, now: Date = new Date())
   return "listed over a year ago";
 }
 
+/** "Listed here for 14 months": since the dog first appeared on the site, which
+ * says nothing about its time in rescue. Null under a month. */
+export function listedFor(createdAt: string | undefined, now: Date = new Date()): string | null {
+  if (!createdAt) return null;
+  const months = Math.floor((now.getTime() - new Date(createdAt).getTime()) / DAY_MS / (365.25 / 12));
+  return months >= 1 ? `Listed here for ${months} month${months === 1 ? "" : "s"}` : null;
+}
+
 /** The rescue's site as people know it: "dogstrust.org.uk". */
 export function adoptionDomain(url: string | undefined): string | null {
   if (!url) return null;

@@ -18,6 +18,8 @@ interface HomeDogRowProps {
   dogs: Dog[];
   /** Load the first photos eagerly: only for the row on the first screen. */
   priority?: boolean;
+  /** One more line on each card, in the order of `dogs`. */
+  notes?: (string | null)[];
   /** Off when the row's title already says the dogs are adoptable. */
   adoptableBadge?: boolean;
 }
@@ -30,6 +32,7 @@ export default function HomeDogRow({
   linkLabel,
   dogs,
   priority = false,
+  notes,
   adoptableBadge,
 }: HomeDogRowProps): React.JSX.Element | null {
   if (dogs.length === 0) return null;
@@ -59,6 +62,7 @@ export default function HomeDogRow({
               priority={priority && index < 4}
               position={index}
               listContext="home"
+              note={notes?.[index]}
               adoptableBadge={adoptableBadge}
             />
           </DogCardErrorBoundary>

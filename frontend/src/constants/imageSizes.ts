@@ -3,6 +3,7 @@ export type ImageSizeKey =
   | "SWIPE_CARD"
   | "CATALOG_CARD"
   | "GUIDE_CARD"
+  | "HERO_DOG"
   | "CAROUSEL"
   | "THUMBNAIL"
   | "ORG_LOGO"
@@ -21,6 +22,9 @@ export const IMAGE_SIZES: Record<ImageSizeKey, string> = {
 
   // Guides' DogGrid: cards of at most ~360px inside the article column
   GUIDE_CARD: "(max-width: 767px) 100vw, 360px",
+
+  // The dog in the home hero, desktop only
+  HERO_DOG: "320px",
 
   // Image carousels - optimized for different viewport sizes
   CAROUSEL:
