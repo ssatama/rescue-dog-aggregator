@@ -111,6 +111,27 @@ describe("useFilterOptions", () => {
       expect(result.current.dynamicSizeOptions).not.toContain("Giant")
     })
 
+    it("keeps the selected option when nothing matches it", () => {
+      const { result } = renderHook(() =>
+        useFilterOptions({
+          filterValues: {
+            ...DEFAULT_FILTER_VALUES,
+            sizeFilter: "Giant",
+            ageCategoryFilter: "Young",
+            sexFilter: "Male",
+          },
+          filterCounts: { ...MOCK_FILTER_COUNTS, size_options: [], age_options: [], sex_options: [] },
+          sizeOptions: BASE_SIZE_OPTIONS,
+          ageOptions: BASE_AGE_OPTIONS,
+          sexOptions: BASE_SEX_OPTIONS,
+        }),
+      )
+
+      expect(result.current.dynamicSizeOptions).toEqual([FILTER_DEFAULTS.SIZE, "Giant"])
+      expect(result.current.dynamicAgeOptions).toEqual([FILTER_DEFAULTS.AGE, "Young"])
+      expect(result.current.dynamicSexOptions).toEqual([FILTER_DEFAULTS.SEX, "Male"])
+    })
+
     it("filters zero-count age options", () => {
       const { result } = renderHook(() =>
         useFilterOptions({

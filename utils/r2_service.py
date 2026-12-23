@@ -328,7 +328,7 @@ class R2Service:
             safe_org_name = unicodedata.normalize("NFKD", organization_name).encode("ascii", "ignore").decode("ascii")
 
             metadata = {
-                "original_url": image_url,
+                "original_url": _ascii_url(image_url),
                 "animal_name": safe_animal_name,
                 "organization": safe_org_name,
             }

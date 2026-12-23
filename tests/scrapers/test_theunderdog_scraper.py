@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 from scrapers.base_scraper import ListingIncompleteError
 from scrapers.contract import missing_required, unknown_keys
 from scrapers.theunderdog.theunderdog_scraper import TheUnderdogScraper
+from utils.dog_size import size_from_weight_kg
 
 
 @pytest.mark.database
@@ -582,7 +583,7 @@ class TestTheUnderdogIntegration:
             result["sex"] = scraper._extract_sex_fallback(result["description"])
         if not result.get("size"):
             if result.get("weight_kg"):
-                result["size"] = scraper._estimate_size_from_weight(result["weight_kg"])
+                result["size"] = size_from_weight_kg(result["weight_kg"])
             else:
                 result["size"] = "Medium"
         if not result.get("description"):
@@ -644,17 +645,6 @@ class TestTheUnderdogIntegration:
         for description, expected_sex in sex_tests:
             result = scraper._extract_sex_fallback(description)
             assert result == expected_sex, f"Sex extraction failed for '{description}'"
-
-        size_tests = [
-            (5.0, "Small"),
-            (15.0, "Medium"),
-            (30.0, "Large"),
-            (50.0, "XLarge"),
-        ]
-
-        for weight, expected_size in size_tests:
-            result = scraper._estimate_size_from_weight(weight)
-            assert result == expected_size, f"Size estimation failed for {weight}kg"
 
 
 # Every distinct "Living with ...?" answer stored in production (2026-09-27),

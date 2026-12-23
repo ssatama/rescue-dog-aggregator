@@ -50,6 +50,7 @@ def _db_row(active: bool = True) -> dict:
     """Simulate a row from get_database_organizations SELECT."""
     return {
         "id": 42,
+        "config_id": "testorg",
         "name": "Test Org",
         "website_url": "https://example.com",
         "description": "desc",
@@ -110,6 +111,25 @@ class TestOrganizationSyncEnabledCascade:
         assert params[-1] == 42, "Last UPDATE param must be the WHERE org_id"
         assert params[-2] is enabled, f"Expected active={enabled} as second-to-last UPDATE param, got {params[-2]}"
 
+    def test_a_renamed_rescue_is_updated_not_created(self):
+        """#866: matched by name, a new name in the YAML looked like a new rescue and failed on its config_id."""
+        service = OrganizationSyncService(logo_service=NullLogoUploadService())
+        row = _db_row() | {"name": "Old Name"}
+
+        with (
+            patch("utils.organization_sync_service.execute_query", return_value=[row]),
+            patch.object(service, "create_organization") as create,
+            patch.object(service, "update_organization") as update,
+            patch.object(service, "_purge_live_dog_pages"),
+        ):
+            result = service.sync_single_organization(_make_config())
+            status = service.get_sync_status({"testorg": _make_config()})
+
+        create.assert_not_called()
+        assert update.call_args.args[0] == 42
+        assert (result.organization_id, result.was_created) == (42, False)
+        assert (status["synced"], status["missing_from_db"], status["orphaned_in_db"], status["needs_update"]) == (1, [], [], ["testorg"])
+
     def test_get_database_organizations_populates_active(self):
         service = OrganizationSyncService(logo_service=NullLogoUploadService())
 
@@ -119,8 +139,7 @@ class TestOrganizationSyncEnabledCascade:
         ):
             result = service.get_database_organizations()
 
-        assert "Test Org" in result
-        record = result["Test Org"]
+        record = result["testorg"]
         assert isinstance(record, OrganizationRecord)
         assert record.active is False
 
@@ -201,7 +220,7 @@ class TestOrganizationSyncEnabledCascade:
         service = OrganizationSyncService(logo_service=NullLogoUploadService())
         config = _make_config(enabled=False)
         db_organizations = {
-            "Test Org": OrganizationRecord(
+            "testorg": OrganizationRecord(
                 id=42,
                 name="Test Org",
                 website_url="https://example.com",
@@ -252,7 +271,7 @@ class TestDisablingARescueRetiresItsDogs:
             patch("utils.organization_sync_service.execute_query", return_value=[{"slug": "live-1"}]),
             patch.object(service, "_purge_dog_pages") as purge,
         ):
-            service.sync_single_organization(_make_config(enabled=enabled), {"Test Org": db_org})
+            service.sync_single_organization(_make_config(enabled=enabled), {"testorg": db_org})
 
         if enabled:
             retire_dogs.assert_not_called()

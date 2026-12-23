@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 
 from scrapers.base_scraper import BaseScraper, DetailPageError
 from scrapers.wordpress_ids import body_post_id, key_on_post_ids
+from utils.dog_size import size_from_weight_kg
 from utils.shared_extraction_patterns import gallery_urls
 
 # Not the default python-requests User-Agent (#571)
@@ -379,31 +380,8 @@ class AnimalRescueBosniaScraper(BaseScraper):
         if not weight:
             return None
 
-        try:
-            # Extract weight in kg
-            import re
-
-            match = re.search(r"(\d+(?:\.\d+)?)", weight)
-            if not match:
-                return None
-
-            weight_kg = float(match.group(1))
-
-            # Categorize by weight
-            if weight_kg < 5:
-                return "Tiny"
-            elif weight_kg < 15:
-                return "Small"
-            elif weight_kg < 30:
-                return "Medium"
-            elif weight_kg < 45:
-                return "Large"
-            else:
-                return "XLarge"
-
-        except Exception as e:
-            self.logger.warning(f"Could not extract size from weight '{weight}': {e}")
-            return None
+        match = re.search(r"(\d+(?:\.\d+)?)", weight)
+        return size_from_weight_kg(float(match.group(1))) if match else None
 
     def collect_data(self) -> list[dict[str, Any]]:
         """Collect all animal data from Animal Rescue Bosnia.

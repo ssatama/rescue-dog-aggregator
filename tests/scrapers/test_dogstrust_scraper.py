@@ -446,9 +446,10 @@ class TestDogsTrustPagination:
             await scraper._get_animal_list_playwright()
 
     @pytest.mark.asyncio
-    async def test_without_an_indicator_no_next_button_is_the_end(self):
+    async def test_without_an_indicator_a_disabled_next_button_is_the_end(self):
         scraper = DogsTrustScraper()
-        page = _build_paginated_page_mock(['<html><body><a href="/rehoming/dogs/breed/111">Dog</a></body></html>'])
+        next_button = "<button aria-label='Go to next page' disabled></button>"
+        page = _build_paginated_page_mock([f'<html><body><a href="/rehoming/dogs/breed/111">Dog</a>{next_button}</body></html>'])
         page.locator.return_value.first.is_visible = AsyncMock(return_value=False)
         page.locator.return_value.first.is_enabled = AsyncMock(return_value=False)
         _patch_browser_retry(scraper, page)
@@ -456,6 +457,17 @@ class TestDogsTrustPagination:
         result = await scraper._get_animal_list_playwright()
 
         assert [d["external_id"] for d in result] == ["111"]
+
+    @pytest.mark.asyncio
+    async def test_no_pagination_at_all_raises(self):
+        """#866: new wording for both the indicator and Next must not end the listing on page 1."""
+        scraper = DogsTrustScraper()
+        page = _build_paginated_page_mock(['<html><body><a href="/rehoming/dogs/breed/111">Dog</a><button>More</button></body></html>'])
+        page.locator.return_value.first.is_visible = AsyncMock(return_value=False)
+        _patch_browser_retry(scraper, page)
+
+        with pytest.raises(ListingIncompleteError):
+            await scraper._get_animal_list_playwright()
 
     @pytest.mark.asyncio
     async def test_an_empty_page_before_the_last_raises(self):
@@ -468,8 +480,7 @@ class TestDogsTrustPagination:
 
     @pytest.mark.asyncio
     async def test_a_page_of_reserved_dogs_is_read_past(self):
-        """Review of #641: the hide-reserved filter isn't applied on the live site
-        (page 1 shows "0 filters active", 6 of 15 cards reserved), so a page of
+        """Review of #641: reserved dogs are listed too, so a page of
         only reserved dogs is a real page, not the end."""
         scraper = DogsTrustScraper()
         reserved = '<html><body><a href="/rehoming/dogs/breed/222"><span>Reserved</span> Dog</a><div>2 / 3</div></body></html>'

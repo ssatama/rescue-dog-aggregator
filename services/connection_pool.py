@@ -114,7 +114,8 @@ class ConnectionPoolService:
             )
             return pool
         except Exception as e:
-            self.logger.error(f"Failed to create connection pool: {e}")
+            # The caller reports it; an error here too would be a second Sentry event
+            self.logger.warning(f"Failed to create connection pool: {e}")
             raise
 
     def _check_connection_health(self, conn: psycopg2.extensions.connection | None) -> bool:

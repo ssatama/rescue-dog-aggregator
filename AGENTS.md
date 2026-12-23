@@ -169,7 +169,7 @@ pnpm jest --passWithNoTests --watchAll=false
 | Dependency audit          | -                | ⚠️ warn      | -              |
 
 There is no pre-merge tier. `ci-pr` runs the whole backend suite
-(`-m "not browser"`) on every PR, which takes well under a minute, and again
+(`-m "not browser"`) on every PR, which takes a minute or two, and again
 on main after each merge: two PRs that pass separately can break main
 together. Railway doesn't wait for that run, so if it fails, fix or revert
 before the next cron run.

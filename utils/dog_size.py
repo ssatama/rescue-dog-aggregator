@@ -1,5 +1,6 @@
-"""One shoulder-height scale for the rescues that size a dog by height (#631),
-and the adult size in a German height text ("ca. 40 cm, im Wachstum").
+"""One weight scale for every rescue that sizes a dog by weight (#866), one
+shoulder-height scale for those that size it by height (#631), and the adult
+size in a German height text ("ca. 40 cm, im Wachstum").
 
 Tierschutzverein Europa split at 35/55 cm and Daisy Family Rescue at 40/60 cm
 for the same question; 40/60 is the common split. Animal Rescue Bosnia keeps
@@ -38,6 +39,14 @@ def size_from_height_cm(height_cm: float) -> str | None:
     if height_cm < SMALL_BELOW_CM:
         return "Small"
     return "Medium" if height_cm < LARGE_FROM_CM else "Large"
+
+
+def size_from_weight_kg(weight_kg: float) -> str:
+    """Tiny below 5 kg, Small below 12, Medium below 25, Large below 40, XLarge from 40."""
+    for ceiling, size in ((5, "Tiny"), (12, "Small"), (25, "Medium"), (40, "Large")):
+        if weight_kg < ceiling:
+            return size
+    return "XLarge"
 
 
 def _height_cm(text: str) -> float | None:

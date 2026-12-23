@@ -497,11 +497,10 @@ Dogs Trust's Playwright listing raises when it stops short of its "N / M"
 indicator: a page that doesn't render after "Go to next page", a page with no
 dog cards, or no enabled button before page M (#628). On the live site
 (2026-09-29, 36 pages) the indicator was exact on every page and the button
-was disabled on the last. Without an indicator it ends on an empty page or
-the missing button. A listing that fails is retried from a fresh browser, up
-to 3 times, as a dropped Browserless session is. The hide-reserved filter
-isn't applied (page 1 read "0 filters active"), so reserved cards come
-through and are skipped.
+was disabled on the last. Without an indicator it ends on an empty page or a
+disabled button; no button at all fails the listing. A listing that fails is retried from a fresh browser, up
+to 3 times, as a dropped Browserless session is. Reserved dogs are
+listed too; their cards are skipped.
 
 ### Stored fields: breed, age, story
 
@@ -612,10 +611,9 @@ def get_animal_list(self, max_pages_to_scrape: int = None) -> List[Dict]:
     Uses Playwright to:
     1. Navigate to listing page
     2. Handle OneTrust cookie overlay
-    3. Apply "Hide reserved dogs" filter
-    4. Scroll to trigger lazy loading
-    5. Click through pagination (detected from "X of Y")
-    6. Extract dog cards from each page
+    3. Scroll to trigger lazy loading
+    4. Click through pagination (detected from "X / Y")
+    5. Extract dog cards from each page
     """
 ```
 

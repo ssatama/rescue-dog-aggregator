@@ -26,6 +26,23 @@ class TestUnifiedStandardizer:
         assert "age" in result
         assert "size" in result
 
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("Under 1 year", ("Puppy", 0, 12)),
+            ("under 2 years", ("Young", 0, 24)),
+            ("Just under 2 years", ("Young", 24, 36)),
+            ("Under 6 months", ("Puppy", 0, 6)),
+            ("5 days old", ("Puppy", 0, 2)),
+            ("1 day", ("Puppy", 0, 2)),
+            ("10-14 days old", ("Puppy", 0, 2)),
+            ("2 months and 5 days", ("Puppy", 2, 4)),
+            ("Adult, available in 10 days", ("Adult", 36, 96)),
+        ],
+    )
+    def test_ages_below_a_limit_and_in_days(self, text, expected):
+        assert UnifiedStandardizer()._parse_age_text(text) == expected
+
     def test_lurcher_to_hound_group_fix(self):
         """Test that Lurcher is correctly classified as Hound group instead of Unknown."""
         standardizer = UnifiedStandardizer()

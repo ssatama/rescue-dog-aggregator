@@ -175,6 +175,12 @@ class TestUpdateAnimal:
         if field != "images":
             assert after["images"] == BELLA["images"], "no images key: the stored gallery stays"
 
+    def test_a_new_link_to_the_rescue_is_saved(self, pool, service, bella):
+        """The conversion link: a moved dog page must not keep sending visitors to the old one (#866)."""
+        moved = RESCRAPED | {"adoption_url": "https://example.org/dogs/bella"}
+        assert service.update_animal(bella, moved)[1] == "updated"
+        assert _row(pool, bella)["adoption_url"] == "https://example.org/dogs/bella"
+
     def test_an_update_marks_the_dog_seen_and_live(self, pool, service, bella):
         _sql(pool, "UPDATE animals SET active = false, status = 'unknown', consecutive_scrapes_missing = 3, availability_confidence = 'low' WHERE id = %s", (bella,))
 

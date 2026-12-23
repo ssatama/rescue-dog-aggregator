@@ -167,7 +167,7 @@ class DogsTrustScraper(BaseScraper):
         """Fetch list of available dogs using browser automation with pagination.
 
         Handles JavaScript-rendered listing pages by using headless browser.
-        Applies filters to hide reserved dogs and iterates through all pages
+        Iterates through all pages
         using navigation buttons.
 
         Args:
@@ -329,82 +329,6 @@ class DogsTrustScraper(BaseScraper):
                         except Exception as overlay_err:
                             self.logger.debug(f"Post-reload overlay removal error (non-critical): {overlay_err}")
 
-                # Apply filter to hide reserved dogs
-                try:
-                    self.logger.info("Applying filter to hide reserved dogs...")
-                    filter_selectors = [
-                        "button:has-text('Filters')",
-                        "button:has-text('Filter')",
-                    ]
-                    filters_button = None
-                    for selector in filter_selectors:
-                        try:
-                            btn = page.locator(selector).first
-                            if await btn.is_visible():
-                                filters_button = btn
-                                break
-                        except Exception:
-                            continue
-
-                    if filters_button:
-                        await filters_button.scroll_into_view_if_needed()
-                        await asyncio.sleep(0.5)
-                        # Use JavaScript click to bypass any remaining overlay issues
-                        try:
-                            await page.evaluate(
-                                """
-                                (() => {
-                                    const btn = document.querySelector('#dogs-filter-button')
-                                        || document.querySelector('button[id*="filter"]')
-                                        || [...document.querySelectorAll('button')].find(b => b.textContent.includes('Filter'));
-                                    if (btn) btn.click();
-                                })()
-                            """
-                            )
-                            self.logger.info("Clicked filters button via JavaScript")
-                        except Exception:
-                            # Fallback to Playwright click
-                            await filters_button.click()
-                            self.logger.info("Clicked filters button via Playwright")
-                        await asyncio.sleep(1)
-
-                        reserved_selectors = [
-                            "label:has-text('Hide reserved')",
-                            "input[name*='reserved']",
-                            "span:has-text('Hide reserved')",
-                        ]
-                        checkbox_clicked = False
-                        for selector in reserved_selectors:
-                            try:
-                                element = page.locator(selector).first
-                                if await element.is_visible():
-                                    await element.click()
-                                    checkbox_clicked = True
-                                    self.logger.info("Clicked 'Hide reserved dogs' option")
-                                    break
-                            except Exception:
-                                continue
-
-                        if checkbox_clicked:
-                            apply_selectors = [
-                                "button:has-text('Show')",
-                                "button:has-text('Apply')",
-                                "button:has-text('Update')",
-                                "button[type='submit']",
-                            ]
-                            for selector in apply_selectors:
-                                try:
-                                    apply_button = page.locator(selector).first
-                                    if await apply_button.is_visible():
-                                        await apply_button.click()
-                                        self.logger.info("Applied filter to hide reserved dogs")
-                                        await asyncio.sleep(1)
-                                        break
-                                except Exception:
-                                    continue
-                except Exception as e:
-                    self.logger.warning(f"Could not apply filter: {e}")
-
                 # Scroll to trigger lazy-loaded content
                 await page.evaluate("window.scrollTo(0, document.body.scrollHeight / 2)")
                 await asyncio.sleep(0.3)
@@ -434,8 +358,7 @@ class DogsTrustScraper(BaseScraper):
                     page_dogs = self._extract_dogs_from_page(soup)
                     all_dogs.extend(page_dogs)
                     self.logger.info(f"Page {page_num}: Found {len(page_dogs)} dogs (total so far: {len(all_dogs)})")
-                    # Judged by the cards rendered, not page_dogs: the hide-reserved filter
-                    # isn't applied on the live site, so a page can hold only reserved dogs
+                    # Judged by the cards rendered, not page_dogs: a page can hold only reserved dogs
                     if not soup.select_one('a[href*="/rehoming/dogs/"]') and page_num > 0:
                         if max_pages is not None:
                             # The indicator is exact (live site, 2026-09-29): this page should have dogs
@@ -473,7 +396,11 @@ class DogsTrustScraper(BaseScraper):
                     if not next_button:
                         if max_pages is not None:
                             raise ListingIncompleteError(f"No enabled 'Go to next page' on page {page_num + 1} of {max_pages}")
-                        self.logger.info("No enabled Next button found - reached end of results")
+                        # The last page keeps its Next button, disabled. None at all means the
+                        # pagination changed, not that the listing ended (#866)
+                        if not soup.select_one("button[aria-label='Go to next page'][disabled]"):
+                            raise ListingIncompleteError(f"No pagination found on page {page_num + 1}")
+                        self.logger.info("Next is disabled - reached end of results")
                         break
 
                     # Capture the current first card so we can detect the
