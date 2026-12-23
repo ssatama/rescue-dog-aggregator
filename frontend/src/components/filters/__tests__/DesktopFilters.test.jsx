@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "../../../test-utils";
+import { fireEvent, render, screen } from "../../../test-utils";
 import "@testing-library/jest-dom";
 import DesktopFilters from "../DesktopFilters";
 
@@ -79,7 +79,7 @@ describe("DesktopFilters Component", () => {
     expect(screen.getByText("Sex")).toBeInTheDocument();
     expect(screen.getByText("Breed")).toBeInTheDocument();
     expect(screen.getByText("Organization")).toBeInTheDocument();
-    expect(screen.getByText("Adoptable to Country")).toBeInTheDocument();
+    expect(screen.getByText("Adoptable to country")).toBeInTheDocument();
   });
 
   test("country filter select trigger has aria-label for accessibility", () => {
@@ -89,5 +89,18 @@ describe("DesktopFilters Component", () => {
       name: "Filter by adoptable country",
     });
     expect(countryTrigger).toBeInTheDocument();
+  });
+
+  test("marks the chosen option, and clears everything from the top (#836)", () => {
+    const setSizeFilter = jest.fn();
+    const resetFilters = jest.fn();
+    render(<DesktopFilters {...mockProps} sizeFilter="Small" setSizeFilter={setSizeFilter} resetFilters={resetFilters} />);
+
+    expect(screen.getByRole("button", { name: "Small" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Any size" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Large" }));
+    expect(setSizeFilter).toHaveBeenCalledWith("Large");
+    fireEvent.click(screen.getByRole("button", { name: "Clear all (1)" }));
+    expect(resetFilters).toHaveBeenCalled();
   });
 });

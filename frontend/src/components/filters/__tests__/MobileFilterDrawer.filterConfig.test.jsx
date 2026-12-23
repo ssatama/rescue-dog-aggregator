@@ -40,6 +40,26 @@ describe("MobileFilterDrawer Context-Aware Filtering", () => {
     filterCounts: null,
   };
 
+  it("gives the page its scroll position back on closing, but not to the next page on leaving (#836)", () => {
+    const scrollTo = jest.spyOn(window, "scrollTo").mockImplementation(() => {});
+    Object.defineProperty(window, "scrollY", { value: 2800, configurable: true });
+    const { rerender, unmount } = render(<MobileFilterDrawer {...defaultProps} />);
+    expect(document.body.style.top).toBe("-2800px");
+
+    rerender(<MobileFilterDrawer {...defaultProps} isOpen={false} />);
+    expect(document.body.style.position).toBe("");
+    expect(scrollTo).toHaveBeenCalledWith({ top: 2800, behavior: "instant" });
+
+    scrollTo.mockClear();
+    rerender(<MobileFilterDrawer {...defaultProps} />);
+    unmount();
+    expect(document.body.style.position).toBe("");
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    scrollTo.mockRestore();
+  });
+
   describe("Organization Detail Context", () => {
     const organizationFilterConfig = {
       showAge: true,
@@ -68,7 +88,7 @@ describe("MobileFilterDrawer Context-Aware Filtering", () => {
       expect(screen.queryByText("Size")).not.toBeInTheDocument();
       expect(screen.queryByText("Sex")).not.toBeInTheDocument();
       expect(
-        screen.queryByText("Adoptable to Country"),
+        screen.queryByText("Adoptable to country"),
       ).not.toBeInTheDocument();
       expect(screen.queryByText("Organization")).not.toBeInTheDocument();
 
@@ -87,7 +107,7 @@ describe("MobileFilterDrawer Context-Aware Filtering", () => {
       render(<MobileFilterDrawer {...propsWithActiveFilters} />);
 
       // Should count age (visible and active) but not size (hidden)
-      expect(screen.getByText("1")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Clear all (1)" })).toBeInTheDocument();
     });
   });
 
@@ -116,7 +136,7 @@ describe("MobileFilterDrawer Context-Aware Filtering", () => {
       expect(screen.getByText("Breed")).toBeInTheDocument();
       expect(screen.getByText("Size")).toBeInTheDocument();
       expect(screen.getByText("Sex")).toBeInTheDocument();
-      expect(screen.getByText("Adoptable to Country")).toBeInTheDocument();
+      expect(screen.getByText("Adoptable to country")).toBeInTheDocument();
       expect(screen.getByText("Organization")).toBeInTheDocument();
       expect(screen.getByTestId("search-input")).toBeInTheDocument();
     });

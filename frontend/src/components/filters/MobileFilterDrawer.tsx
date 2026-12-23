@@ -1,23 +1,15 @@
 "use client";
 
-import React, { useEffect, useCallback, useMemo, useState } from "react";
+import React, { useEffect, useCallback, useMemo, useRef, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Icon } from "../ui/Icon";
+import { X } from "lucide-react";
 import { FILTER_DEFAULTS } from "@/constants/filters";
-import { countryOptionLabel } from "@/utils/countryNames";
 import { useFilterOptions } from "@/hooks/useFilterOptions";
 import type { MobileFilterDrawerProps, FilterConfig } from "@/types/filterComponents";
-import FilterSection from "./FilterSection";
-import LifestyleFilters, { activeLifestyleCount } from "./LifestyleFilters";
+import { FilterFields, FilterSelect } from "./filterControls";
+import { FilterHeading } from "./FilterHeading";
+import { activeLifestyleCount } from "./LifestyleFilters";
 
 const SEARCH_DEBOUNCE_MS = 400;
 
@@ -147,24 +139,20 @@ export default function MobileFilterDrawer({
     sexOptions,
   });
 
+  // Fixing the page under the drawer drops its scroll position, so closing puts
+  // it back. Not in the cleanup, which also runs when the visitor leaves the page.
+  const lockedAt = useRef<number | null>(null);
   useEffect(() => {
     if (isOpen) {
-      const scrollY = window.scrollY;
+      lockedAt.current = window.scrollY;
 
       document.body.style.position = "fixed";
-      document.body.style.top = `-${scrollY}px`;
+      document.body.style.top = `-${lockedAt.current}px`;
       document.body.style.width = "100%";
       document.body.style.overflow = "hidden";
-    } else {
-      const scrollY = document.body.style.top;
-      document.body.style.position = "";
-      document.body.style.top = "";
-      document.body.style.width = "";
-      document.body.style.overflow = "";
-
-      if (scrollY) {
-        window.scrollTo(0, parseInt(scrollY || "0") * -1);
-      }
+    } else if (lockedAt.current !== null) {
+      window.scrollTo({ top: lockedAt.current, behavior: "instant" });
+      lockedAt.current = null;
     }
 
     return () => {
@@ -241,513 +229,104 @@ export default function MobileFilterDrawer({
               damping: 25,
               stiffness: 300,
             }}
-            className="fixed inset-0 bg-white dark:bg-gray-900 z-[60] overflow-hidden lg:hidden flex flex-col"
+            className="fixed inset-0 bg-background z-[60] overflow-hidden lg:hidden flex flex-col"
             data-testid="mobile-filter-drawer"
             role="dialog"
-            aria-label="Filter options"
             aria-modal="true"
             aria-labelledby="filter-drawer-title"
           >
-            {/* Fixed Header with Apply Button */}
-            <div className="flex-shrink-0 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex items-center justify-between p-4">
-                <div className="flex items-center gap-3">
-                  <Icon
-                    name="filter"
-                    size="default"
-                    className="text-orange-600"
-                  />
-                  <h2
-                    id="filter-drawer-title"
-                    className="text-lg font-semibold text-gray-900 dark:text-gray-100"
-                  >
-                    Filters
-                  </h2>
-                  {activeFilterCount > 0 && (
-                    <span className="bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 px-2.5 py-1 rounded-full text-sm font-medium">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={onClose}
-                  className="h-10 w-10 hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-600 dark:focus:ring-orange-400"
-                  aria-label="Close filters"
-                >
-                  <Icon name="x" size="default" />
-                </Button>
-              </div>
-
-              {/* Action Buttons in Header */}
-              <div className="px-4 pb-3 space-y-2">
-                <Button
-                  onClick={onClose}
-                  className="w-full bg-orange-600 hover:bg-orange-700 text-white font-medium py-3"
-                >
-                  {applyLabel(matchCount)}
-                </Button>
-                {activeFilterCount > 0 && (
-                  <Button
-                    onClick={handleReset}
-                    variant="outline"
-                    className="w-full border-orange-600 text-orange-600 hover:bg-orange-50 dark:border-orange-400 dark:text-orange-400 dark:hover:bg-orange-950/30 font-medium py-3"
-                  >
-                    Reset All Filters
-                  </Button>
-                )}
-              </div>
+            <div className="flex flex-shrink-0 items-center gap-3 border-b border-line py-2 pl-4 pr-2">
+              <h2 id="filter-drawer-title" className="font-display text-lg font-bold text-ink">
+                Filters
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close filters"
+                className="ml-auto grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
             </div>
 
-            {/* Scrollable Content */}
+            <div className="flex-1 space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain p-4">
+              <FilterFields
+                show={filterConfig}
+                organizationFilter={organizationFilter}
+                setOrganizationFilter={setOrganizationFilter}
+                organizations={organizations}
+                sexFilter={sexFilter}
+                setSexFilter={setSexFilter}
+                sexOptions={dynamicSexOptions}
+                sizeFilter={sizeFilter}
+                setSizeFilter={setSizeFilter}
+                sizeOptions={dynamicSizeOptions}
+                ageCategoryFilter={ageCategoryFilter}
+                setAgeCategoryFilter={setAgeCategoryFilter}
+                ageOptions={dynamicAgeOptions}
+                availableCountryFilter={availableCountryFilter}
+                setAvailableCountryFilter={setAvailableCountryFilter}
+                availableCountries={availableCountries}
+                lifestyleFilters={lifestyleFilters}
+                setLifestyleFilter={setLifestyleFilter}
+                filterCounts={filterCounts}
+                breedField={
+                  <FilterSelect
+                    label="Filter by breed"
+                    value={standardizedBreedFilter || FILTER_DEFAULTS.BREED}
+                    onChange={(value) => setStandardizedBreedFilter?.(value)}
+                    options={[FILTER_DEFAULTS.BREED, ...breedOptions].map((breed) => ({ value: breed, label: breed }))}
+                  />
+                }
+              />
+
+              {/* Breed pages; the catalog uses the search at the top */}
+              {filterConfig.showSearch && (
+                <section className="space-y-2">
+                  <label htmlFor="drawer-search" className="block">
+                    <FilterHeading>Search these dogs</FilterHeading>
+                  </label>
+                  <input
+                    id="drawer-search"
+                    data-testid="search-input"
+                    type="search"
+                    value={searchText}
+                    placeholder="Name or breed"
+                    autoComplete="off"
+                    enterKeyHint="search"
+                    onChange={(e) => {
+                      setSearchText(e.target.value);
+                      debouncedSearch(e.target.value);
+                    }}
+                    className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink placeholder:text-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </section>
+              )}
+            </div>
+
+            {/* Within reach of the thumb, whatever is scrolled above it (#836) */}
             <div
-              className="flex-1 overflow-y-auto overflow-x-hidden"
-              style={{
-                paddingBottom: "env(safe-area-inset-bottom, 20px)",
-                WebkitOverflowScrolling: "touch",
-              }}
+              className="flex flex-shrink-0 gap-2 border-t border-line bg-surface px-4 pt-3"
+              style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
             >
-              <div className="p-4 space-y-6">
-                {/* Filter Sections */}
-                {filterConfig.showShipsTo ? (
-                  <FilterSection
-                    id="ships-to-country"
-                    title="Adoptable to Country"
-                    defaultOpen={false}
-                    count={sectionCounts.shipsToCountry}
-                  >
-                    {/* Hidden Location Select for E2E Tests */}
-                    <div className="absolute -left-[9999px] w-1 h-1 overflow-hidden">
-                      <select
-                        data-testid="location-filter"
-                        value={availableCountryFilter}
-                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                          setAvailableCountryFilter(e.target.value)
-                        }
-                      >
-                        {availableCountries.map((country) => (
-                          <option key={country} value={country}>
-                            {countryOptionLabel(country)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <Select
-                        value={availableCountryFilter}
-                        onValueChange={setAvailableCountryFilter}
-                      >
-                        <SelectTrigger
-                          className="select-focus enhanced-hover enhanced-focus-select focus:ring-2 focus:ring-orange-600 focus:border-orange-600 transition-colors duration-200"
-                          style={{ minHeight: "48px" }}
-                          aria-label="Filter by adoptable country"
-                        >
-                          <SelectValue placeholder="Select country" />
-                        </SelectTrigger>
-                        <SelectContent className="max-h-48">
-                          {availableCountries.map((country) => (
-                            <SelectItem key={country} value={country}>
-                              {countryOptionLabel(country)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </FilterSection>
-                ) : null}
-
-                {/* 2. Size Filter - PHYSICAL CONSTRAINT */}
-                {filterConfig.showSize && (
-                  <div
-                    className={`space-y-3 ${sectionCounts.size > 0 ? "filter-section-active" : ""}`}
-                    role="region"
-                  >
-                    <div className="flex items-center gap-2 mb-3">
-                      <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wider">
-                        Size
-                      </h4>
-                      {sectionCounts.size > 0 && (
-                        <span className="inline-flex bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 px-2 rounded-full text-xs">
-                          ({sectionCounts.size})
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Hidden Size Select for E2E Tests */}
-                    <div className="absolute -left-[9999px] w-1 h-1 overflow-hidden">
-                      <select
-                        data-testid="size-filter"
-                        value={sizeFilter === FILTER_DEFAULTS.SIZE ? "any" : sizeFilter}
-                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                          setSizeFilter(
-                            e.target.value === "any"
-                              ? FILTER_DEFAULTS.SIZE
-                              : e.target.value,
-                          )
-                        }
-                      >
-                        <option value="any">{FILTER_DEFAULTS.SIZE}</option>
-                        {dynamicSizeOptions
-                          .filter((size) => size !== FILTER_DEFAULTS.SIZE)
-                          .map((size) => (
-                            <option key={size} value={size}>
-                              {size}
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-
-                    <div
-                      data-testid="size-button-grid"
-                      className="grid grid-cols-2 gap-2"
-                    >
-                      {dynamicSizeOptions.map((size) => {
-                        const isActive = sizeFilter === size;
-                        return (
-                          <Button
-                            key={size}
-                            data-testid={`size-button-${size}`}
-                            variant="outline"
-                            onClick={() => setSizeFilter(size)}
-                            className={`justify-start cross-browser-transition hover:scale-[1.02] focus:scale-[1.02] interactive-enhanced enhanced-focus-button mobile-touch-target ${
-                              isActive
-                                ? "bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-800 hover:bg-orange-200 dark:hover:bg-orange-900/50 cross-browser-shadow"
-                                : "bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 hover:shadow-sm"
-                            }`}
-                            style={{ minHeight: "48px" }}
-                            aria-pressed={isActive}
-                          >
-                            {size}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* 3. Age Filter - LIFE STAGE PREFERENCE */}
-                {filterConfig.showAge && (
-                  <div
-                    className={`space-y-3 ${sectionCounts.age > 0 ? "filter-section-active" : ""}`}
-                    role="region"
-                  >
-                    <div className="flex items-center gap-2 mb-3">
-                      <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wider">
-                        Age
-                      </h4>
-                      {sectionCounts.age > 0 && (
-                        <span className="inline-flex bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 px-2 rounded-full text-xs">
-                          ({sectionCounts.age})
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Hidden Age Select for E2E Tests */}
-                    <div className="absolute -left-[9999px] w-1 h-1 overflow-hidden">
-                      <select
-                        data-testid="age-filter"
-                        value={
-                          ageCategoryFilter === FILTER_DEFAULTS.AGE
-                            ? "any"
-                            : ageCategoryFilter
-                        }
-                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                          setAgeCategoryFilter(
-                            e.target.value === "any"
-                              ? FILTER_DEFAULTS.AGE
-                              : e.target.value,
-                          )
-                        }
-                      >
-                        <option value="any">{FILTER_DEFAULTS.AGE}</option>
-                        {dynamicAgeOptions
-                          .filter((age) => age !== FILTER_DEFAULTS.AGE)
-                          .map((age) => (
-                            <option key={age} value={age}>
-                              {age}
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-
-                    <div
-                      data-testid="age-button-grid"
-                      className="grid grid-cols-2 gap-2"
-                    >
-                      {dynamicAgeOptions.map((age) => {
-                        const isActive = ageCategoryFilter === age;
-                        return (
-                          <Button
-                            key={age}
-                            data-testid={`age-button-${age}`}
-                            variant="outline"
-                            onClick={() => setAgeCategoryFilter(age)}
-                            className={`justify-start cross-browser-transition hover:scale-[1.02] focus:scale-[1.02] interactive-enhanced enhanced-focus-button mobile-touch-target ${
-                              isActive
-                                ? "bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-800 hover:bg-orange-200 dark:hover:bg-orange-900/50 cross-browser-shadow"
-                                : "bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 hover:shadow-sm"
-                            }`}
-                            style={{ minHeight: "48px" }}
-                            aria-pressed={isActive}
-                          >
-                            {age}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* 4. Sex Filter - BASIC PREFERENCE */}
-                {filterConfig.showSex && (
-                  <div
-                    className={`space-y-3 ${sectionCounts.sex > 0 ? "filter-section-active" : ""}`}
-                    role="region"
-                  >
-                    <div className="flex items-center gap-2 mb-3">
-                      <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wider">
-                        Sex
-                      </h4>
-                      {sectionCounts.sex > 0 && (
-                        <span className="inline-flex bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 px-2 rounded-full text-xs">
-                          ({sectionCounts.sex})
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Hidden Sex Select for E2E Tests */}
-                    <div className="absolute -left-[9999px] w-1 h-1 overflow-hidden">
-                      <select
-                        data-testid="sex-filter"
-                        value={sexFilter === FILTER_DEFAULTS.SEX ? "any" : sexFilter}
-                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                          setSexFilter(
-                            e.target.value === "any" ? FILTER_DEFAULTS.SEX : e.target.value,
-                          )
-                        }
-                      >
-                        <option value="any">{FILTER_DEFAULTS.SEX}</option>
-                        {dynamicSexOptions
-                          .filter((sex) => sex !== FILTER_DEFAULTS.SEX)
-                          .map((sex) => (
-                            <option key={sex} value={sex}>
-                              {sex}
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-
-                    <div
-                      data-testid="sex-button-grid"
-                      className="grid grid-cols-3 gap-2"
-                    >
-                      {dynamicSexOptions.map((sex) => {
-                        const isActive = sexFilter === sex;
-                        return (
-                          <Button
-                            key={sex}
-                            data-testid={`sex-button-${sex}`}
-                            variant="outline"
-                            onClick={() => setSexFilter(sex)}
-                            className={`justify-center cross-browser-transition hover:scale-[1.02] focus:scale-[1.02] interactive-enhanced enhanced-focus-button mobile-touch-target ${
-                              isActive
-                                ? "bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-800 hover:bg-orange-200 dark:hover:bg-orange-900/50 cross-browser-shadow"
-                                : "bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 hover:shadow-sm"
-                            }`}
-                            style={{ minHeight: "48px" }}
-                            aria-pressed={isActive}
-                          >
-                            {sex}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {lifestyleFilters && setLifestyleFilter && (
-                  <LifestyleFilters
-                    values={lifestyleFilters}
-                    onChange={setLifestyleFilter}
-                    counts={filterCounts?.lifestyle}
-                  />
-                )}
-
-                {/* 5. Breed Filter - Direct search like Name filter */}
-                {filterConfig.showBreed && (
-                  <div
-                    className={`space-y-3 ${sectionCounts.breed > 0 ? "filter-section-active" : ""}`}
-                    role="region"
-                  >
-                    <div className="flex items-center gap-2 mb-3">
-                      <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wider">
-                        Breed
-                      </h4>
-                      {sectionCounts.breed > 0 && (
-                        <span className="inline-flex bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 px-2 rounded-full text-xs">
-                          ({sectionCounts.breed})
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Hidden Breed Select for E2E tests */}
-                    <div className="absolute -left-[9999px] w-1 h-1 overflow-hidden">
-                      <select
-                        data-testid="breed-filter"
-                        value={
-                          standardizedBreedFilter === FILTER_DEFAULTS.BREED
-                            ? "any"
-                            : standardizedBreedFilter
-                        }
-                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                          setStandardizedBreedFilter?.(
-                            e.target.value === "any"
-                              ? FILTER_DEFAULTS.BREED
-                              : e.target.value,
-                          )
-                        }
-                      >
-                        <option value="any">{FILTER_DEFAULTS.BREED}</option>
-                        {standardizedBreeds
-                          .filter((breed) => breed !== FILTER_DEFAULTS.BREED)
-                          .map((breed) => (
-                            <option key={breed} value={breed}>
-                              {breed}
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-
-                    <Select
-                      value={standardizedBreedFilter || FILTER_DEFAULTS.BREED}
-                      onValueChange={(value: string) => setStandardizedBreedFilter?.(value)}
-                    >
-                      <SelectTrigger
-                        aria-label="Filter by breed"
-                        className="select-focus enhanced-hover enhanced-focus-select focus:ring-2 focus:ring-orange-600 focus:border-orange-600 transition-colors duration-200 h-12"
-                      >
-                        <SelectValue placeholder="Select breed" />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-72">
-                        <SelectItem value={FILTER_DEFAULTS.BREED}>{FILTER_DEFAULTS.BREED}</SelectItem>
-                        {breedOptions.map((breed) => (
-                          <SelectItem key={breed} value={breed}>
-                            {breed}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-
-                {/* 6. Organization Filter - Direct select like other filters */}
-                {filterConfig.showOrganization && (
-                  <div
-                    className={`space-y-3 ${sectionCounts.organization > 0 ? "filter-section-active" : ""}`}
-                    role="region"
-                  >
-                    <div className="flex items-center gap-2 mb-3">
-                      <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wider">
-                        Organization
-                      </h4>
-                      {sectionCounts.organization > 0 && (
-                        <span className="inline-flex bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 px-2 rounded-full text-xs">
-                          ({sectionCounts.organization})
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Hidden Organization Select for E2E Tests */}
-                    <div className="absolute -left-[9999px] w-1 h-1 overflow-hidden">
-                      <select
-                        data-testid="organization-filter"
-                        value={organizationFilter || FILTER_DEFAULTS.ORGANIZATION}
-                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setOrganizationFilter(e.target.value)}
-                      >
-                        {organizations.map((org) => (
-                          <option
-                            key={org.id ?? FILTER_DEFAULTS.ORGANIZATION}
-                            value={org.id != null ? org.id.toString() : FILTER_DEFAULTS.ORGANIZATION}
-                          >
-                            {org.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <Select
-                      value={organizationFilter || FILTER_DEFAULTS.ORGANIZATION}
-                      onValueChange={setOrganizationFilter}
-                    >
-                      <SelectTrigger
-                        className="select-focus enhanced-hover enhanced-focus-select focus:ring-2 focus:ring-orange-600 focus:border-orange-600 transition-colors duration-200"
-                        style={{ minHeight: "48px" }}
-                      >
-                        <SelectValue>
-                          {organizationFilter === FILTER_DEFAULTS.ORGANIZATION || !organizationFilter
-                            ? "Any Organization"
-                            : organizations.find(
-                                (org) =>
-                                  org.id?.toString() === organizationFilter,
-                              )?.name || "Any Organization"}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {organizations.map((org) => (
-                          <SelectItem
-                            key={org.id ?? FILTER_DEFAULTS.ORGANIZATION}
-                            value={org.id != null ? org.id.toString() : FILTER_DEFAULTS.ORGANIZATION}
-                          >
-                            {org.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-
-                {/* 7. Search these dogs (breed pages; the catalog uses the search at the top) */}
-                {filterConfig.showSearch && (
-                  <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                    <label
-                      htmlFor="drawer-search"
-                      className="mb-2 block text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wider"
-                    >
-                      Search these dogs
-                    </label>
-                    <input
-                      id="drawer-search"
-                      data-testid="search-input"
-                      type="search"
-                      value={searchText}
-                      placeholder="Name or breed"
-                      autoComplete="off"
-                      enterKeyHint="search"
-                      onChange={(e) => {
-                        setSearchText(e.target.value);
-                        debouncedSearch(e.target.value);
-                      }}
-                      className="mobile-form-input h-12 w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 placeholder:text-gray-500 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-400"
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Footer with Clear All Button */}
-            {activeFilterCount > 0 && (
-              <div className="flex-shrink-0 p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+              {activeFilterCount > 0 && (
                 <button
+                  type="button"
                   data-testid="clear-all-filters"
-                  className="w-full text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950/30 font-medium py-3 px-4 rounded-lg transition-colors duration-200 interactive-enhanced enhanced-focus-button focus:ring-2 focus:ring-orange-600"
                   onClick={handleReset}
+                  className="h-12 shrink-0 rounded-xl border border-line px-4 font-semibold text-ink hover:bg-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  Clear All Filters
+                  Clear all ({activeFilterCount})
                 </button>
-              </div>
-            )}
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-12 flex-1 rounded-xl bg-orange-600 font-semibold text-white hover:bg-orange-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                {applyLabel(matchCount)}
+              </button>
+            </div>
           </motion.div>
         </>
       )}

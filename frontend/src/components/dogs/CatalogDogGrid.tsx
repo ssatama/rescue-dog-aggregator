@@ -90,7 +90,9 @@ function VirtualRows({ dogs, columns, listContext }: { dogs: Dog[]; columns: num
   // those changes the page's height, so watch that.
   useLayoutEffect(() => {
     const measure = (): void => {
-      if (listRef.current) setScrollMargin(listRef.current.getBoundingClientRect().top + window.scrollY);
+      // From the body's top, not window.scrollY: that is 0 while the open filter
+      // drawer pins the page, and filtering there then drew no rows at all
+      if (listRef.current) setScrollMargin(listRef.current.getBoundingClientRect().top - document.body.getBoundingClientRect().top);
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;

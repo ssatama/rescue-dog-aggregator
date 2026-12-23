@@ -77,7 +77,7 @@ export default async function DogsPageOptimized(): Promise<React.JSX.Element> {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: collectionJsonLd }}
       />
-      <Suspense fallback={<ServerDogListing title={title} intro="Browse adoptable dogs from verified European rescue organizations." dogs={initialDogs} />}>
+      <Suspense fallback={<ServerDogListing title={title} dogs={initialDogs} />}>
         <DogsPageClientSimplified
           initialDogs={initialDogs}
           metadata={metadata}

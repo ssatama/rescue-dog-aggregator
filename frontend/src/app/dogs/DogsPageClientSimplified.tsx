@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
 } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -12,9 +13,8 @@ import DogCardSkeletonOptimized from "../../components/ui/DogCardSkeletonOptimiz
 import CatalogDogGrid from "../../components/dogs/CatalogDogGrid";
 import EmptyState from "../../components/ui/EmptyState";
 import { Button } from "@/components/ui/button";
-import { Filter, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import Breadcrumbs from "../../components/ui/Breadcrumbs";
 import GlobalSearch from "../../components/search/GlobalSearch";
 import OnlyAdoptableSwitch from "../../components/location/OnlyAdoptableSwitch";
@@ -31,6 +31,7 @@ import type {
 import type { FilterConfig } from "../../types/filterComponents";
 import { AGE_OPTIONS, FILTER_DEFAULTS, SIZE_OPTIONS } from "@/constants/filters";
 import { DOG_GRID } from "@/constants/layout";
+import { cn } from "@/lib/utils";
 
 const SIDEBAR_KEY = "catalog-filters-hidden";
 
@@ -73,7 +74,7 @@ const CATALOG_DRAWER_CONFIG: FilterConfig = {
 const DesktopFilters = dynamic(
   () => import("../../components/filters/DesktopFilters"),
   {
-    loading: () => <div className="w-64 h-96 bg-muted animate-pulse rounded" />,
+    loading: () => <div className="h-96 w-72 rounded-2xl border border-line bg-surface" />,
     ssr: false,
   },
 );
@@ -142,6 +143,22 @@ export default function DogsPageClientSimplified({
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [sidebarHidden, toggleSidebar] = useSidebarHidden();
 
+  // Far down the list, a new order or filter would leave the visitor at the end
+  // of a shorter one, or in the footer: go back to its start, count included
+  const listColumn = useRef<HTMLDivElement>(null);
+  const showListStart = useCallback(() => {
+    const column = listColumn.current;
+    if (column && column.getBoundingClientRect().top < 0) column.scrollIntoView({ block: "start", behavior: "instant" });
+  }, []);
+
+  // The page can't scroll under the open drawer, so a change there waits for it to close
+  const changedInSheet = useRef(false);
+  useEffect(() => {
+    if (isSheetOpen || !changedInSheet.current) return;
+    changedInSheet.current = false;
+    showListStart();
+  }, [isSheetOpen, showListStart]);
+
   const applyFilters = useCallback(
     (changes: Record<string, string | undefined>) => {
       // A region belongs to one country, so a new country (or none) drops it
@@ -153,8 +170,9 @@ export default function DogsPageClientSimplified({
 
       filterState.updateURL(newFilters, 1);
       pagination.resetForNewFilters(newFilters);
+      if (isSheetOpen) changedInSheet.current = true;
     },
-    [filterState, pagination],
+    [filterState, pagination, isSheetOpen],
   );
 
   const handleFilterChange = useCallback(
@@ -176,11 +194,14 @@ export default function DogsPageClientSimplified({
     [handleFilterChange],
   );
 
+  const { standardizedBreeds } = metadata;
   const handleBreedTyped = useCallback(
     (breed: string) => {
-      applyFilters({ breedFilter: breed });
+      // The API matches breeds to the letter: "podenco" means the listed "Podenco"
+      const listed = standardizedBreeds?.find((name) => name.toLowerCase() === breed.trim().toLowerCase());
+      applyFilters({ breedFilter: listed ?? breed });
     },
-    [applyFilters],
+    [applyFilters, standardizedBreeds],
   );
 
   const handleBreedClear = useCallback(() => {
@@ -188,7 +209,13 @@ export default function DogsPageClientSimplified({
   }, [handleFilterChange]);
 
   // Sort is not a filter: it fires sort_changed (in SortMenu), not filter_applied
-  const setSort = useCallback((sort: string) => applyFilters({ sortFilter: sort }), [applyFilters]);
+  const setSort = useCallback(
+    (sort: string) => {
+      applyFilters({ sortFilter: sort });
+      showListStart();
+    },
+    [applyFilters, showListStart],
+  );
 
   // Filters the landing page itself sets (age on /dogs/puppies) cannot be removed there
   const pageFixedFilters = useMemo(
@@ -262,7 +289,8 @@ export default function DogsPageClientSimplified({
     // Stay on this page: the fixed filters come from it, not from the URL
     router.replace(sort === FILTER_DEFAULTS.SORT ? pathname : `${pathname}?sort=${sort}`, { scroll: false });
     pagination.resetAll(defaultFilters);
-  }, [router, pathname, initialParams?.age_category, initialParams?.location_country, initialParams?.available_country, initialParams?.primary_breed, initialParams?.breed_group, initialParams?.organization_id, filterState, pagination]);
+    if (isSheetOpen) changedInSheet.current = true;
+  }, [router, pathname, initialParams?.age_category, initialParams?.location_country, initialParams?.available_country, initialParams?.primary_breed, initialParams?.breed_group, initialParams?.organization_id, filterState, pagination, isSheetOpen]);
 
   // The count is of all dogs, so it goes once filters show fewer
   const heading = filterState.activeFilterCount > 0 ? "Rescue dogs" : title;
@@ -270,68 +298,16 @@ export default function DogsPageClientSimplified({
 
   const content = (
     <>
-
-      {/* Mobile Sticky Header with Breadcrumb and Filter Button */}
-      {!hideHero && (
-        <div className="lg:hidden sticky top-16 z-20 bg-background dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
-          {/* Add spacing at the top */}
-          <div className="h-2 bg-background dark:bg-gray-900"></div>
-
-          {!hideBreadcrumbs && (
-            <div className="flex justify-between items-center px-4 py-3">
-              {/* Breadcrumb Navigation (left side) */}
-              <nav className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                <span
-                  className="hover:text-gray-900 dark:hover:text-white cursor-pointer transition-colors"
-                  onClick={() => router.push("/")}
-                >
-                  Home
-                </span>
-                <span>/</span>
-                <span className="font-medium text-gray-900 dark:text-white">
-                  Find Dogs
-                </span>
-              </nav>
-            </div>
-          )}
-
-          {/* Mobile Page Title with Filter Button */}
-          <div className="px-4 pb-3 bg-background dark:bg-gray-900 flex justify-between items-center">
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">{heading}</h1>
-
-            {/* Enhanced Filter Button - inline with title */}
-            <Button
-              onClick={() => setIsSheetOpen(true)}
-              variant="default"
-              size="lg"
-              className="rounded-full shadow-lg bg-orange-500 hover:bg-orange-600 text-white p-3 relative"
-              aria-label="Open filters"
-            >
-              <Filter className="w-6 h-6" />
-              {filterState.activeFilterCount > 0 && (
-                <Badge
-                  variant="destructive"
-                  className="absolute -top-2 -right-2 px-2 py-0.5 text-xs font-bold min-w-[20px] h-5"
-                >
-                  {filterState.activeFilterCount}
-                </Badge>
-              )}
-            </Button>
-          </div>
-        </div>
-      )}
-
-
       {/* Layout's <main> gives the 16px phone gutter; this lines the edges up
           with the header's from 640px */}
       <div
         data-testid="dogs-page-container"
-        className="mx-auto max-w-7xl py-6 sm:px-2 lg:px-4 lg:py-8"
+        className={cn(
+          "mx-auto max-w-7xl sm:px-2 lg:px-4",
+          // A page with its own heading above keeps a gap to it
+          hideHero ? "py-6 lg:py-8" : "-mt-5 pb-6 lg:mt-0 lg:pb-8",
+        )}
       >
-        {/* Phones: the header has no search field, so it sits at the top. Not
-            on a breed, rescue or landing page: its search would leave for /dogs and them */}
-        {pageFixedFilters.length === 0 && <GlobalSearch surface="mobile" className="mb-4 sm:hidden" />}
-
         {/* Desktop Breadcrumbs - Hidden on Mobile */}
         {!hideBreadcrumbs && (
           <div className="hidden lg:block">
@@ -339,27 +315,15 @@ export default function DogsPageClientSimplified({
           </div>
         )}
 
-        {/* Desktop Page header */}
-        {!hideHero && (
-          <div className="mb-6 hidden lg:block text-center">
-            <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">{heading}</h1>
-            <p className="mt-2 text-base text-gray-600 dark:text-gray-400">
-              Browse adoptable dogs from{" "}
-              {metadata?.organizations?.filter(
-                (org: { id: number | string | null }) => org.id !== null,
-              ).length || "multiple"}{" "}
-              verified rescue organizations across{" "}
-              {metadata?.locationCountries?.filter(
-                (c: string) => c !== "Any country",
-              ).length || "multiple"}{" "}
-              countries. Filter by breed, size, age and location.
-            </p>
-          </div>
-        )}
+        {!hideHero && <h1 className="mb-3 font-display text-2xl font-bold tracking-tight text-ink lg:mb-6 lg:text-3xl">{heading}</h1>}
+
+        {/* Phones: the header has no search field, so it sits at the top. Not
+            on a breed, rescue or landing page: its search would leave for /dogs and them */}
+        {pageFixedFilters.length === 0 && <GlobalSearch surface="mobile" className="mb-1 sm:hidden" />}
 
         <div className="flex gap-8">
           {/* Filter sidebar from 1024px, which the visitor can hide; a sheet below */}
-          <aside className={sidebarHidden ? "hidden" : "hidden lg:block w-72 flex-shrink-0"}>
+          <div className={sidebarHidden ? "hidden" : "hidden lg:block w-72 flex-shrink-0"}>
             <DesktopFilters
               // Search is edited in the header; it still counts as a filter
               searchQuery={filterState.filters.searchQuery}
@@ -423,10 +387,10 @@ export default function DogsPageClientSimplified({
               // Dynamic filter counts
               filterCounts={pagination.filterCounts}
             />
-          </aside>
+          </div>
 
           {/* Main content area */}
-          <div className="flex-1 min-w-0">
+          <div ref={listColumn} className="min-w-0 flex-1 scroll-mt-16">
             {pagination.error && (
               <Alert variant="destructive" className="mb-4">
                 <AlertTitle>Error</AlertTitle>
@@ -443,17 +407,17 @@ export default function DogsPageClientSimplified({
               onClearAll={handleResetFilters}
               onSortChange={setSort}
               sidebar={{ shown: !sidebarHidden, onToggle: toggleSidebar }}
-              onOpenFilters={hideHero ? () => setIsSheetOpen(true) : undefined}
+              onOpenFilters={() => setIsSheetOpen(true)}
               activeFilterCount={filterState.activeFilterCount}
-            />
-
-            {/* Labels come from the visitor's country; hiding the rest is opt-in (#493) */}
-            <OnlyAdoptableSwitch
-              countryOptions={metadata?.availableCountries || []}
-              value={filterState.filters.availableCountryFilter}
-              onChange={setAvailableCountry}
-              className="mb-4"
-            />
+            >
+              {/* Labels come from the visitor's country; hiding the rest is opt-in (#493) */}
+              <OnlyAdoptableSwitch
+                countryOptions={metadata?.availableCountries || []}
+                value={filterState.filters.availableCountryFilter}
+                onChange={setAvailableCountry}
+                className="max-lg:mb-3"
+              />
+            </CatalogToolbar>
 
             {/* Dogs Grid */}
             <div
