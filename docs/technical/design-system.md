@@ -77,9 +77,10 @@ aspect, framing, some tiny or blurry), so design for the worst case.
 - **Never upscale past the source.** The loader asks the CDN for a width, and
   images.rescuedogs.me returns at most the original width.
 - **Fit odd shapes whole over a blurred copy of themselves**, never a harsh
-  crop. `CardPhoto` in `components/dogs/DogCard.tsx` fills the 4:3 frame only
-  when the aspect is between 0.95 and 1.6 and the photo is at least as wide as
-  the frame; anything taller, wider or smaller is shown whole.
+  crop. `CardPhoto` in `components/dogs/DogCard.tsx` fills the square frame
+  only when the aspect is between 0.7 and 1.55 and the photo is at least as wide
+  as the frame; anything taller, wider or smaller is shown whole. Square rather
+  than 4:3, because small rescues mostly post upright phone photos (#834).
 - **Stable layouts.** Frames have a fixed aspect, so a slow or odd photo never
   moves the page.
 - **Galleries.** `animals.images` holds up to 8 photos per dog (see

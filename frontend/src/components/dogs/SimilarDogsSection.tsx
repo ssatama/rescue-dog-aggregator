@@ -65,7 +65,7 @@ export default function SimilarDogsSection({
       {ordered === null ? (
         <div data-testid="similar-dogs-loading" className={GRID} aria-hidden="true">
           {Array.from({ length: SIMILAR_COUNT }, (_, i) => (
-            <div key={i} className="aspect-[4/3] animate-pulse rounded-2xl bg-soft" />
+            <div key={i} className="aspect-square animate-pulse rounded-2xl bg-soft" />
           ))}
         </div>
       ) : (

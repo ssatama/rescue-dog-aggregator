@@ -53,7 +53,7 @@ describe("SwipeCard (#499)", () => {
     renderCard(buddy);
     expect(screen.getByRole("heading", { name: "Buddy" })).toBeInTheDocument();
     expect(screen.getByText("Golden Retriever · Young · Male")).toBeInTheDocument();
-    expect(screen.getByText("Happy Paws Rescue · United Kingdom")).toBeInTheDocument();
+    expect(screen.getByText("United Kingdom · Happy Paws Rescue")).toBeInTheDocument();
     expect(screen.getByText(/Adoptable to you/)).toBeInTheDocument();
   });
 

@@ -18,7 +18,7 @@ const DogCardSkeletonOptimized = React.memo(function DogCardSkeletonOptimized({
         aria-label="Loading dog information"
       >
         <div className="w-32 md:w-full flex-shrink-0">
-          <div className={`aspect-[4/3] ${baseClasses}`} />
+          <div className={`aspect-square ${baseClasses}`} />
         </div>
         <div className="flex-1 p-3 md:p-4 space-y-2">
           <div className={`h-5 w-3/4 rounded ${baseClasses}`} />
@@ -40,7 +40,7 @@ const DogCardSkeletonOptimized = React.memo(function DogCardSkeletonOptimized({
       role="status"
       aria-label="Loading dog information"
     >
-      <div className={`aspect-[4/3] relative ${baseClasses}`}>
+      <div className={`aspect-square relative ${baseClasses}`}>
         {priority && (
           <div className="absolute top-2 left-2 h-6 w-12 rounded-full bg-muted/70" />
         )}

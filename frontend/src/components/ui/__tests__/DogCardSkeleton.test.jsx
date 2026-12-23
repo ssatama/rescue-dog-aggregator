@@ -18,9 +18,9 @@ describe("DogCardSkeleton", () => {
 
       // Check for image skeleton with aspect ratio
       const skeleton = screen.getByTestId("dog-card-skeleton");
-      const imageSkeleton = skeleton.querySelector(".aspect-\\[4\\/3\\]");
+      const imageSkeleton = skeleton.querySelector(".aspect-square");
       expect(imageSkeleton).toBeInTheDocument();
-      expect(imageSkeleton).toHaveClass("aspect-[4/3]", "animate-pulse");
+      expect(imageSkeleton).toHaveClass("aspect-square", "animate-pulse");
 
       // Check for content area with padding
       const contentArea = skeleton.querySelector(".p-4");
@@ -46,12 +46,12 @@ describe("DogCardSkeleton", () => {
       expect(shimmerElements.length).toBeGreaterThan(0);
     });
 
-    it("matches DogCard aspect ratio (4:3)", () => {
+    it("matches DogCard aspect ratio (square)", () => {
       render(<DogCardSkeleton />);
 
       const skeleton = screen.getByTestId("dog-card-skeleton");
-      const imageArea = skeleton.querySelector(".aspect-\\[4\\/3\\]");
-      expect(imageArea).toHaveClass("aspect-[4/3]");
+      const imageArea = skeleton.querySelector(".aspect-square");
+      expect(imageArea).toHaveClass("aspect-square");
     });
   });
 

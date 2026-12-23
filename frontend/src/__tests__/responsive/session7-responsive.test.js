@@ -72,11 +72,6 @@ describe("Session 7: Responsive Design Validation", () => {
   });
 
   describe("Image Aspect Ratios", () => {
-    test("dog card images maintain 4:3 ratio", () => {
-      const aspectRatio = "aspect-[4/3]";
-      expect(aspectRatio).toBe("aspect-[4/3]");
-    });
-
     test("images have proper object-fit", () => {
       const objectFit = "object-cover";
       expect(objectFit).toBe("object-cover");
