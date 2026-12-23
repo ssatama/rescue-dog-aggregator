@@ -47,8 +47,8 @@ jest.mock("../../../components/favorites/FilterPanel", () => {
   };
 });
 
-jest.mock("../../../components/favorites/CompareMode", () => {
-  return function CompareMode({ dogs }: { dogs: Dog[] }) {
+jest.mock("../../../components/favorites/CompareTable", () => {
+  return function CompareTable({ dogs }: { dogs: Dog[] }) {
     return <div data-testid="compare-mode">{dogs.length} compared</div>;
   };
 });

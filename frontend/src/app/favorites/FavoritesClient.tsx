@@ -17,7 +17,6 @@ import NoLongerListed, {
   type SimilarLink,
 } from "../../components/favorites/NoLongerListed";
 import FilterPanelSkeleton from "../../components/ui/FilterPanelSkeleton";
-import CompareSkeleton from "../../components/ui/CompareSkeleton";
 import { trackFavoritesPageView } from "@/lib/monitoring/breadcrumbs";
 import { trackAdoptionLinkClicked, trackFavoritesViewed } from "@/lib/analytics";
 import { useVisitorLocation } from "@/lib/visitorLocation";
@@ -34,10 +33,7 @@ const FilterPanel = dynamic(() => import("../../components/favorites/FilterPanel
   ssr: false,
 });
 
-const CompareMode = dynamic(() => import("../../components/favorites/CompareMode"), {
-  loading: () => <CompareSkeleton />,
-  ssr: false,
-});
+const CompareTable = dynamic(() => import("../../components/favorites/CompareTable"), { ssr: false });
 
 /** Filters only earn their space on a long list (#498). */
 const FILTER_FROM = 7;
@@ -127,7 +123,7 @@ function FavoritesPageContent(): React.JSX.Element {
     favoritesRef.current = favorites;
   }, [favorites]);
   const [filterIds, setFilterIds] = useState<Set<string | number> | null>(null);
-  const [showCompareMode, setShowCompareMode] = useState(false);
+  const [comparing, setComparing] = useState(false);
 
   // Load favorites from a shared link on mount
   useEffect(() => {
@@ -259,7 +255,7 @@ function FavoritesPageContent(): React.JSX.Element {
         {!loading && (
           <div className="flex gap-2 sm:ml-auto">
             {shown.length >= 2 && (
-              <button type="button" onClick={() => setShowCompareMode(true)} className={SECONDARY_BUTTON}>
+              <button type="button" onClick={() => setComparing(true)} className={SECONDARY_BUTTON}>
                 Compare
               </button>
             )}
@@ -367,7 +363,7 @@ function FavoritesPageContent(): React.JSX.Element {
         </>
       )}
 
-      {showCompareMode && <CompareMode dogs={shown} onClose={() => setShowCompareMode(false)} />}
+      {comparing && <CompareTable dogs={shown} onClose={() => setComparing(false)} />}
     </div>
   );
 }
