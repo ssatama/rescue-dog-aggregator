@@ -195,22 +195,6 @@ describe("SwipeOnboarding", () => {
       ).toBeInTheDocument();
     });
 
-    it("should show size icons", async () => {
-      render(<SwipeOnboarding onComplete={mockOnComplete} />);
-
-      await waitFor(() => {
-        expect(screen.getByText(/Germany/)).toBeInTheDocument();
-      });
-
-      fireEvent.click(screen.getByRole("button", { name: /Germany/i }));
-      fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
-
-      await waitFor(() => {
-        const dogEmojis = screen.getAllByText(/🐕/);
-        expect(dogEmojis.length).toBeGreaterThan(0);
-      });
-    });
-
     it("should allow multiple size selection", async () => {
       render(<SwipeOnboarding onComplete={mockOnComplete} />);
 

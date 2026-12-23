@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { SwipeContainer } from "../SwipeContainer";
@@ -12,8 +13,27 @@ jest.mock("@sentry/nextjs", () => ({
   addBreadcrumb: jest.fn(),
   captureException: jest.fn(),
 }));
+const mockCreatePortal = createPortal;
+const mockStartDrag = jest.fn();
+jest.mock("framer-motion", () => ({
+  ...jest.requireActual("framer-motion"),
+  useDragControls: () => {
+    const controls = jest.requireActual("framer-motion").useDragControls();
+    controls.start = mockStartDrag;
+    return controls;
+  },
+}));
 jest.mock("../SwipeCard", () => ({
-  SwipeCard: ({ dog }: { dog: Dog }) => <div data-testid="swipe-card">{dog.name}</div>,
+  SwipeCard: ({ dog }: { dog: Dog }) => (
+    <>
+      <div data-testid="swipe-card">{dog.name}</div>
+      <div data-no-drag>
+        <button type="button">Details</button>
+        <a href="#rescue">Meet</a>
+      </div>
+      {mockCreatePortal(<button type="button">Copy Link</button>, document.body)}
+    </>
+  ),
 }));
 jest.mock("../SwipeOnboarding", () => function SwipeOnboarding() {
   return null;
@@ -50,6 +70,17 @@ describe("SwipeContainer (#499)", () => {
       needsOnboarding: false,
       completeOnboarding: jest.fn(),
     });
+  });
+
+  it("starts a swipe on the card but never on its buttons or share menu (#841)", () => {
+    renderStack();
+    fireEvent.pointerDown(screen.getByRole("link", { name: "Meet" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Details" }));
+    // The share menu is a portal: React still bubbles its events to the card
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Copy Link" }));
+    expect(mockStartDrag).not.toHaveBeenCalled();
+    fireEvent.pointerDown(screen.getByTestId("swipe-card"));
+    expect(mockStartDrag).toHaveBeenCalledTimes(1);
   });
 
   it("labels the controls Back and Next and shows no counter", () => {

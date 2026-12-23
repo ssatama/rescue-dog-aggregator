@@ -48,17 +48,17 @@ const COUNTRIES = [
 ];
 
 const SIZES = [
-  { value: "small", label: "Small", icon: "🐕" },
-  { value: "medium", label: "Medium", icon: "🐕" },
-  { value: "large", label: "Large", icon: "🐕" },
-  { value: "giant", label: "Giant", icon: "🐕" },
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Large" },
+  { value: "giant", label: "Giant" },
 ];
 
 const AGES = [
-  { value: "puppy", label: "Puppy", icon: "🐶" },
-  { value: "young", label: "Young", icon: "🐕" },
-  { value: "adult", label: "Adult", icon: "🦮" },
-  { value: "senior", label: "Senior", icon: "🐕‍🦺" },
+  { value: "puppy", label: "Puppy" },
+  { value: "young", label: "Young" },
+  { value: "adult", label: "Adult" },
+  { value: "senior", label: "Senior" },
 ];
 
 export default function SwipeFilters({
@@ -253,9 +253,9 @@ export default function SwipeFilters({
                         : "border-gray-200 bg-white text-gray-900 hover:border-orange-300"
                   }
                 `}
-                aria-label={size.label}
+                aria-pressed={isSelected}
               >
-                {size.icon} {size.label}
+                {size.label}
               </button>
             );
           })}
@@ -301,9 +301,9 @@ export default function SwipeFilters({
                         : "border-gray-200 bg-white text-gray-900 hover:border-orange-300"
                   }
                 `}
-                aria-label={age.label}
+                aria-pressed={isSelected}
               >
-                {age.icon} {age.label}
+                {age.label}
               </button>
             );
           })}

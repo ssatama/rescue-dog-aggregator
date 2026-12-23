@@ -18,23 +18,14 @@ interface SwipeOnboardingProps {
 interface SizeOption {
   value: string;
   label: string;
-  icon: string;
   count?: number;
 }
 
-// Country flags mapping
 const SIZES: SizeOption[] = [
-  { value: "small", label: "Small", icon: "🐕" },
-  { value: "medium", label: "Medium", icon: "🐕‍🦺" },
-  { value: "large", label: "Large", icon: "🦮" },
-  { value: "giant", label: "Giant", icon: "🐻" },
-];
-
-const AGES: SizeOption[] = [
-  { value: "puppy", label: "Puppy", icon: "🐶" },
-  { value: "young", label: "Young", icon: "🐕" },
-  { value: "adult", label: "Adult", icon: "🦮" },
-  { value: "senior", label: "Senior", icon: "🐕‍🦺" },
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Large" },
+  { value: "giant", label: "Giant" },
 ];
 
 export default function SwipeOnboarding({
@@ -407,8 +398,8 @@ export default function SwipeOnboarding({
                       }
                     `}
                     aria-label={size.label}
+                    aria-pressed={selectedSizes.includes(size.value)}
                   >
-                    <div className="text-2xl mb-1">{size.icon}</div>
                     <div className="font-medium text-gray-900 dark:text-gray-100">
                       {size.label}
                     </div>

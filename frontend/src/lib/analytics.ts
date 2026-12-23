@@ -33,7 +33,7 @@ export interface AnalyticsDog {
 }
 
 export type DogViewSource = "detail_page" | "modal";
-export type AdoptionSource = "detail_page" | "modal" | "comparison" | "favorites";
+export type AdoptionSource = "detail_page" | "modal" | "comparison" | "favorites" | "swipe";
 /** Which adopt button on the dog page: the desktop panel or the phone bar (#489). */
 export type AdoptionPlacement = "panel" | "bar";
 

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from "react"
 import Link from "next/link";
 import * as Sentry from "@sentry/nextjs";
 import { X, ChevronLeft, ChevronRight, PawPrint, SlidersHorizontal } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useDragControls, useReducedMotion } from "framer-motion";
 import { useFavorites } from "../../hooks/useFavorites";
 import { SwipeCard } from "./SwipeCard";
 import SwipeOnboarding from "./SwipeOnboarding";
@@ -139,6 +139,7 @@ export function SwipeContainer({
   // The next page failed: the end of the stack offers a retry, not "seen every dog"
   const [loadMoreFailed, setLoadMoreFailed] = useState(false);
   const dragged = useRef(false);
+  const dragControls = useDragControls();
   // The first load restores the saved position; new filters start at the top
   const restorePosition = useRef(true);
   // Counts stack loads, so a next page that lands after a reload is dropped
@@ -416,6 +417,15 @@ export function SwipeContainer({
                   key={`dog-${currentDog.id}`}
                   className="min-h-0 w-full max-w-md flex-1 lg:max-h-[48rem]"
                   drag="x"
+                  // A tap on the card's buttons often moves a few pixels: that must
+                  // press the button, not start a swipe (#841). The share menu is a
+                  // portal: its events bubble here though it isn't inside the card.
+                  dragListener={false}
+                  dragControls={dragControls}
+                  onPointerDown={(e) => {
+                    const target = e.target as Element;
+                    if (e.currentTarget.contains(target) && !target.closest("[data-no-drag]")) dragControls.start(e);
+                  }}
                   dragConstraints={{ left: 0, right: 0 }}
                   dragElastic={0.5}
                   onDragStart={() => {
@@ -436,7 +446,13 @@ export function SwipeContainer({
                     }
                   }}
                   onClick={openDetails}
-                  style={{ touchAction: "pan-y" }}
+                  // Framer sets these itself only when it owns the drag listener
+                  style={{
+                    touchAction: "pan-y",
+                    userSelect: "none",
+                    WebkitUserSelect: "none",
+                    WebkitTouchCallout: "none",
+                  }}
                   initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}
@@ -449,7 +465,7 @@ export function SwipeContainer({
                     <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                     Back
                   </button>
-                  <button type="button" onClick={goToNext} className={PRIMARY}>
+                  <button type="button" onClick={goToNext} className={SECONDARY}>
                     Next
                     <ChevronRight className="h-5 w-5" aria-hidden="true" />
                   </button>
