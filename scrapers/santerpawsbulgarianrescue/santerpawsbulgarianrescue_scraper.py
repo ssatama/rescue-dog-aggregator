@@ -1,5 +1,6 @@
 """Scraper implementation for Santer Paws Bulgarian Rescue organization."""
 
+import re
 import time
 from typing import Any
 from urllib.parse import urljoin
@@ -306,12 +307,12 @@ class SanterPawsBulgarianRescueScraper(BaseScraper):
         if not name:
             return name
 
-        # Strip whitespace and convert to Title Case (handles ALL CAPS names)
-        name = name.strip().title()
+        # Title Case for ALL CAPS and URL names; the page's own capitals stay
+        name = name.strip()
+        if name.isupper() or name.islower():
+            name = name.title()
 
         # Fix common title case issues with abbreviations and roman numerals
-        import re
-
         name = re.sub(r"\bIi\b", "II", name)
         name = re.sub(r"\bIii\b", "III", name)
         name = re.sub(r"\bIv\b", "IV", name)
@@ -326,6 +327,13 @@ class SanterPawsBulgarianRescueScraper(BaseScraper):
         """
         heading = soup.find("h1")
         return heading.find_parent(class_="bde-column") if heading else None
+
+    def _heading_name(self, soup: BeautifulSoup) -> str:
+        """The name in the page's <h1>, without a note after a dash:
+        "Lilly & Fleabag (Lulu) — Better Homed Together" (#838)."""
+        column = self._dog_column(soup)
+        heading = " ".join(column.find("h1").get_text().split()) if column else ""
+        return re.split(r"\s+[–—]\s+", heading)[0]
 
     def _extract_properties(self, soup: BeautifulSoup) -> dict[str, Any]:
         """Extract properties from the label/value grid in the dog's column.
@@ -459,8 +467,8 @@ class SanterPawsBulgarianRescueScraper(BaseScraper):
             # Parse HTML
             soup = BeautifulSoup(response.text, "html.parser")
 
-            # Extract name from URL for standardization
-            name = self._extract_dog_name_from_url(adoption_url)
+            # The URL is a fallback: WordPress numbers one that is taken ("sheba-2")
+            name = self._heading_name(soup) or self._extract_dog_name_from_url(adoption_url)
             if not name:
                 self.logger.warning(f"Could not extract name from {adoption_url}")
                 return {}

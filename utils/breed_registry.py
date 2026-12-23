@@ -20,7 +20,7 @@ from utils.breed_utils import fold_to_ascii, generate_breed_slug
 
 REGISTRY_PATH = Path(__file__).with_name("breed_registry.yaml")
 
-CROSS_MARKERS = frozenset({"cross", "crossbreed", "mix", "mixed", "mischling", "mongrel", "mutt"})
+CROSS_MARKERS = frozenset({"cross", "crossbreed", "mix", "mixed", "mischling", "mischhling", "mongrel", "mutt"})
 # Words organisations prefix when they are guessing; they carry no breed meaning.
 QUALIFIER_WORDS = frozenset({"vermutlich", "wahrscheinlich", "similar", "possibly", "probably", "evtl", "maybe"})
 # Connectives inside breed names such as "Perro de Agua" or "Dogue de Bordeaux".

@@ -843,6 +843,23 @@ class TestSanterPawsDetailPageLayout:
         assert result["properties"]["age_text"] == "04/04/2022"
         assert result["properties"]["age_category"] == "Adult", result["properties"]
 
+    @pytest.mark.parametrize(
+        ("heading", "url_slug", "name"),
+        [
+            ("Sheba", "sheba-2", "Sheba"),
+            (" SHEBA ", "sheba-2", "Sheba"),
+            ("Bruschetta (Bruce)", "bruschetta-bruce", "Bruschetta (Bruce)"),
+            ("Lilly &#038; Fleabag (Lulu) — Better Homed Together", "lilly-lulu", "Lilly & Fleabag (Lulu)"),
+            ("Mary-Jane", "mary-jane", "Mary-Jane"),
+            ("", "summer-breeze", "Summer Breeze"),
+        ],
+    )
+    def test_name_is_the_page_heading_not_the_numbered_url(self, scraper, serve, heading, url_slug, name):
+        """WordPress adds -2 to a URL that is taken; "Sheba 2" is not a name (#838)."""
+        serve(_dog_page(KEVIN_FIELDS, ["A gentle dog."]).replace(">Kevin</h1>", f">{heading}</h1>"))
+
+        assert scraper._scrape_animal_details(f"https://santerpawsbulgarianrescue.com/dog/{url_slug}/")["name"] == name
+
     def test_joins_the_story_paragraphs_with_readable_spacing(self, scraper, serve):
         serve(_dog_page(KEVIN_FIELDS, ["Kevin is a stunning young <strong>English Setter</strong>, purebred.", "He is wonderful with other dogs and cats."]))
 
