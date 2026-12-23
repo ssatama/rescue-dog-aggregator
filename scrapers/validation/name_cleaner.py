@@ -18,6 +18,10 @@ LABELS = (
     "FOSTER NEEDED",
     "FOSTER OR ADOPTER NEEDED",
     "EXPERIENCED HOME NEEDED",
+    "IN KENNELS",
+    "SENIOR DOG",
+    "SENIOR IN KENNELS",
+    "VERMITTLUNGSHILFE",  # help with placing a dog, Tierschutzverein (#838)
 )
 _LABEL_PATTERN = re.compile(
     r"[\s\-–—*:|!(\[]*\b(?:" + "|".join(re.escape(label).replace(r"\ ", r"\s+") for label in sorted(LABELS, key=len, reverse=True)) + r")\b[\s\-–—*:|!)\]]*",
