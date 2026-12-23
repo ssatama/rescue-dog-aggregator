@@ -103,11 +103,11 @@ export function companionAnswer(
 }
 
 /**
- * The profile's energy or experience answer, or null when the model scored it
+ * The profile's energy, experience or training answer, or null when the model scored it
  * 0.5 or less: a guess, left out as companionAnswer leaves one out (#517). The
  * dog page, compare view and "in common" lines all read it here (#696).
  */
-export function assessedProfileValue<F extends "energy_level" | "experience_level">(
+export function assessedProfileValue<F extends "energy_level" | "experience_level" | "trainability">(
   dog: Dog,
   field: F,
 ): NonNullable<NonNullable<Dog["dog_profiler_data"]>[F]> | null {

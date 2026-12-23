@@ -69,37 +69,7 @@ jest.mock("../../../../utils/logger", () => ({
   reportError: jest.fn(),
 }));
 
-// Mock the LLM detail components. The section predicates are deliberately NOT
-// mocked: they decide whether each heading renders, so a stub would let the
-// empty-heading bug back in without failing a test.
 jest.mock("../../../../components/dogs/detail", () => ({
-  ...jest.requireActual("../../../../components/dogs/detail"),
-  PersonalityTraits: ({ profilerData }) => {
-    if (
-      !profilerData ||
-      (profilerData.confidence_scores?.personality_traits || 0) <= 0.5
-    ) {
-      return null;
-    }
-    return <div data-testid="personality-traits">Personality Traits</div>;
-  },
-  EnergyTrainability: ({ profilerData }) => {
-    if (
-      !profilerData ||
-      (!profilerData.energy_level && !profilerData.trainability)
-    ) {
-      return null;
-    }
-    return <div data-testid="energy-trainability">Energy & Trainability</div>;
-  },
-  CompatibilityIcons: ({ profilerData }) => {
-    if (!profilerData) return null;
-    return <div data-testid="compatibility-icons">Compatibility</div>;
-  },
-  ActivitiesQuirks: ({ profilerData }) => {
-    if (!profilerData) return null;
-    return <div data-testid="activities-quirks">Activities & Quirks</div>;
-  },
   NavigationArrows: ({ onPrev, onNext, hasPrev, hasNext, isLoading }) => (
     <div data-testid="navigation-arrows">
       {hasPrev && (

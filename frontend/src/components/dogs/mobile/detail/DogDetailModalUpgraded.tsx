@@ -9,14 +9,7 @@ import { cn } from "@/lib/utils";
 import { useFavorites } from "@/hooks/useFavorites";
 import { type Dog } from "@/types/dog";
 import { shareText } from "@/utils/dogFacts";
-import {
-  PersonalityTraits,
-  hasPersonalitySection,
-  EnergyTrainability,
-  hasEnergyTrainabilitySection,
-  ActivitiesQuirks,
-  hasActivitiesSection,
-} from "@/components/dogs/detail";
+import DogStory from "@/components/dogs/detail/DogStory";
 import {
   AdoptLink,
   GoodToKnow,
@@ -56,14 +49,12 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
   const { isFavorited, toggleFavorite: toggleFav } = useFavorites();
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const [imageError, setImageError] = useState(false);
-  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const modalContentRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   // Reset states when dog changes
   useEffect(() => {
     setCurrentPhotoIndex(0);
-    setIsDescriptionExpanded(false);
   }, [dog?.id]);
 
   // Each dog shown in the modal counts as a view, including prev/next paging.
@@ -168,23 +159,8 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
     : photos[currentPhotoIndex] || "/placeholder_dog.svg";
 
   const meta = dogMeta(dog);
-  // Some responses carry traits at the top level rather than in the profile
-  const profilerData =
-    dog.dog_profiler_data || dog.personality_traits?.length
-      ? {
-          ...dog.dog_profiler_data,
-          personality_traits:
-            dog.dog_profiler_data?.personality_traits ?? dog.personality_traits,
-        }
-      : undefined;
   const where = getWhere(dog);
-  const description =
-    profilerData?.description ||
-    dog.llm_description ||
-    dog.description ||
-    dog.summary ||
-    (dog.properties?.description as string | undefined) ||
-    "";
+  const tagline = dog.dog_profiler_data?.tagline;
 
   // Check if favorited
   const isFav = isFavorited(parseInt(String(dog.id), 10));
@@ -331,15 +307,15 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
                     </div>
                   </div>
 
-                  {(meta.length > 0 || profilerData?.tagline || where) && (
+                  {(meta.length > 0 || tagline || where) && (
                     <div className="grid gap-1">
                       {meta.length > 0 && (
                         <p className="text-sm text-ink" data-testid="modal-dog-meta">
                           {meta.join(" · ")}
                         </p>
                       )}
-                      {profilerData?.tagline && (
-                        <p className="text-subtle">{profilerData.tagline}</p>
+                      {tagline && (
+                        <p className="text-subtle">{tagline}</p>
                       )}
                       {where && <p className="text-sm text-subtle">{where}</p>}
                     </div>
@@ -348,53 +324,7 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
                   <LivesWith dog={dog} />
                   <GoodToKnow dog={dog} />
 
-                  {/* About Section */}
-                  {description && (
-                    <div>
-                      <h3 className="font-semibold mb-2 text-ink">
-                        About {dog.name}
-                      </h3>
-                      <p
-                        className={cn(
-                          "text-sm text-gray-700 dark:text-gray-300 leading-relaxed",
-                          !isDescriptionExpanded && "line-clamp-4",
-                        )}
-                      >
-                        {description}
-                      </p>
-                      {description.length > 200 && (
-                        <button
-                          onClick={() =>
-                            setIsDescriptionExpanded(!isDescriptionExpanded)
-                          }
-                          className="text-orange-700 dark:text-orange-400 text-sm mt-2 hover:underline"
-                        >
-                          {isDescriptionExpanded ? "Show less" : "Read more"}
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {hasPersonalitySection(profilerData) && (
-                    <div>
-                      <h3 className="font-semibold mb-3 text-ink">Personality</h3>
-                      <PersonalityTraits profilerData={profilerData} />
-                    </div>
-                  )}
-
-                  {hasEnergyTrainabilitySection(profilerData) && (
-                    <div>
-                      <h3 className="font-semibold mb-3 text-ink">Energy & Training</h3>
-                      <EnergyTrainability profilerData={profilerData} />
-                    </div>
-                  )}
-
-                  {hasActivitiesSection(profilerData) && (
-                    <div>
-                      <h3 className="font-semibold mb-3 text-ink">Activities & Quirks</h3>
-                      <ActivitiesQuirks profilerData={profilerData} />
-                    </div>
-                  )}
+                  <DogStory dog={dog} />
 
                   {canAdopt(dog) && (
                     <AdoptLink dog={dog} source="modal" className="flex w-full" />

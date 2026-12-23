@@ -517,7 +517,7 @@ describe("DogDetailPage - Enhanced Description Section", () => {
   });
   it("shows read more button for long descriptions", async () => {
     const longDescription =
-      "A lovely dog who loves to play and run around. ".repeat(10); // > 200 chars
+      "A lovely dog who loves to play and run around. ".repeat(25);
     const mockDog = {
       id: 1,
       name: "Rover",
@@ -535,13 +535,13 @@ describe("DogDetailPage - Enhanced Description Section", () => {
     );
 
     // Should show read more button
-    const readMoreButton = screen.getByTestId("read-more-button");
+    const readMoreButton = screen.getByRole("button", { name: /Read the rest|Show less/ });
     expect(readMoreButton).toBeInTheDocument();
-    expect(readMoreButton).toHaveTextContent("Read more");
+    expect(readMoreButton).toHaveTextContent("Read the rest");
   });
 
   it("does not show read more button for short descriptions", async () => {
-    const shortDescription = "A lovely dog"; // < 200 chars
+    const shortDescription = "A lovely dog who loves to play. ".repeat(12); // a full AI profile
     const mockDog = {
       id: 1,
       name: "Rover",
@@ -559,13 +559,13 @@ describe("DogDetailPage - Enhanced Description Section", () => {
     );
 
     // Should not show read more button
-    const readMoreButton = screen.queryByTestId("read-more-button");
+    const readMoreButton = screen.queryByRole("button", { name: /Read the rest/ });
     expect(readMoreButton).not.toBeInTheDocument();
   });
 
   it("expands and collapses description when read more is clicked", async () => {
     const longDescription =
-      "A lovely dog who loves to play and run around. ".repeat(10);
+      "A lovely dog who loves to play and run around. ".repeat(25);
     const mockDog = {
       id: 1,
       name: "Rover",
@@ -584,10 +584,10 @@ describe("DogDetailPage - Enhanced Description Section", () => {
       expect(screen.queryByTestId("loading")).not.toBeInTheDocument(),
     );
 
-    const readMoreButton = screen.getByTestId("read-more-button");
+    const readMoreButton = screen.getByRole("button", { name: /Read the rest|Show less/ });
 
-    // Initially should show "Read more"
-    expect(readMoreButton).toHaveTextContent("Read more");
+    // Initially should show "Read the rest"
+    expect(readMoreButton).toHaveTextContent("Read the rest");
 
     // Click to expand
     await user.click(readMoreButton);
@@ -598,8 +598,8 @@ describe("DogDetailPage - Enhanced Description Section", () => {
     // Click to collapse
     await user.click(readMoreButton);
 
-    // Should show "Read more" again
-    expect(readMoreButton).toHaveTextContent("Read more");
+    // Should show "Read the rest" again
+    expect(readMoreButton).toHaveTextContent("Read the rest");
   });
 
   it("handles HTML content safely in descriptions", async () => {

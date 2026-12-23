@@ -67,6 +67,6 @@ describe("DogDetailModalUpgraded", () => {
       />,
     );
 
-    expect(screen.getByText("Personality")).toBeInTheDocument();
+    expect(screen.getByText("Gentle, loyal")).toBeInTheDocument();
   });
 });

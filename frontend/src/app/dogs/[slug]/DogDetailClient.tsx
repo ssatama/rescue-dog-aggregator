@@ -19,7 +19,7 @@ import { getGallery } from "../../../utils/dogImageHelpers";
 import OrganizationCard from "../../../components/organizations/OrganizationCard";
 import { ToastProvider } from "../../../contexts/ToastContext";
 import SimilarDogsSection from "../../../components/dogs/SimilarDogsSection";
-import DogDescription from "../../../components/dogs/DogDescription";
+import DogStory from "../../../components/dogs/detail/DogStory";
 import { reportError } from "../../../utils/logger";
 import { shareText } from "../../../utils/dogFacts";
 import DogDetailSkeleton from "../../../components/ui/DogDetailSkeleton";
@@ -33,14 +33,6 @@ import {
   trackDogViewed,
   trackGalleryPhotoViewed,
 } from "@/lib/analytics";
-import {
-  PersonalityTraits,
-  EnergyTrainability,
-  ActivitiesQuirks,
-  hasPersonalitySection,
-  hasEnergyTrainabilitySection,
-  hasActivitiesSection,
-} from "../../../components/dogs/detail";
 import SwipeNavigationOverlay, { type DogNavigation } from "./SwipeNavigationOverlay";
 
 export default function DogDetailClient({
@@ -304,11 +296,6 @@ export default function DogDetailClient({
     { name: dog.name },
   ];
 
-  const description =
-    dog.llm_description ||
-    (typeof dog.properties?.description === "string" ? dog.properties.description : undefined) ||
-    "";
-
   return (
     <ToastProvider>
       <DogDetailErrorBoundary dogSlug={dogSlug}>
@@ -390,48 +377,8 @@ export default function DogDetailClient({
               </div>
             </aside>
 
-            <div className="grid gap-8 px-4 sm:px-0 lg:col-start-1 lg:row-start-2">
-              {description && (
-                <section aria-label="About the Dog" data-testid="about-section">
-                  <h2 className="mb-3 font-display text-2xl font-semibold text-ink">About {dog.name}</h2>
-                  <DogDescription
-                    description={description}
-                    dogName={dog.name}
-                    organizationName={dog.organization?.name}
-                    className="mt-0"
-                  />
-                </section>
-              )}
-
-              {/* Each heading is gated by the same predicate its component
-                    uses, so a heading can never render above an empty body.
-                    "Good with" lives in the panel as "Lives with". */}
-              {(hasPersonalitySection(dog.dog_profiler_data) ||
-                hasEnergyTrainabilitySection(dog.dog_profiler_data) ||
-                hasActivitiesSection(dog.dog_profiler_data)) && (
-                <section aria-label="Personality and Behavioral Information" className="grid gap-6">
-                  {hasPersonalitySection(dog.dog_profiler_data) && (
-                    <div>
-                      <h3 className="mb-3 text-lg font-semibold text-ink">Personality</h3>
-                      <PersonalityTraits profilerData={dog.dog_profiler_data} />
-                    </div>
-                  )}
-
-                  {hasEnergyTrainabilitySection(dog.dog_profiler_data) && (
-                    <div>
-                      <h3 className="mb-3 text-lg font-semibold text-ink">Energy & Training</h3>
-                      <EnergyTrainability profilerData={dog.dog_profiler_data} />
-                    </div>
-                  )}
-
-                  {hasActivitiesSection(dog.dog_profiler_data) && (
-                    <div>
-                      <h3 className="mb-3 text-lg font-semibold text-ink">Activities & Quirks</h3>
-                      <ActivitiesQuirks profilerData={dog.dog_profiler_data} />
-                    </div>
-                  )}
-                </section>
-              )}
+            <div className="px-4 empty:hidden sm:px-0 lg:col-start-1 lg:row-start-2">
+              <DogStory dog={dog} />
             </div>
           </div>
 
