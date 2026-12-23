@@ -12,7 +12,7 @@ from api.exceptions import APIException, InvalidInputError, handle_database_erro
 from api.models.dog import Animal
 from api.models.requests import AnimalFilterCountRequest, AnimalFilterRequest
 from api.models.responses import BreedStatsResponse, FilterCountsResponse, NeighborsResponse, SitemapDog
-from api.services import AnimalService
+from api.services import AnimalService, BreedService
 from api.services.animal_service import list_images_sql
 from api.utils.availability import publicly_available
 from api.utils.sql_utils import escape_like_pattern
@@ -239,7 +239,7 @@ def get_breed_stats(
         - qualifying_breeds: Breeds with 15+ dogs including personality traits and demographics
     """
     try:
-        service = AnimalService(cursor)
+        service = BreedService(cursor)
         stats = service.get_breed_stats()
         return stats
     except psycopg2.Error as db_err:
@@ -316,7 +316,7 @@ def get_breeds_with_images(
     Returns breeds with their counts and up to 3 sample dogs with images.
     """
     try:
-        service = AnimalService(cursor)
+        service = BreedService(cursor)
         breeds = service.get_breeds_with_images(
             breed_type=breed_type,
             breed_group=breed_group,
