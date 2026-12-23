@@ -73,7 +73,7 @@ describe("FAQ Page", () => {
 
     test("renders intro text with contact link", () => {
       expect(
-        screen.getByText(/everything you need to know about adopting/i)
+        screen.getByText(/about adopting a rescue dog from europe/i)
       ).toBeInTheDocument();
       const contactLink = screen.getByRole("link", { name: /get in touch/i });
       expect(contactLink).toHaveAttribute("href", "/about#contact");
@@ -81,19 +81,19 @@ describe("FAQ Page", () => {
 
     test("renders all five FAQ sections", () => {
       expect(
-        screen.getByRole("heading", { name: /about the platform/i })
+        screen.getByRole("heading", { name: /about this site/i })
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("heading", { name: /adoption process/i })
+        screen.getByRole("heading", { name: /^adopting$/i })
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("heading", { name: /success & support/i })
+        screen.getByRole("heading", { name: /after adoption/i })
       ).toBeInTheDocument();
       expect(
         screen.getByRole("heading", { name: /why european rescue/i })
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("heading", { name: /privacy & contact/i })
+        screen.getByRole("heading", { name: /privacy and contact/i })
       ).toBeInTheDocument();
     });
 
@@ -101,7 +101,7 @@ describe("FAQ Page", () => {
       const nav = screen.getByRole("navigation", { name: "FAQ sections" });
       expect(nav.querySelectorAll("a")).toHaveLength(5);
       // Section names, not emoji
-      expect(nav).toHaveTextContent("About the Platform");
+      expect(nav).toHaveTextContent("About this site");
     });
 
     test("renders expand/collapse buttons", () => {
@@ -111,18 +111,6 @@ describe("FAQ Page", () => {
       expect(
         screen.getByRole("button", { name: /collapse all/i })
       ).toBeInTheDocument();
-    });
-
-    test("renders CTA section with Browse Dogs and Guides links", () => {
-      expect(
-        screen.getByRole("heading", {
-          name: /see who is listed now/i,
-        })
-      ).toBeInTheDocument();
-      const browseLink = screen.getByRole("link", { name: /browse dogs/i });
-      expect(browseLink).toHaveAttribute("href", "/dogs");
-      const guidesLink = screen.getByRole("link", { name: /read our guides/i });
-      expect(guidesLink).toHaveAttribute("href", "/guides");
     });
 
     test("renders footer links to About, Privacy, and Organizations", () => {

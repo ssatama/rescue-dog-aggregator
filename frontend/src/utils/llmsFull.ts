@@ -1,12 +1,10 @@
 /**
  * Plain-markdown text of the guides for /llms-full.txt (#446). AI crawlers read raw
- * text, so the MDX components are flattened: stats become bullet lines, callouts are
- * unwrapped, and the live dog grids (which only render with JS) are dropped.
+ * text, so the MDX components are flattened: callouts are unwrapped, and the live dog grids (which only render with JS) are dropped.
  */
 export function mdxToPlainMarkdown(mdx: string): string {
   return mdx
     .replace(/<DogGrid\b[\s\S]*?\/>/g, "")
-    .replace(/<Stats\s+value="([^"]*)"\s+label="([^"]*)"\s*\/>/g, "- $2: $1")
     .replace(/<\/?Callout\b[^>]*>/g, "")
     .replace(/<\/?div\b[^>]*>/g, "")
     .replace(/\\([<>{}])/g, "$1")

@@ -151,8 +151,8 @@ not been checked against their source.
   `first-time-owner` and `costs-and-preparation` almost item for item; the 3-3-3
   rule appears in `first-time-owner` and `european-rescue`; the Galgo background
   appears in all three. One set of facts, three chances to drift.
-- **Conflicting lifetime cost ranges.** `costs-and-preparation` gives
-  £10,000–£20,000 in its opening and £10,000–£30,000 in a `<Stats>` block;
+- **Lifetime cost range.** `costs-and-preparation` gives £10,000–£20,000 (the
+  conflicting £10,000–£30,000 box was removed in #843);
   `first-time-owner` no longer quotes a figure at all after PR 2 removed the
   University of Pennsylvania range. A single sourced range should be agreed and
   used everywhere.

@@ -256,7 +256,7 @@ describe("SEO Meta Tags", () => {
       const { metadata } = await import("../../app/about/page");
 
       expect(metadata.title).toBe("About Us | European Rescue Dog Platform - Rescue Dogs");
-      expect(metadata.description).toContain("Learn about our mission");
+      expect(metadata.description).toContain("started with one dog, Harley");
       expect(metadata.openGraph.title).toBe("About Rescue Dog Aggregator");
     });
   });

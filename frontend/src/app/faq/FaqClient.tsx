@@ -13,42 +13,39 @@ interface FAQQuestion {
 interface FAQSectionData {
   id: string;
   title: string;
-  description: string;
   questions: FAQQuestion[];
 }
 
 const FAQ_SECTIONS: FAQSectionData[] = [
   {
     id: "about",
-    title: "About the Platform",
-    description: "Learn about who we are and what we stand for",
+    title: "About this site",
     questions: [
       {
         question: "Is RescueDogs.me a commercial platform?",
         answer:
-          "Not at all! RescueDogs.me is completely non-commercial and open-source. No ads, no monetization, no affiliate links – and that's a promise. We're here for one reason only: helping rescue dogs find loving homes.",
+          "No. RescueDogs.me is non-commercial and open-source, with no ads, no monetization and no affiliate links.",
       },
       {
         question: "What are your core principles?",
         answer:
-          "Three simple principles guide everything we do: First, your privacy matters – no cookies, no personal tracking, no accounts required. Second, we'll never commercialize this platform. Third, dogs come first – we showcase them beautifully to give them the best chance of finding their forever families.",
+          "Three things. Your privacy matters: no cookies, no personal tracking, no accounts. We will never commercialize the site. And dogs come first.",
       },
       {
         question: "Are you affiliated with the rescue organizations?",
         answer:
-          "We're completely independent. We're not affiliated with, endorsed by, or partnered with any rescue organization. We simply gather their publicly available listings to make wonderful dogs easier to discover. When you're ready to adopt, you'll apply directly with the rescue.",
+          "We're completely independent. We're not affiliated with, endorsed by, or partnered with any rescue organization. We gather their public listings in one place. You apply directly with the rescue.",
       },
     ],
   },
   {
     id: "adoption",
-    title: "Adoption Process",
-    description: "Everything about costs, timelines, and requirements",
+    title: "Adopting",
     questions: [
       {
         question: "How much does it cost to adopt a rescue dog?",
         answer:
-          "European rescue adoption fees typically range from €350-€750, which includes transport to your home. This covers neutering, vaccinations, microchip, EU passport, Mediterranean disease testing, health certificates, and transport – services worth €800-€1,400 if purchased separately. It's genuinely good value for comprehensive care.",
+          "European rescue adoption fees typically range from €350-€750, which includes transport to your home. This covers neutering, vaccinations, microchip, EU passport, Mediterranean disease testing, health certificates, and transport – services worth €800-€1,400 if purchased separately.",
       },
       {
         question: "How long does the adoption process take?",
@@ -58,19 +55,18 @@ const FAQ_SECTIONS: FAQSectionData[] = [
       {
         question: "What's included in the adoption fee?",
         answer:
-          "Quite a lot! Most fees cover: spay/neuter surgery, core vaccinations including rabies, microchipping with EU registration, EU Pet Passport, Mediterranean disease testing (Leishmaniasis, Ehrlichiosis, and more), veterinary health certificate, official documentation, and transport from the rescue to your door.",
+          "Most fees cover: spay/neuter surgery, core vaccinations including rabies, microchipping with EU registration, EU Pet Passport, Mediterranean disease testing (Leishmaniasis, Ehrlichiosis, and more), veterinary health certificate, official documentation, and transport from the rescue to your door.",
       },
       {
         question: "What are the requirements to adopt?",
         answer:
-          "Requirements vary by organization, but typically include: a secure garden for some dogs, time for a settling-in period, and home check approval. Some dogs need experienced owners. The wonderful thing about European rescues is they often have more flexible requirements than domestic shelters – they genuinely want to find good matches.",
+          "Requirements vary by organization, but typically include: a secure garden for some dogs, time for a settling-in period, and home check approval. Some dogs need experienced owners. European rescues are often more flexible than domestic shelters.",
       },
     ],
   },
   {
     id: "success",
-    title: "Success & Support",
-    description: "What to expect and the support you'll receive",
+    title: "After adoption",
     questions: [
       {
         question: "Are rescue dogs good for first-time owners?",
@@ -85,41 +81,39 @@ const FAQ_SECTIONS: FAQSectionData[] = [
       {
         question: "What support is available after adoption?",
         answer:
-          "You won't be on your own. Most organizations offer ongoing guidance, and there are active community groups full of experienced adopters happy to help. Many adopters seek some behavioural support, and report that challenges resolve with the right guidance.",
+          "Most organizations offer ongoing guidance, and many have active groups of experienced adopters. Many adopters seek some behavioural support, and report that challenges resolve with the right guidance.",
       },
     ],
   },
   {
     id: "european",
-    title: "Why European Rescue",
-    description: "Understanding the need for cross-border adoption",
+    title: "Why European rescue",
     questions: [
       {
         question: "Why focus on European rescues?",
         answer:
-          "There's a real need. While adopters often face long waiting lists at domestic shelters, millions of dogs across Europe – in Romania, Spain, Greece, Turkey, and beyond – face euthanasia or life on the streets. This aggregator addresses this gap, connecting willing adopters with dogs who desperately need homes.",
+          "Adopters often face long waiting lists at domestic shelters, while millions of dogs across Europe – in Romania, Spain, Greece, Turkey, and beyond – face euthanasia or life on the streets.",
       },
       {
         question: "Which countries do your rescue organizations cover?",
         answer:
-          "We include rescues from across Europe and the UK. The rescues we currently list, and the countries their dogs are in, are on our Rescues and Countries pages. We've selected organizations that maintain high standards for health screening and post-adoption support, covering the diverse landscape of European rescue dogs.",
+          "We include rescues from across Europe and the UK. The rescues we currently list, and the countries their dogs are in, are on our Rescues and Countries pages.",
       },
     ],
   },
   {
     id: "privacy",
-    title: "Privacy & Contact",
-    description: "Your data and how to reach us",
+    title: "Privacy and contact",
     questions: [
       {
         question: "Do you track users or use cookies?",
         answer:
-          "No, and we mean it. We don't use cookies, don't require accounts, and don't track personal information. Your favorites list is stored locally in your browser. We use only anonymous, cookie-free analytics to understand general usage patterns.",
+          "No. We don't use cookies, don't require accounts, and don't track personal information. Your favorites list is stored locally in your browser. We use only anonymous, cookie-free analytics to understand general usage patterns.",
       },
       {
         question: "How can I contact you?",
         answer:
-          "We'd love to hear from you! Visit our About page for contact details. The project is also open-source on GitHub if you'd like to contribute, report issues, or just see how everything works.",
+          "The About page has our contact details. The code is open-source on GitHub, where you can also report issues.",
       },
     ],
   },
@@ -168,10 +162,7 @@ interface FAQSectionProps {
 function FAQSection({ section, openItems, toggleItem }: FAQSectionProps): React.JSX.Element {
   return (
     <section className="scroll-mt-24" id={section.id}>
-      <div className="mb-4">
-        <h2 className="font-display text-2xl font-bold tracking-tight text-ink">{section.title}</h2>
-        <p className="mt-1 text-sm text-subtle">{section.description}</p>
-      </div>
+      <h2 className="mb-4 font-display text-2xl font-bold tracking-tight text-ink">{section.title}</h2>
       <div className="rounded-xl border border-line bg-surface px-4 sm:px-6">
         {section.questions.map((faq, index) => {
           const itemId = `${section.id}-${index}`;
@@ -219,8 +210,7 @@ export default function FaqClient(): React.JSX.Element {
           Frequently asked questions
         </h1>
         <p className="mt-2 text-base text-subtle">
-          Everything you need to know about adopting a rescue dog from Europe.
-          Can&apos;t find what you&apos;re looking for?{" "}
+          About adopting a rescue dog from Europe, and about this site. Not here?{" "}
           <Link href="/about#contact" className="font-semibold text-orange-700 underline underline-offset-4 hover:no-underline dark:text-orange-400">
             Get in touch
           </Link>
@@ -256,24 +246,6 @@ export default function FaqClient(): React.JSX.Element {
               toggleItem={toggleItem}
             />
           ))}
-        </div>
-        <div className="mt-12 rounded-xl border border-line bg-surface p-6 sm:p-8">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-ink">See who is listed now</h2>
-          <p className="mt-2 text-subtle">Dogs from every rescue we follow, updated three times a week.</p>
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/dogs"
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-orange-700 px-5 font-semibold text-white transition-colors hover:bg-orange-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Browse dogs
-            </Link>
-            <Link
-              href="/guides"
-              className="inline-flex h-11 items-center justify-center rounded-lg border border-line bg-surface px-5 font-semibold text-ink transition-colors hover:bg-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Read our guides
-            </Link>
-          </div>
         </div>
         <div className="mt-10 border-t border-line pt-6">
           <p className="text-sm text-subtle">
