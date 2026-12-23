@@ -34,6 +34,8 @@ export interface DogCardProps {
   /** Compact only: replaces the facts and greys the row, for a saved dog that
    * is no longer listed (#498). */
   notice?: React.ReactNode;
+  /** Grid only: off in a row whose title already says so. */
+  adoptableBadge?: boolean;
   /** Grid only: the `sizes` for a grid other than DOG_GRID's columns. */
   sizes?: string;
 }
@@ -236,6 +238,7 @@ function DogCard({
   onOpen,
   actions,
   notice,
+  adoptableBadge = true,
   sizes,
 }: DogCardProps): React.ReactElement {
   const href = `/dogs/${dog.slug || `unknown-dog-${dog.id}`}`;
@@ -284,7 +287,9 @@ function DogCard({
           sizes={compact ? IMAGE_SIZES.THUMBNAIL : (sizes ?? IMAGE_SIZES.CATALOG_CARD)}
         />
         {!compact && <FavoriteHeart dog={dog} />}
-        {!compact && <AdoptableBadge dog={dog} className="absolute left-2 top-2 z-[2] bg-surface/95 shadow-sm" />}
+        {!compact && adoptableBadge && (
+          <AdoptableBadge dog={dog} className="absolute left-2 top-2 z-[2] bg-surface/95 shadow-sm" />
+        )}
       </div>
 
       <div className={cn("min-w-0", compact ? "py-1 pr-1" : "px-3 pb-3 pt-2.5")}>

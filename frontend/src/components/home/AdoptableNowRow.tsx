@@ -62,6 +62,7 @@ export default function AdoptableNowRow({ dogs, totalDogs, rescues }: AdoptableN
         linkLabel="See all"
         dogs={adoptable.dogs}
         priority
+        adoptableBadge={false}
       />
     );
   }

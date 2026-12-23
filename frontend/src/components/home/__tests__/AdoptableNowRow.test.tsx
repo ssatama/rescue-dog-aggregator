@@ -1,6 +1,7 @@
 import React from "react";
 import { act, render, screen, waitFor } from "../../../test-utils";
 import AdoptableNowRow from "../AdoptableNowRow";
+import HomeDogRow from "../HomeDogRow";
 import { getAnimals } from "@/services/animalsService";
 import { resetVisitorLocationForTests, setVisitorCountry, ANYWHERE } from "@/lib/visitorLocation";
 import type { Dog } from "@/types/dog";
@@ -52,6 +53,20 @@ describe("AdoptableNowRow", () => {
     expect(screen.getByText("640 in United Kingdom")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /See all/ })).toHaveAttribute("href", "/dogs?available_country=UK");
     expect(screen.getByRole("link", { name: /Dog 7/ })).toBeInTheDocument();
+  });
+
+  it("leaves the adoptable badge off the cards, since the title says it", async () => {
+    const adoptable = { ...dog(7), organization: { name: "Rescue", ships_to: ["UK"] } } as unknown as Dog;
+    (getAnimals as jest.Mock).mockResolvedValue([adoptable]);
+    act(() => setVisitorCountry("GB"));
+    const { unmount } = renderRow();
+    await screen.findByRole("heading", { name: "Adoptable to you now" });
+    expect(screen.queryByText(/Adoptable to you$/)).not.toBeInTheDocument();
+    unmount();
+
+    // The same dog in a row that isn't about location keeps it
+    render(<HomeDogRow id="x" title="Waiting longest" href="/dogs" linkLabel="See all" dogs={[adoptable]} />);
+    expect(screen.getByText(/Adoptable to you$/)).toBeInTheDocument();
   });
 
   it("keeps every dog when no listed rescue adopts out to the country", () => {

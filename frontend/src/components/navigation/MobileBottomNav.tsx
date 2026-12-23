@@ -210,7 +210,6 @@ const MobileBottomNav: React.FC = () => {
                         ? "text-orange-600 dark:text-orange-400"
                         : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100",
                     )}
-                    aria-label={item.label}
                     aria-current={isActive ? "page" : undefined}
                   >
                     {/* Active indicator bar */}

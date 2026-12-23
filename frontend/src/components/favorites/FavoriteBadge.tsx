@@ -24,7 +24,6 @@ export function FavoriteBadge({ className = "" }: FavoriteBadgeProps) {
         rounded-full
         ${className}
       `}
-      aria-label={`${count} favorite${count !== 1 ? "s" : ""}`}
     >
       {count > 99 ? "99+" : count}
     </span>

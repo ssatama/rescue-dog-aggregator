@@ -5,7 +5,6 @@ import DogStatusBadge from "../DogStatusBadge";
 
 describe("DogStatusBadge", () => {
   it.each([
-    ["available", "Available"],
     ["unknown", "Checking availability"],
     ["reserved", "Reserved"],
     ["adopted", "No longer listed"],
@@ -15,8 +14,8 @@ describe("DogStatusBadge", () => {
   });
 
   it("uses the theme tokens, so it reads in dark mode too", () => {
-    render(<DogStatusBadge status="available" />);
-    expect(screen.getByText("Available")).toHaveClass("bg-good-soft", "text-good");
+    render(<DogStatusBadge status="reserved" />);
+    expect(screen.getByText("Reserved")).toHaveClass("bg-soft", "text-ink");
   });
 
   it("never claims a dog was adopted", () => {
@@ -24,18 +23,13 @@ describe("DogStatusBadge", () => {
     expect(container.textContent).not.toMatch(/adopt|forever home/i);
   });
 
-  it("falls back to available for an unrecognised status", () => {
-    render(<DogStatusBadge status="invalid" />);
-    expect(screen.getByText("Available")).toBeInTheDocument();
-  });
-
-  it("defaults to available", () => {
-    render(<DogStatusBadge />);
-    expect(screen.getByText("Available")).toBeInTheDocument();
+  it.each(["available", undefined, "invalid"])("says nothing for %s: every listed dog is available", (status) => {
+    const { container } = render(<DogStatusBadge status={status} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("merges a custom className", () => {
-    render(<DogStatusBadge status="available" className="ml-2" />);
-    expect(screen.getByText("Available")).toHaveClass("ml-2");
+    render(<DogStatusBadge status="reserved" className="ml-2" />);
+    expect(screen.getByText("Reserved")).toHaveClass("ml-2");
   });
 });

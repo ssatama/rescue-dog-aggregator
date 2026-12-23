@@ -187,10 +187,10 @@ export default function EuropeMap() {
   return (
     <section>
       <h2 className="mb-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-        Where the dogs are
+        Where the rescues are
       </h2>
       <p className="mb-4 text-base text-subtle">
-        The countries the listed dogs live in. Many rescues rehome them across
+        The country each rescue is based in. Many of them rehome dogs across
         borders.
       </p>
       <div className="relative">
