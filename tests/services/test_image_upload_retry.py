@@ -39,7 +39,7 @@ def _service_and_database(stored_primary, stored_original):
         return CDN, True
 
     r2 = Mock()
-    r2.upload_image_with_circuit_breaker.side_effect = upload
+    r2.upload_image_from_url.side_effect = upload
     return ImageProcessingService(r2_service=r2), r2, database
 
 
@@ -51,14 +51,14 @@ class TestPrimaryImageUploadRetry:
         result = service.process_primary_image({"name": "Dolly", "primary_image_url": SOURCE}, (11271,), database.connect)
 
         assert result["primary_image_url"] == CDN
-        r2.upload_image_with_circuit_breaker.assert_not_called()
+        r2.upload_image_from_url.assert_not_called()
 
     def test_unchanged_source_left_off_cdn_by_a_failed_upload_is_retried(self):
         service, r2, database = _service_and_database(SOURCE, SOURCE)
 
         result = service.process_primary_image({"name": "Dolly", "primary_image_url": SOURCE}, (11271,), database.connect)
 
-        r2.upload_image_with_circuit_breaker.assert_called_once()
+        r2.upload_image_from_url.assert_called_once()
         assert result["primary_image_url"] == CDN
         assert result["original_image_url"] == SOURCE
 
@@ -68,7 +68,7 @@ class TestPrimaryImageUploadRetry:
 
         result = service.process_primary_image({"name": "Dolly", "primary_image_url": new_source}, (11271,), database.connect)
 
-        r2.upload_image_with_circuit_breaker.assert_called_once()
+        r2.upload_image_from_url.assert_called_once()
         assert result["original_image_url"] == new_source
 
     def test_a_new_dog_needs_no_connection(self):

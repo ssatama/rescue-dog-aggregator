@@ -569,7 +569,6 @@ class TestListingExtraction:
     def scraper(self):
         with (
             patch("scrapers.base_scraper.ConfigLoader") as mock_loader,
-            patch("scrapers.base_scraper.R2Service"),
         ):
             mock_config = Mock()
             mock_config.get_scraper_config_dict.return_value = {

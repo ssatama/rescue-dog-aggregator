@@ -90,7 +90,6 @@ class R2OrganizationLogoUploader:
                     logo_url,
                     animal_name=f"logo_{org_id}",
                     organization_name="organizations",
-                    raise_on_missing_config=False,
                 )
 
                 if not success or not upload_result:

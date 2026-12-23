@@ -1,11 +1,17 @@
 """Test R2 Service exponential backoff implementation"""
 
 import unittest
+from io import BytesIO
 from unittest.mock import MagicMock, patch
 
 import pytest
+from PIL import Image
 
 from utils.r2_service import R2Service
+
+_buffer = BytesIO()
+Image.new("RGB", (640, 480)).save(_buffer, format="JPEG")
+JPEG = _buffer.getvalue()
 
 
 @pytest.mark.database
@@ -18,6 +24,8 @@ class TestR2ExponentialBackoff(unittest.TestCase):
         """Reset R2Service state before each test"""
         R2Service._consecutive_failures = 0
         R2Service._last_upload_time = 0
+        R2Service._failure_times = []
+        R2Service._circuit_breaker_open = False
 
     def test_exponential_backoff_increases_delay(self):
         """Test that delay increases exponentially with failures"""
@@ -91,8 +99,8 @@ class TestR2ExponentialBackoff(unittest.TestCase):
             "R2_CUSTOM_DOMAIN": "https://images.test.com",
         },
     )
-    def test_failure_counter_reset_on_success(self):
-        """Test that consecutive_failures resets to 0 on successful upload"""
+    def test_failure_counter_goes_down_on_success(self):
+        """A stored photo takes one step off the backoff"""
         R2Service._reset_config_cache()
 
         with patch("boto3.client") as mock_boto3:
@@ -112,18 +120,18 @@ class TestR2ExponentialBackoff(unittest.TestCase):
                 mock_response = MagicMock()
                 mock_response.status_code = 200
                 mock_response.headers = {"content-type": "image/jpeg"}
-                mock_response.content = b"fake_image_data"
+                mock_response.content = JPEG
                 mock_response.raise_for_status = MagicMock()
                 mock_get.return_value = mock_response
 
                 # Set initial failure count
                 R2Service._consecutive_failures = 3
 
-                # Upload should succeed and reset counter
+                # Upload should succeed and take one step off
                 url, success = R2Service.upload_image_from_url("http://test.com/image.jpg", "test_dog", "test_org")
 
                 self.assertTrue(success)
-                self.assertEqual(R2Service._consecutive_failures, 0)
+                self.assertEqual(R2Service._consecutive_failures, 2)
 
     @patch.dict(
         "os.environ",
@@ -155,7 +163,7 @@ class TestR2ExponentialBackoff(unittest.TestCase):
                 mock_response = MagicMock()
                 mock_response.status_code = 200
                 mock_response.headers = {"content-type": "image/jpeg"}
-                mock_response.content = b"fake_image_data"
+                mock_response.content = JPEG
                 mock_response.raise_for_status = MagicMock()
                 mock_get.return_value = mock_response
 

@@ -599,9 +599,9 @@ reconcile` against production text before trusting a resolver change.
   time with no pacing, as every rescue's galleries are. From 11:09 the site
   stopped answering the laptop (371 gallery photos failed; 116 dogs kept
   only their hero) while it still worked for visitors on a phone. Since
-  #700 the rescue sets `pace_photo_downloads: true`: new gallery photos come
+  #700 the rescue sets `pace_photo_downloads: true`: new photos come
   one at a time on the scraper's request clock, at most 150 a run, every
-  hero first, stopping after 3 failures in a row; the rest fill in over
+  hero first (since #894 main photos too, with their own 150), stopping after 3 failures in a row; the rest fill in over
   later runs. Run nothing against the site from a banned machine; the cron
   runs from Railway's IPs.
 - Pages keep the editors' template in Elementor containers hidden on all

@@ -877,8 +877,8 @@ Site quirks and the first-run incident: `docs/technical/operational-knowledge.md
   request and dogs move from the shelter to foster homes. Unchanged dogs are
   `no_change`; photos are reused. Profiles still run only on create.
 - `pace_photo_downloads: true`, the only rescue: its firewall banned the
-  laptop after the first run's ~1,000 photo requests. New gallery photos are
-  fetched one at a time on the request clock, at most 150 a run
+  laptop after the first run's ~1,000 photo requests. New main and gallery
+  photos are fetched one at a time on the request clock, at most 150 of each a run
   (`services/image_processing_service.py`, `PACED_PHOTOS_PER_RUN`).
 
 ---
@@ -887,7 +887,7 @@ Site quirks and the first-run incident: `docs/technical/operational-knowledge.md
 
 **Location:** `utils/secure_config_scraper_runner.py`
 
-Orchestrates batch scraper execution with safety features:
+Runs one scraper. The cron (`management/railway_scraper_cron.py`) calls it for each rescue:
 
 ```python
 from utils.secure_config_scraper_runner import (
@@ -903,18 +903,14 @@ runner = SecureConfigScraperRunner()
 scrapers = runner.list_available_scrapers()
 
 # Run single scraper
-result = runner.run_scraper("dogstrust", sync_first=True)
-
-# Run all enabled scrapers
-batch_result = runner.run_all_enabled_scrapers()
+result = runner.run_scraper("dogstrust")
 ```
 
 **Features:**
 
 - Config validation before execution
-- Database sync before scraping
+- Syncs the organization from its config before scraping
 - Error isolation per organization
-- Batch result aggregation
 
 ---
 
@@ -955,9 +951,8 @@ Keep the runners-up with their reasons
   changes" above: a listing failure raises `ListingIncompleteError`, missing
   data is `None`, IDs are the site's stable ones (WordPress post ID, #570)
   with a new prefix in `scrapers/validation/constants.py` `KNOWN_ORG_PREFIXES`.
-- **Add the module to `utils/secure_scraper_loader.py` `ALLOWED_MODULES`.**
-  The cron refuses any other; `tests/utils/test_secure_scraper_loader_whitelist.py`
-  fails until you do.
+- `tests/utils/test_secure_scraper_loader.py` loads the class named in every
+  config, so a wrong module or class name fails there.
 - Small hosting can't take a burst of photo requests: the first run fetches
   every dog's hero and gallery (about 1,000 photos for 150 dogs). Set
   `pace_photo_downloads: true` for a rescue on its own WordPress hosting

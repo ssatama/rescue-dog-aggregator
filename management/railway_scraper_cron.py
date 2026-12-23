@@ -120,7 +120,7 @@ def run_single_scraper(runner: SecureConfigScraperRunner, config_id: str) -> dic
     logger.info(f"Running single scraper: {config_id}")
     add_scrape_breadcrumb(f"Starting scraper: {config_id}", category="cron")
 
-    result = runner.run_scraper(config_id, sync_first=True)
+    result = runner.run_scraper(config_id)
 
     return {
         "config_id": result.config_id,

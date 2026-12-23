@@ -152,10 +152,6 @@ class ConfigFormatter:
         """Format and print scraper execution results."""
         print(f"🚀 Running scraper for: {config_id}")
 
-        # Show sync warnings if present
-        if "sync_warnings" in scraper_result:
-            print("⚠️ Warning: organization sync reported errors, continuing to scraper")
-
         if scraper_result.get("success", False):
             print("✅ Scraper completed successfully!")
             print(f"Organization: {scraper_result.get('organization', config_id)}")

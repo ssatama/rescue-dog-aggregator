@@ -46,46 +46,14 @@ class ConfigCLI:
             print(f"❌ Error syncing organizations: {e}")
             return False
 
-    def run_scraper(self, config_id: str, sync_first: bool = True) -> bool:
+    def run_scraper(self, config_id: str) -> bool:
         """Run scraper command."""
         try:
-            result = self.config_service.run_scraper(config_id, sync_first=sync_first)
+            result = self.config_service.run_scraper(config_id)
             self.formatter.format_scraper_results(config_id, result)
             return True
         except Exception as e:
             print(f"❌ Error running scraper: {e}")
-            return False
-
-    def run_all_scrapers(self, sync_first: bool = True) -> bool:
-        """Run all scrapers command."""
-        try:
-            result = self.config_service.run_all_scrapers(sync_first=sync_first)
-
-            if "results" in result:
-                total_animals_found = 0
-
-                print("🚀 Running all enabled scrapers...")
-                print("=" * 50)
-
-                for scraper_result in result["results"]:
-                    config_id = scraper_result.get("config_id", "unknown")
-                    if scraper_result.get("success"):
-                        animals_found = scraper_result.get("animals_found", 0)
-                        total_animals_found += animals_found
-                        org_name = scraper_result.get("organization", "Unknown Organization")
-                        print(f"✅ {org_name}: {animals_found} animals found")
-                    else:
-                        print(f"❌ Error in {scraper_result.get('organization', config_id)}: {scraper_result.get('error')}")
-
-                print("=" * 50)
-                print(f"🐾 Total animals found: {total_animals_found}")
-                print(f"📊 Overall: {result.get('successful', 0)} succeeded, {result.get('failed', 0)} failed out of {result.get('total_orgs', 0)} orgs")
-            else:
-                print("❌ Unexpected response format from scraper runner")
-
-            return True
-        except Exception as e:
-            print(f"❌ Error running all scrapers: {e}")
             return False
 
     def validate_configs(self) -> bool:

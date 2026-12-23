@@ -78,14 +78,8 @@ def initialize_database_pool(request):
     the database pool is initialized before any tests that might use the new
     secure database modules.
 
-    For unit/fast tests, skip database initialization since they should not access database.
+    PYTEST_UNIT_ONLY=true skips it, for runners without a database.
     """
-    # This used to also branch on `"unit or fast" in markexpr`, which no runner
-    # ever passed - `fast` has not been a marker for a long time and `-m "unit"`
-    # does not contain the substring. The branch was unreachable, so the pool
-    # initialised anyway and a bare except below swallowed the failure after
-    # three backoff attempts. PYTEST_UNIT_ONLY is the switch that works.
-    # Check environment variable that indicates unit-only test run
     if os.environ.get("PYTEST_UNIT_ONLY") == "true":
         print("\n[conftest] Skipping database pool initialization for unit-only test run.")
         yield  # Must yield for fixture to work
@@ -253,7 +247,7 @@ def _clear_test_tables_robust(cursor, conn, max_retries=3):
 def manage_test_data(request):
     """Fixture to clear tables and insert test data using the override connection logic."""
     # Skip database setup for unit tests that don't need it
-    if request.node.get_closest_marker("unit") or request.node.get_closest_marker("fast"):
+    if request.node.get_closest_marker("unit"):
         # Unit tests don't need database setup
         yield
         return
@@ -399,8 +393,6 @@ def isolate_database_writes():
     - Organization sync service database writes
     - Scraper service injection that connects to production database
     - Any other production database connections from test code
-
-    Note: This uses stop_all=False to allow test-specific mocks to override these.
     """
     # Start patches but don't use context manager to allow test overrides
     mock_sync_service = patch("utils.organization_sync_service.create_default_sync_service")
@@ -433,15 +425,7 @@ def isolate_database_writes():
         }
     ]
 
-    # Smart mock that returns appropriate values based on query type
-    def smart_execute_command(query, params=None):
-        # If query expects a returned ID (INSERT ... RETURNING id)
-        if query and "RETURNING id" in query.upper():
-            return 1  # Return a realistic ID for INSERT operations
-        # Standard return for other operations
-        return None
-
-    mock_execute_command_obj.side_effect = smart_execute_command
+    mock_execute_command_obj.return_value = None
 
     # Mock the sync service to return a safe mock object
     mock_sync_obj = Mock()
@@ -475,20 +459,6 @@ def api_client_no_auth():
         yield test_client
 
     print("[conftest api_client_no_auth] Unauthenticated TestClient finished.")
-
-
-@pytest.fixture(autouse=True)
-def disable_cloudinary_in_tests():
-    """Automatically disable Cloudinary for all tests."""
-    with patch.dict(
-        "os.environ",
-        {
-            "CLOUDINARY_CLOUD_NAME": "",
-            "CLOUDINARY_API_KEY": "",
-            "CLOUDINARY_API_SECRET": "",
-        },
-    ):
-        yield
 
 
 @pytest.fixture(autouse=True)

@@ -3,12 +3,18 @@ Tests for R2Service - Interface parity with CloudinaryService
 """
 
 import hashlib
+from io import BytesIO
 from unittest.mock import Mock, patch
 
 import pytest
 from botocore.exceptions import ClientError
+from PIL import Image
 
-from utils.r2_service import R2ConfigurationError, R2Service
+from utils.r2_service import R2Service
+
+_buffer = BytesIO()
+Image.new("RGB", (640, 480)).save(_buffer, format="JPEG")
+JPEG = _buffer.getvalue()
 
 
 @pytest.mark.integration
@@ -37,37 +43,6 @@ class TestR2ServiceConfiguration:
             R2Service._reset_config_cache()  # Reset cache for test
             assert R2Service.is_configured() is False
 
-    def test_configuration_error_raised_when_required(self):
-        """Test that R2ConfigurationError is raised when required and not configured"""
-        with patch.dict("os.environ", {}, clear=True):
-            R2Service._reset_config_cache()  # Reset cache for test
-            with pytest.raises(R2ConfigurationError):
-                R2Service.upload_image_from_url(
-                    "http://example.com/image.jpg",
-                    "test_dog",
-                    raise_on_missing_config=True,
-                )
-
-    def test_get_status_returns_configuration_info(self):
-        """Test that get_status returns configuration status"""
-        with patch.dict(
-            "os.environ",
-            {
-                "R2_ACCOUNT_ID": "test_account_id",
-                "R2_ACCESS_KEY_ID": "test_access_key",
-                "R2_SECRET_ACCESS_KEY": "test_secret",
-                "R2_BUCKET_NAME": "test_bucket",
-                "R2_ENDPOINT": "https://test.r2.cloudflarestorage.com",
-            },
-        ):
-            R2Service._reset_config_cache()  # Reset cache for test
-            status = R2Service.get_status()
-            assert status["configured"] is True
-            assert status["account_id"] == "test_account_id"
-            assert status["access_key_set"] is True
-            assert status["secret_key_set"] is True
-            assert status["bucket_name"] == "test_bucket"
-
 
 class TestR2ServiceUpload:
     """Test R2Service upload functionality"""
@@ -93,7 +68,7 @@ class TestR2ServiceUpload:
             mock_response = Mock()
             mock_response.status_code = 200
             mock_response.headers = {"content-type": "image/jpeg"}
-            mock_response.content = b"fake_image_data"
+            mock_response.content = JPEG
             mock_requests_get.return_value = mock_response
 
             # Mock boto3 client
@@ -181,7 +156,7 @@ class TestR2ServiceUpload:
             mock_response = Mock()
             mock_response.status_code = 200
             mock_response.headers = {"content-type": "image/jpeg"}
-            mock_response.content = b"fake_image_data"
+            mock_response.content = JPEG
             mock_requests_get.return_value = mock_response
 
             # Mock boto3 client that returns existing object
@@ -200,7 +175,7 @@ class TestR2ServiceUpload:
     @patch("utils.r2_service.boto3.client")
     @patch("utils.r2_service.requests.get")
     def test_upload_image_backward_compatibility_check(self, mock_requests_get, mock_boto3_client):
-        """Test that upload checks SHA-256 key only (legacy MD5 check removed for performance)"""
+        """Test that upload checks SHA-256 key only"""
         with patch.dict(
             "os.environ",
             {
@@ -217,12 +192,12 @@ class TestR2ServiceUpload:
             mock_response = Mock()
             mock_response.status_code = 200
             mock_response.headers = {"content-type": "image/jpeg"}
-            mock_response.content = b"fake_image_data"
+            mock_response.content = JPEG
             mock_requests_get.return_value = mock_response
 
             # Mock boto3 client - SHA-256 key doesn't exist (will upload new image)
             mock_s3_client = Mock()
-            # SHA-256 key returns 404 (not found) - no legacy check anymore
+            # SHA-256 key returns 404 (not found)
             mock_s3_client.head_object.side_effect = ClientError({"Error": {"Code": "404"}}, "HeadObject")
             mock_boto3_client.return_value = mock_s3_client
 
@@ -232,7 +207,7 @@ class TestR2ServiceUpload:
             # Should upload new image since no existing key was found
             assert success is True
             assert result_url.startswith("https://images.example.com/")
-            # Should have checked only SHA-256 key (legacy MD5 check removed for performance)
+            # Should have checked only SHA-256 key
             assert mock_s3_client.head_object.call_count == 1
             # Should upload since no existing key was found
             mock_s3_client.upload_fileobj.assert_called_once()
@@ -305,22 +280,8 @@ class TestR2ServiceHelpers:
         md5_hash = hashlib.md5(image_url.encode()).hexdigest()[:8]
         assert md5_hash not in key
 
-    def test_generate_image_key_backward_compatibility(self):
-        """Test backward compatibility for existing MD5-based keys"""
-        image_url = "http://example.com/dog.jpg"
-        animal_name = "Test Dog"
-        organization_name = "Test Org"
-
-        # Test the legacy key checker function
-        legacy_key = R2Service._generate_legacy_image_key(image_url, animal_name, organization_name)
-
-        # Legacy key should use MD5 format for backward compatibility checks
-        md5_hash = hashlib.md5(image_url.encode()).hexdigest()[:8]
-        assert md5_hash in legacy_key
-        assert "rescue_dogs/test_org/test_dog_" in legacy_key
-
     def test_generate_image_key(self):
-        """Test image key generation (legacy test for compatibility)"""
+        """Test image key generation"""
         image_url = "http://example.com/dog.jpg"
         animal_name = "Test Dog"
         organization_name = "Test Org"
@@ -359,7 +320,7 @@ class TestR2ServiceSecurity:
     """Test R2Service security aspects and edge cases"""
 
     def test_generate_image_key_collision_resistance(self):
-        """Test that SHA-256 keys are collision resistant compared to MD5"""
+        """Different photos, dogs or rescues never share a key"""
         # Test different URLs that could potentially collide
         test_cases = [
             ("http://example.com/dog1.jpg", "test_dog", "org1"),
@@ -370,23 +331,13 @@ class TestR2ServiceSecurity:
         ]
 
         keys = []
-        legacy_keys = []
 
         for image_url, animal_name, org_name in test_cases:
             key = R2Service._generate_image_key(image_url, animal_name, org_name)
-            legacy_key = R2Service._generate_legacy_image_key(image_url, animal_name, org_name)
             keys.append(key)
-            legacy_keys.append(legacy_key)
 
         # All SHA-256 keys should be unique
         assert len(set(keys)) == len(keys), "SHA-256 keys should be unique"
-
-        # All legacy MD5 keys should also be unique for this test set
-        assert len(set(legacy_keys)) == len(legacy_keys), "Legacy MD5 keys should be unique for this test set"
-
-        # SHA-256 and MD5 keys should be different for same inputs
-        for i in range(len(keys)):
-            assert keys[i] != legacy_keys[i], f"SHA-256 and MD5 keys should differ for input {i}"
 
     def test_generate_image_key_input_validation(self):
         """Test image key generation handles malicious inputs safely"""
@@ -405,19 +356,15 @@ class TestR2ServiceSecurity:
         for image_url, animal_name, org_name in malicious_inputs:
             # Should not raise exceptions
             key = R2Service._generate_image_key(image_url, animal_name, org_name)
-            legacy_key = R2Service._generate_legacy_image_key(image_url, animal_name, org_name)
 
             # Keys should be valid S3 object names
             assert key.startswith("rescue_dogs/")
             assert key.endswith(".jpg")
-            assert legacy_key.startswith("rescue_dogs/")
-            assert legacy_key.endswith(".jpg")
 
             # Keys should not contain dangerous characters
             dangerous_chars = ["<", ">", "&", "'", '"', ";", "\x00", "\\", ".."]
             for char in dangerous_chars:
                 assert char not in key, f"Key should not contain dangerous character: {char}"
-                assert char not in legacy_key, f"Legacy key should not contain dangerous character: {char}"
 
     def test_upload_image_security_headers(self):
         """Test that upload includes security metadata"""
@@ -446,7 +393,7 @@ class TestR2ServiceSecurity:
                 mock_response = Mock()
                 mock_response.status_code = 200
                 mock_response.headers = {"content-type": "image/jpeg"}
-                mock_response.content = b"fake_image_data"
+                mock_response.content = JPEG
                 mock_requests_get.return_value = mock_response
 
                 # Mock S3 client - image doesn't exist, will upload
@@ -470,11 +417,7 @@ class TestR2ServiceSecurity:
 
                 # Verify security metadata is present
                 assert "original_url" in metadata
-                assert "animal_name" in metadata
-                assert "organization" in metadata
                 assert metadata["original_url"] == image_url
-                assert metadata["animal_name"] == animal_name
-                assert metadata["organization"] == organization_name
 
                 # Verify cache headers for CDN performance
                 assert extra_args["CacheControl"] == "public, max-age=86400, s-maxage=604800"

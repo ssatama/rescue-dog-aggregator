@@ -33,7 +33,6 @@ from services.null_objects import NullMetricsCollector
 from services.progress_tracker import ProgressTracker
 from utils.config_loader import ConfigLoader
 from utils.config_models import OrganizationConfig
-from utils.r2_service import R2Service
 from utils.unified_standardization import UnifiedStandardizer
 
 # Set up module-level logger
@@ -126,7 +125,6 @@ class BaseScraper(DogSaving, StaleDetection, RunReporting, RequestPacing, ABC):
         self.scrape_log_id = None
         self.animals_found = 0  # Track count for scraper runner interface
         self.scrape_start_time = None
-        self.r2_service = R2Service()
 
         # Initialize services (dependency injection)
         self.database_service = database_service

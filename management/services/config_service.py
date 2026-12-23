@@ -121,36 +121,9 @@ class ConfigService:
                 "errors": results.errors,
             }
 
-    def run_scraper(self, config_id: str, sync_first: bool = True) -> dict[str, Any]:
-        """Run specific scraper with optional pre-sync."""
-        sync_errors = []
-        if sync_first:
-            configs = self.config_loader.load_all_configs()
-            sync_result = self.sync_manager.sync_all_organizations(configs)
-            if not sync_result.success:
-                sync_errors = sync_result.errors
-
-        scraper_result = self.scraper_runner.run_scraper(config_id)
-
-        # Add sync warnings to result if there were any
-        if sync_errors:
-            scraper_result["sync_warnings"] = sync_errors
-
-        return scraper_result
-
-    def run_all_scrapers(self, sync_first: bool = True) -> dict[str, Any]:
-        """Run all enabled scrapers with optional pre-sync."""
-        if sync_first:
-            configs = self.config_loader.load_all_configs()
-            sync_result = self.sync_manager.sync_all_organizations(configs)
-            if not sync_result.success:
-                return {
-                    "success": False,
-                    "error": "Organization sync failed before running scrapers",
-                    "sync_errors": sync_result.errors,
-                }
-
-        return self.scraper_runner.run_all_enabled_scrapers()
+    def run_scraper(self, config_id: str) -> dict[str, Any]:
+        """Run one scraper; loading it syncs its organization."""
+        return self.scraper_runner.run_scraper(config_id)
 
     def validate_configs(self) -> dict[str, Any]:
         """Validate all configuration files."""
