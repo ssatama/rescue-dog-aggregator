@@ -33,6 +33,10 @@ DEFAULTS: dict[str, Any] = {
 }
 
 
+def _is_no_answer(text: str) -> bool:
+    return text.strip().rstrip(".").lower() in NO_ANSWER
+
+
 class ExtractedProfileNormalizer:
     """Orchestrates profile data normalization."""
 
@@ -146,10 +150,11 @@ class ExtractedProfileNormalizer:
             # GPT-6 Luna often lists its sentences instead of joining them
             value = result.get(field)
             if isinstance(value, list) and all(isinstance(part, str) for part in value):
-                sentences = [part.strip() for part in value if part.strip()]
+                sentences = [part.strip() for part in value if not _is_no_answer(part)]
                 result[field] = " ".join(s if s[-1] in ".!?" else f"{s}." for s in sentences) or None
             if isinstance(result.get(field), str):
-                result[field] = self.normalizers.smart_truncate(result[field], limit)
+                text = result[field]
+                result[field] = None if _is_no_answer(text) else self.normalizers.smart_truncate(text, limit)
 
         result["tagline"] = clean_tagline(result.get("tagline"))
         return result
@@ -194,7 +199,7 @@ class ExtractedProfileNormalizer:
         if "favorite_activities" in result:
             activities = result["favorite_activities"]
             if isinstance(activities, list):
-                activities = result["favorite_activities"] = [a for a in activities if not (isinstance(a, str) and a.strip().lower() in NO_ANSWER)]
+                activities = result["favorite_activities"] = [a for a in activities if not (isinstance(a, str) and _is_no_answer(a))]
             if not activities or not isinstance(activities, list):
                 result["favorite_activities"] = ["walks", "play"]
                 favorite_activities_defaulted = True
