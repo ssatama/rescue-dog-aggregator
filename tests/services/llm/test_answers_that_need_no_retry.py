@@ -30,5 +30,6 @@ def test_a_list_with_anything_but_text_is_left_for_the_schema_to_reject():
     assert ExtractedProfileNormalizer().normalize({"unique_quirk": [None]})["unique_quirk"] == [None]
 
 
-def test_a_placeholder_is_no_answer():
-    assert ExtractedProfileNormalizer().normalize({"unique_quirk": "Unknown"})["unique_quirk"] is None
+@pytest.mark.parametrize(("answer", "kept"), [("Unknown", None), ("None.", None), (["Unknown"], None), (["Unknown", "Loves a ball"], "Loves a ball."), ("None known", "None known")])
+def test_a_placeholder_is_no_answer(answer, kept):
+    assert ExtractedProfileNormalizer().normalize({"unique_quirk": answer})["unique_quirk"] == kept

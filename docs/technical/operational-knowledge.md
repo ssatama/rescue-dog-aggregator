@@ -466,7 +466,7 @@ values on 41 dogs (38 sizes, now the adult's; Nova's age; two weights). A steps-
 apply purges nothing, so the 41 slugs' tags and paths were purged by hand with
 `invalidate_sync`.
 
-**The epic #844 backfills (2026-12-23, 06:34-07:26 UTC).** From the laptop, on
+**The epic #844 backfills (2026-12-23, 06:34-07:28 UTC).** From the laptop, on
 `main` between `50aa28b5` and `06802a34`. MISIs `misis-adult-size` again (33 rows), then
 `apply --orgs X --reprofile none --confirm` for the rescues whose scraper changed:
 
@@ -479,12 +479,14 @@ apply purges nothing, so the 41 slugs' tags and paths were purged by hand with
 | tierschutzverein-europa | 393 → 398 | 27 |
 
 - **Every available dog was then profiled again** with GPT-6 Luna and the
-  prompts of #895, #898 and #900 (`generate-profiles --force --confidence all`,
+  prompts of #895 and #898 (`generate-profiles --force --confidence all`,
   one process per rescue): 1,522 of 1,531. The other
   nine have under 150 characters of source text (`MIN_SOURCE_TEXT_CHARS`): six
   have no profile, three keep their old one. Afterwards: 1,255 with a tagline, no
   stock phrase outside those three, one dog under the quality score of 65 that swipe
-  needs. The profiles went in per rescue at about 100 a minute.
+  needs. About half were written before #900 (taglines
+  that speak for the dog), so 185 were done once more with it: taglines a
+  model judged discouraging, and dogs whose muzzle wasn't mentioned.
 - **Daisy's site refused the laptop's IP** after 63 page reads and a burst of
   photo downloads, five at a time. That run was stopped before it saved
   anything. Since #897 her photos are fetched one at a time, 150 a run at
