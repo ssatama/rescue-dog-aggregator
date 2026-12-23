@@ -6,6 +6,7 @@ import { type Dog } from "../../types/dog";
 import { FallbackImage } from "../ui/FallbackImage";
 import { getPersonalityTraitColor } from "../../utils/personalityColors";
 import { getGallery } from "../../utils/dogImageHelpers";
+import { shareText } from "../../utils/dogFacts";
 import ShareButton from "../ui/ShareButton";
 import AdoptableBadge from "../location/AdoptableBadge";
 import { getDogSummary, getWhere } from "../dogs/DogCard";
@@ -136,7 +137,7 @@ const SwipeCardComponent = ({ dog, onOpenDetails }: SwipeCardProps) => {
           <ShareButton
             url={shareUrl}
             title={`Meet ${dog.name}`}
-            text={`${dog.name} is looking for a home.`}
+            text={shareText(dog)}
             compact
             variant="ghost"
             className={ROUND_BUTTON}

@@ -264,6 +264,8 @@ export default function DogsPageClientSimplified({
     pagination.resetAll(defaultFilters);
   }, [router, pathname, initialParams?.age_category, initialParams?.location_country, initialParams?.available_country, initialParams?.primary_breed, initialParams?.breed_group, initialParams?.organization_id, filterState, pagination]);
 
+  // The count is of all dogs, so it goes once filters show fewer
+  const heading = filterState.activeFilterCount > 0 ? "Rescue dogs" : title;
   const breadcrumbItems = [{ name: "Home", url: "/" }, { name: "Find Dogs" }];
 
   const content = (
@@ -295,7 +297,7 @@ export default function DogsPageClientSimplified({
 
           {/* Mobile Page Title with Filter Button */}
           <div className="px-4 pb-3 bg-background dark:bg-gray-900 flex justify-between items-center">
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">{title}</h1>
+            <h1 className="text-xl font-bold text-gray-900 dark:text-white">{heading}</h1>
 
             {/* Enhanced Filter Button - inline with title */}
             <Button
@@ -340,7 +342,7 @@ export default function DogsPageClientSimplified({
         {/* Desktop Page header */}
         {!hideHero && (
           <div className="mb-6 hidden lg:block text-center">
-            <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">{title}</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">{heading}</h1>
             <p className="mt-2 text-base text-gray-600 dark:text-gray-400">
               Browse adoptable dogs from{" "}
               {metadata?.organizations?.filter(

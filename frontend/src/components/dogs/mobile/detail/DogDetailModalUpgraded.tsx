@@ -230,12 +230,12 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
               >
                 {/* Header */}
                 <div className="flex items-center justify-between p-5 border-b border-line">
-                  <h1
+                  <h2
                     id="modal-dog-name"
                     className="font-display text-xl font-bold text-ink"
                   >
                     {dog.name}
-                  </h1>
+                  </h2>
                   <button
                     ref={closeButtonRef}
                     onClick={onClose}
@@ -351,9 +351,9 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
                   {/* About Section */}
                   {description && (
                     <div>
-                      <h2 className="font-semibold mb-2 text-ink">
+                      <h3 className="font-semibold mb-2 text-ink">
                         About {dog.name}
-                      </h2>
+                      </h3>
                       <p
                         className={cn(
                           "text-sm text-gray-700 dark:text-gray-300 leading-relaxed",
@@ -377,21 +377,21 @@ const DogDetailModalUpgraded: React.FC<DogDetailModalUpgradedProps> = ({
 
                   {hasPersonalitySection(profilerData) && (
                     <div>
-                      <h2 className="font-semibold mb-3 text-ink">Personality</h2>
+                      <h3 className="font-semibold mb-3 text-ink">Personality</h3>
                       <PersonalityTraits profilerData={profilerData} />
                     </div>
                   )}
 
                   {hasEnergyTrainabilitySection(profilerData) && (
                     <div>
-                      <h2 className="font-semibold mb-3 text-ink">Energy & Training</h2>
+                      <h3 className="font-semibold mb-3 text-ink">Energy & Training</h3>
                       <EnergyTrainability profilerData={profilerData} />
                     </div>
                   )}
 
                   {hasActivitiesSection(profilerData) && (
                     <div>
-                      <h2 className="font-semibold mb-3 text-ink">Activities & Quirks</h2>
+                      <h3 className="font-semibold mb-3 text-ink">Activities & Quirks</h3>
                       <ActivitiesQuirks profilerData={profilerData} />
                     </div>
                   )}

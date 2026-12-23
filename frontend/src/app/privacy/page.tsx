@@ -73,8 +73,9 @@ export default function PrivacyPage(): React.JSX.Element {
                   dog was saved, never who saved it.
                 </p>
                 <p className="mt-2 text-sm text-subtle">
-                  Analytics also learn when the install button is used, and
-                  whether the site is running as an installed app.
+                  Analytics also learn when the install button is used, when
+                  the site is installed, and whether it is running as an
+                  installed app.
                 </p>
               </div>
 
