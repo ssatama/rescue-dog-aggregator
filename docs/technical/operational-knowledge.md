@@ -466,6 +466,35 @@ values on 41 dogs (38 sizes, now the adult's; Nova's age; two weights). A steps-
 apply purges nothing, so the 41 slugs' tags and paths were purged by hand with
 `invalidate_sync`.
 
+**The epic #844 backfills (2026-12-23, 06:34-07:26 UTC).** From the laptop, on
+`main` between `50aa28b5` and `06802a34`. MISIs `misis-adult-size` again (33 rows), then
+`apply --orgs X --reprofile none --confirm` for the rescues whose scraper changed:
+
+| rescue | available before → after | profile inputs changed |
+| --- | --- | ---: |
+| rean | 11 → 13 | 2 new |
+| theunderdog | 21 → 22 | 8 |
+| animalrescuebosnia | 56 → 56 | 12 |
+| daisyfamilyrescue | 64 → 64 | 63 |
+| tierschutzverein-europa | 393 → 398 | 27 |
+
+- **Every available dog was then profiled again** with GPT-6 Luna and the
+  prompts of #895, #898 and #900 (`generate-profiles --force --confidence all`,
+  one process per rescue): 1,522 of 1,531. The other
+  nine have under 150 characters of source text (`MIN_SOURCE_TEXT_CHARS`): six
+  have no profile, three keep their old one. Afterwards: 1,255 with a tagline, no
+  stock phrase outside those three, one dog under the quality score of 65 that swipe
+  needs. The profiles went in per rescue at about 100 a minute.
+- **Daisy's site refused the laptop's IP** after 63 page reads and a burst of
+  photo downloads, five at a time. That run was stopped before it saved
+  anything. Since #897 her photos are fetched one at a time, 150 a run at
+  most, and a photo that can't be fetched never replaces a stored one. The
+  second run, from another IP, had no failures: 150 photos fetched, 9 left. The cron
+  skips complete dogs, so those 9 come only with another forced re-read.
+- **The Railway tunnel drops when the laptop changes network.** A backfill that
+  is still reading pages has saved nothing by then: stop it, close its
+  `scrape_logs` row, reopen the tunnel and start again.
+
 **The #572 backfill (2026-09-27, 12:5x-14:5x UTC, about 2 h).** All 11
 rescues re-scraped with `--force-rescrape`, then all seven steps, then
 re-profiling, from `main` at `ec47b9ab` with the cron service's env:
@@ -755,9 +784,8 @@ Model and cost details are in AGENTS.md. Operational points:
 - `generate-profiles --ids 12,34` re-profiles named dogs (implies `--force`
   and `--confidence all`). It still selects only available dogs at
   LLM-enabled rescues, and prints any id it skipped.
-- Not profilable by design: org 2 (not in `configs/llm_organizations.yaml`)
-  and Furry Rescue Italy (`enabled: false`); the command prints `Total: 0/0`
-  without saying why.
+- Not profilable by design: Furry Rescue Italy (`enabled: false`); the command
+  prints `Total: 0/0` without saying why.
 - About 8% of first attempts get an upstream 429 that OpenRouter returns as
   HTTP 200 with `finish_reason: "error"`, now raised as `UpstreamLLMError`
   (#434).

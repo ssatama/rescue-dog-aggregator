@@ -149,7 +149,8 @@ class ExtractedProfileNormalizer:
                 sentences = [part.strip() for part in value if part.strip()]
                 result[field] = " ".join(s if s[-1] in ".!?" else f"{s}." for s in sentences) or None
             if isinstance(result.get(field), str):
-                result[field] = self.normalizers.smart_truncate(result[field], limit)
+                text = result[field]
+                result[field] = None if text.strip().lower() in NO_ANSWER else self.normalizers.smart_truncate(text, limit)
 
         result["tagline"] = clean_tagline(result.get("tagline"))
         return result

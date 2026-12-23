@@ -28,3 +28,7 @@ def test_no_activity_in_the_text_is_a_hidden_guess_and_one_is_enough():
 
 def test_a_list_with_anything_but_text_is_left_for_the_schema_to_reject():
     assert ExtractedProfileNormalizer().normalize({"unique_quirk": [None]})["unique_quirk"] == [None]
+
+
+def test_a_placeholder_is_no_answer():
+    assert ExtractedProfileNormalizer().normalize({"unique_quirk": "Unknown"})["unique_quirk"] is None
