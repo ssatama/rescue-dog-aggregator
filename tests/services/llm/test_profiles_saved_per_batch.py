@@ -137,6 +137,6 @@ def test_without_the_variable_the_pinned_model_is_used(monkeypatch, value):
         monkeypatch.setenv("LLM_DEFAULT_MODEL", value)
     get_llm_config.cache_clear()
     try:
-        assert get_llm_config().default_model == "google/gemini-3.8-flash"
+        assert get_llm_config().default_model == "openai/gpt-6-luna"
     finally:
         get_llm_config.cache_clear()

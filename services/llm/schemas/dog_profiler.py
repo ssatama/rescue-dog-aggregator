@@ -13,6 +13,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from services.llm.tagline import TAGLINE_MAX_CHARS
+
 DESCRIPTION_MIN_CHARS = 150
 
 
@@ -35,7 +37,7 @@ class DogProfilerData(BaseModel):
         max_length=500,
         description="Engaging English description of the dog",
     )
-    tagline: str = Field(..., max_length=150, description="Catchy hook for the dog's profile")
+    tagline: str | None = Field(None, max_length=TAGLINE_MAX_CHARS, description="One concrete detail about this dog; None when the text has none")
 
     # ===== BEHAVIORAL TRAITS =====
     energy_level: Literal["low", "medium", "high", "very_high"] = Field(..., description="Dog's typical energy level")
@@ -139,7 +141,7 @@ class DogProfilerData(BaseModel):
         json_schema_extra={
             "example": {
                 "description": "Max is a loyal companion with a heart of gold. This lovable 3-year-old German Shepherd mix combines intelligence with a calm demeanor, making him perfect for families. He's mastered basic commands and is eager to learn more, always looking to please his humans with his attentive nature.",
-                "tagline": "Loyal companion seeking loving family",
+                "tagline": "Carries his favorite toy everywhere",
                 "energy_level": "medium",
                 "trainability": "easy",
                 "sociability": "very_social",

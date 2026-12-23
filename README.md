@@ -31,8 +31,8 @@ Finding rescue dogs requires visiting multiple websites with different interface
 - Personality profiling from descriptions (energy, trainability, compatibility)
 - Automatic trait extraction and standardization
 - Multi-language support (German, French, Spanish, Italian, etc.)
-- Cost-efficient processing (~$0.0085 per dog)
-- 97%+ success rate with Gemini Flash via OpenRouter
+- Cost-efficient processing (~$0.0012 per dog)
+- 97%+ success rate through OpenRouter
 
 ### Data Processing
 
@@ -64,7 +64,7 @@ claude mcp add --transport http rescuedogs https://mcp.rescuedogs.me/mcp
 | ------------------ | ------------------------------------------------- |
 | Backend            | Python 3.12+ / FastAPI / PostgreSQL 16 / Alembic  |
 | Frontend           | Next.js 16 (App Router) / React 19 / TypeScript 5 |
-| AI                 | OpenRouter, pinned to Gemini 3.8 Flash            |
+| AI                 | OpenRouter, pinned to GPT-6 Luna                  |
 | Browser Automation | Playwright (Browserless v2 in production)         |
 | Monitoring         | Sentry (dev + prod)                               |
 | Hosting            | Vercel (frontend) + Railway (backend + DB + cron) |

@@ -42,7 +42,7 @@ class CompatibilityNormalizers:
             value_lower = value.lower().strip()
             if value_lower in ["true", "1"]:
                 return "yes"
-            elif value_lower in ["false", "0"]:
+            elif value_lower in ["false", "0"] or value_lower.replace("_", " ").replace("-", " ") in ["adults only", "adult only"]:
                 return "no"
             elif value_lower in ["on_request", "untested", "unclear"]:
                 return "unknown"

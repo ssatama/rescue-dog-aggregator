@@ -2,7 +2,7 @@ metadata:
   organization_id: 30
   organization_name: "Hunderettung Europa e.V."
   language: de
-  version: "1.0.0"
+  version: "1.1.0"
   created: "2026-10-01"
 
 system_prompt: |
@@ -29,7 +29,6 @@ system_prompt: |
   - Redundant hedging: "It is worth mentioning that...", "It should be noted..."
   - "gentle soul", "a gentle soul", "gentle heart" (overused - vary your adjectives!)
   - "bloom", "blossom", "ready to bloom", "waiting to blossom" (extremely overused)
-  - Starting taglines with "A gentle..." (too repetitive across profiles)
 
   VARIETY IS KEY: Each dog deserves unique, specific language. Avoid patterns!
 
@@ -131,7 +130,7 @@ extraction_prompt: |
 
   CORE DESCRIPTION (required):
   - description: 150-250 character engaging English description that captures the dog's essence
-  - tagline: Catchy hook under 50 characters
+  - tagline: one concrete detail about this dog, or null. See TAGLINE at the end
 
   BEHAVIORAL ASSESSMENT (derive from text clues):
   - energy_level: Use ONLY "low", "medium", "high", or "very_high". Assess from descriptions ("ruhig"=low, "aktiv"=high, "lebhaft"=high, "verspielt"=medium or high)

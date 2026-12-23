@@ -712,9 +712,10 @@ export const getAnimalBySlug = cache(async (slug: string): Promise<DogWithLlm | 
     if (animal.active === false) return animal;
 
     const { description, tagline } = animal.dog_profiler_data ?? {};
-    if (!description || !tagline) return animal;
+    if (!description) return animal;
 
-    return { ...animal, llm_description: description, llm_tagline: tagline };
+    // A dog whose text holds no concrete detail has no tagline (#837)
+    return { ...animal, llm_description: description, ...(tagline && { llm_tagline: tagline }) };
   } catch (error) {
     logger.error(`Error fetching animal ${slug}:`, error);
     reportError(error, { context: "getAnimalBySlug", slug });

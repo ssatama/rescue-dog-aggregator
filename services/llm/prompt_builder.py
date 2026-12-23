@@ -15,6 +15,7 @@ from typing import Any
 import yaml
 
 from services.llm.schemas.dog_profiler import DESCRIPTION_MIN_CHARS
+from services.llm.tagline import TAGLINE_RULE
 
 # Org prompts say "150-250 characters, MUST be under 250", which pulls answers to
 # the floor; a schema-rejected short description cost a retry on ~1 in 13 dogs in
@@ -27,6 +28,14 @@ ENGLISH_OUTPUT_RULE = (
     "LANGUAGE: every text value must be in English, including each personality_traits, "
     "favorite_activities and unique_quirk entry. Translate source words; never copy the "
     "original-language word or add it in brackets. Only source_references may quote the source."
+)
+
+# special_needs and medical_needs aren't shown on the site, so a fact that is
+# only there never reaches the visitor (#837).
+MUST_KNOW_RULE = (
+    "MUST KNOW: if the text says the dog is ill or disabled (deaf, blind, epilepsy, leishmaniosis), has bitten or guards, or can only live "
+    "without other pets or children, the description must say so, plainly and kindly. "
+    'good_with_children is "older_children", never "yes", when the text gives a minimum age or asks for older, bigger or teenage children, and "no" when the home must be adults only.'
 )
 
 
@@ -109,7 +118,7 @@ class PromptBuilder:
             properties=properties_str,
         )
 
-        return f"{prompt}\n\n{DESCRIPTION_MINIMUM_RULE}\n\n{ENGLISH_OUTPUT_RULE}"
+        return f"{prompt}\n\n{DESCRIPTION_MINIMUM_RULE}\n\n{TAGLINE_RULE}\n\n{MUST_KNOW_RULE}\n\n{ENGLISH_OUTPUT_RULE}"
 
     def build_messages(self, dog_data: dict[str, Any], prompt_adjustment: str = "") -> list:
         """

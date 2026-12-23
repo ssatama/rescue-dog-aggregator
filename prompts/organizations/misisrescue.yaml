@@ -2,7 +2,7 @@ metadata:
   organization_id: 13
   organization_name: "MISIs Animal Rescue"
   language: en
-  version: "1.0.0"
+  version: "1.1.0"
   created: "2025-08-24"
 
 system_prompt: |
@@ -30,7 +30,6 @@ system_prompt: |
   - Redundant hedging: "It is worth mentioning that...", "It should be noted..."
   - "gentle soul", "a gentle soul", "gentle heart" (overused - vary your adjectives!)
   - "bloom", "blossom", "ready to bloom", "waiting to blossom" (extremely overused)
-  - Starting taglines with "A gentle..." (too repetitive across profiles)
 
   VARIETY IS KEY: Each dog deserves unique, specific language. Avoid patterns!
 
@@ -80,7 +79,7 @@ extraction_prompt: |
 
   CORE DESCRIPTION (required):
   - description: 150-250 character world-class adoption copy. Start with the dog's journey or potential. Use warm, emotionally engaging language. Focus on what makes this dog special. MUST be under 250 characters.
-  - tagline: Compelling hook that captures the dog's essence. MUST be a complete thought/sentence under 50 characters. Do NOT cut off mid-sentence with "..." - finish the thought concisely.
+  - tagline: one concrete detail about this dog, or null. See TAGLINE at the end
 
   BEHAVIORAL ASSESSMENT (REQUIRED - use conservative defaults if not clear):
   - energy_level: ONLY "low", "medium", "high", or "very_high". Look for "calm"=low, "active"=medium, "full of energy"=high. Default "medium".

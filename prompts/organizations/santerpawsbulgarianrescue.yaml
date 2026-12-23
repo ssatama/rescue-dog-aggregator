@@ -2,7 +2,7 @@ metadata:
   organization_id: 26
   organization_name: "Santer Paws Bulgarian Rescue"
   language: en
-  version: "1.0.0"
+  version: "1.1.0"
   created: "2025-08-26"
 
 system_prompt: |
@@ -30,7 +30,6 @@ system_prompt: |
   - Redundant hedging: "It is worth mentioning that...", "It should be noted..."
   - "gentle soul", "a gentle soul", "gentle heart" (overused - vary your adjectives!)
   - "bloom", "blossom", "ready to bloom", "waiting to blossom" (extremely overused)
-  - Starting taglines with "A gentle..." (too repetitive across profiles)
 
   VARIETY IS KEY: Each dog deserves unique, specific language. Avoid patterns!
 
@@ -61,7 +60,7 @@ extraction_prompt: |
 
   CORE DESCRIPTION (required - CREATE WORLD-CLASS COPY):
   - description: 150-400 character adoption-focused description. Create compelling, emotionally engaging copy that makes adopters want to meet this dog. Focus on their journey to finding love, their potential as a companion, and what makes them special. Use warm, vivid language while staying factual. MUST be under 400 characters but aim for richness over brevity.
-  - tagline: Powerful emotional hook under 50 characters that creates instant connection
+  - tagline: one concrete detail about this dog, or null. See TAGLINE at the end
 
   BEHAVIORAL ASSESSMENT (REQUIRED - use conservative defaults if not mentioned):
   - energy_level: Use ONLY "low", "medium", "high", or "very_high". Look for "active"=medium, "calm"=low, "loves to run"=high. Default to "medium" if not mentioned.

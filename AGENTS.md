@@ -9,7 +9,7 @@ Build an open-source platform aggregating rescue dogs from multiple organization
 - Backend: Python 3.12+/FastAPI/PostgreSQL 16/Alembic
 - Frontend: Next.js 16 (App Router)/React 19/TypeScript 5
 - Testing: pytest (backend), Jest (frontend)
-- AI: OpenRouter, pinned to `google/gemini-3.8-flash` for LLM enrichment
+- AI: OpenRouter, pinned to `openai/gpt-6-luna` for LLM enrichment
 - Browser Automation: Playwright (Browserless v2 in production)
 - Monitoring: Sentry (dev/prod) for errors; PostHog (EU, cookieless) for
   product analytics and session replay. All events go through
@@ -339,22 +339,24 @@ pnpm jest --testNamePattern="PersonalityTraits" --watchAll=false
 
 ## LLM Integration
 
-- Model: pinned to `google/gemini-3.8-flash` via `LLM_DEFAULT_MODEL` on the
-  cron service `thriving-appreciation` (measured $0.0085/dog, 12/12 on a
-  like-for-like test). The code default is the same model (#858)
+- Model: pinned to `openai/gpt-6-luna` via `LLM_DEFAULT_MODEL` on the cron
+  service `thriving-appreciation` ($0.0012/dog, 48/48 on a like-for-like test
+  with the fewest invented facts, 2026-12-23). The code default is the same
+  model (#858)
 - Tuning: `LLM_DEFAULT_MODEL` (and `LLM_COST_TIER`, which only applies to
   `openrouter/auto`). Profiling takes its model from these alone; only the
   unused default of `RetryConfig` still hardcodes one
 - Why pinned: the auto-router caused two silent failure classes - 400s from
   reasoning-only endpoints (123 dogs unprofiled) and reasoning models spending
-  the budget so the JSON answer was truncated (#409). Re-check for a newer
-  Flash roughly monthly
+  the budget so the JSON answer was truncated (#409). Re-check for a better
+  model roughly monthly, judging invented facts, not only success and price
 - Reasoning is capped at `effort: low`, never disabled; profile requests get
   8000 tokens / 60s so reasoning cannot crowd out the answer. A completion cut
   off by the limit raises `TruncatedLLMResponseError` (or
   `EmptyLLMResponseError` if nothing came back at all)
 - Config: `configs/llm_organizations.yaml`
-- Prompts: `prompts/organizations/*.yaml`
+- Prompts: `prompts/organizations/*.yaml`. The tagline rule is shared:
+  `services/llm/tagline.py` (one true detail, or none)
 - Details: `docs/features/llm-data-enrichment.md`
 
 ## Documentation

@@ -2,7 +2,7 @@ metadata:
   organization_id: 14
   organization_name: "The Underdog"
   language: en
-  version: "1.0.0"
+  version: "1.1.0"
   created: "2025-08-26"
 
 system_prompt: |
@@ -30,7 +30,6 @@ system_prompt: |
   - Redundant hedging: "It is worth mentioning that...", "It should be noted..."
   - "gentle soul", "a gentle soul", "gentle heart" (overused - vary your adjectives!)
   - "bloom", "blossom", "ready to bloom", "waiting to blossom" (extremely overused)
-  - Starting taglines with "A gentle..." (too repetitive across profiles)
 
   VARIETY IS KEY: Each dog deserves unique, specific language. Avoid patterns!
 
@@ -66,7 +65,7 @@ extraction_prompt: |
 
   CORE DESCRIPTION (required):
   - description: 150-350 character adoption-focused description. Start with the dog's unique character or journey. Use warm, world-class engaging language while staying factual. Focus on what makes this dog special and what they offer adopters. Create emotional connection. MUST be under 400 characters.
-  - tagline: Compelling hook under 50 characters that captures the dog's essence
+  - tagline: one concrete detail about this dog, or null. See TAGLINE at the end
 
   BEHAVIORAL ASSESSMENT (REQUIRED - extract from description):
   - energy_level: Use ONLY "low", "medium", "high", or "very_high". Look for "energetic"=high, "calm"=low, "active"=medium, "laid back"=low. Default to "medium" if not explicitly mentioned.

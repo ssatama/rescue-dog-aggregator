@@ -2,7 +2,7 @@ metadata:
   organization_id: 27
   organization_name: "Many Tears Animal Rescue"
   language: en
-  version: "1.0.0"
+  version: "1.1.0"
   created: "2025-08-21"
 
 system_prompt: |
@@ -30,7 +30,6 @@ system_prompt: |
   - Redundant hedging: "It is worth mentioning that...", "It should be noted..."
   - "gentle soul", "a gentle soul", "gentle heart" (overused - vary your adjectives!)
   - "bloom", "blossom", "ready to bloom", "waiting to blossom" (extremely overused)
-  - Starting taglines with "A gentle..." (too repetitive across profiles)
 
   VARIETY IS KEY: Each dog deserves unique, specific language. Avoid patterns!
 
@@ -61,7 +60,7 @@ extraction_prompt: |
 
   CORE DESCRIPTION (required):
   - description: 150-250 character adoption-focused description. Start with the dog's potential or journey. Use warm, engaging language while staying factual. Focus on what the dog offers adopters, not just their current state. MUST be under 250 characters.
-  - tagline: Compelling hook under 50 characters that creates emotional connection
+  - tagline: one concrete detail about this dog, or null. See TAGLINE at the end
 
   BEHAVIORAL ASSESSMENT (REQUIRED - but use conservative defaults if not mentioned):
   - energy_level: Use ONLY "low", "medium", "high", or "very_high". NEVER use "moderate" - use "medium" instead. Look for "full of energy"=high, "calm"=low, "active"=medium. Default to "medium" if not mentioned.
