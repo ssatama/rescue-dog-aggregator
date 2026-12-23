@@ -74,6 +74,18 @@ export function getCountryName(code: string | null | undefined): string {
   return COUNTRY_NAMES[normalized] || normalized;
 }
 
+const IN_SENTENCE: Record<string, string> = {
+  CZ: "the Czech Republic",
+  GB: "the UK",
+  NL: "the Netherlands",
+  US: "the US",
+};
+
+/** The country as it reads mid-sentence: "adoptable in the UK" */
+export function countryInSentence(code: string | null | undefined): string {
+  return IN_SENTENCE[normalizeCountryCode(code)] ?? getCountryName(code);
+}
+
 /** Emoji flag built from the code's regional indicator symbols; "" if not a two-letter code. */
 export function getFlagEmoji(code: string | null | undefined): string {
   const normalized = normalizeCountryCode(code);
