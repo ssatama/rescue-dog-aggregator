@@ -45,7 +45,9 @@ const ROWS: { label: string; value: (dog: Dog) => React.ReactNode }[] = [
 
 const LABEL =
   "sticky left-0 z-10 w-20 min-w-20 bg-background py-3 pr-2 text-left align-top text-xs font-semibold text-subtle sm:w-28 sm:min-w-28 sm:text-sm";
-const CELL = "w-37 min-w-37 max-w-37 px-1.5 py-3 align-top text-sm text-ink sm:w-60 sm:min-w-60 sm:max-w-60 sm:px-3";
+// On phones two dogs fill what the row names (5rem) and the table's own padding leave
+const CELL =
+  "w-[calc((100vw-98px)/2)] min-w-[calc((100vw-98px)/2)] max-w-[calc((100vw-98px)/2)] px-1.5 py-3 align-top text-sm text-ink sm:w-60 sm:min-w-60 sm:max-w-60 sm:px-3";
 
 /**
  * The saved dogs side by side (#840): a row per fact, two dogs across on a
@@ -63,6 +65,8 @@ export default function CompareTable({ dogs, onClose }: { dogs: Dog[]; onClose: 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
+        {/* The overlay is what stops the page behind from scrolling, which brought the bottom bar up over this */}
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-background" />
         <Dialog.Content
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
@@ -87,7 +91,7 @@ export default function CompareTable({ dogs, onClose }: { dogs: Dog[]; onClose: 
                 <tr>
                   <td className={LABEL} />
                   {compared.map((dog) => (
-                    <th key={dog.id} scope="col" className={`${CELL} text-left font-normal`}>
+                    <th key={dog.id} scope="col" aria-label={dog.name} className={`${CELL} text-left font-normal`}>
                       <div className="relative">
                         <Link
                           href={`/dogs/${dog.slug}`}

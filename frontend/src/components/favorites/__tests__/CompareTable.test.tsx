@@ -45,6 +45,13 @@ describe("CompareTable (#840)", () => {
     expect(row("Where")).toEqual(["GermanyHappy Tails", "GermanyHappy Tails"]);
   });
 
+  it("keeps the page behind from scrolling, and names a column by its dog alone", () => {
+    render(<CompareTable dogs={[luna, max, pip]} onClose={jest.fn()} />);
+
+    expect(document.body).toHaveAttribute("data-scroll-locked");
+    expect(screen.getByRole("columnheader", { name: "Luna" })).toBeInTheDocument();
+  });
+
   it("leaves a cell empty for one dog, and a row out when no dog has the fact", () => {
     render(<CompareTable dogs={[luna, max]} onClose={jest.fn()} />);
 
