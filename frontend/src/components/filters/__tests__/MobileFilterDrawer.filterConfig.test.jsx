@@ -68,7 +68,7 @@ describe("MobileFilterDrawer Context-Aware Filtering", () => {
       expect(screen.queryByText("Size")).not.toBeInTheDocument();
       expect(screen.queryByText("Sex")).not.toBeInTheDocument();
       expect(
-        screen.queryByText("Adoptable to Country"),
+        screen.queryByText("Adoptable to country"),
       ).not.toBeInTheDocument();
       expect(screen.queryByText("Organization")).not.toBeInTheDocument();
 
@@ -87,7 +87,7 @@ describe("MobileFilterDrawer Context-Aware Filtering", () => {
       render(<MobileFilterDrawer {...propsWithActiveFilters} />);
 
       // Should count age (visible and active) but not size (hidden)
-      expect(screen.getByText("1")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Clear all (1)" })).toBeInTheDocument();
     });
   });
 
@@ -116,7 +116,7 @@ describe("MobileFilterDrawer Context-Aware Filtering", () => {
       expect(screen.getByText("Breed")).toBeInTheDocument();
       expect(screen.getByText("Size")).toBeInTheDocument();
       expect(screen.getByText("Sex")).toBeInTheDocument();
-      expect(screen.getByText("Adoptable to Country")).toBeInTheDocument();
+      expect(screen.getByText("Adoptable to country")).toBeInTheDocument();
       expect(screen.getByText("Organization")).toBeInTheDocument();
       expect(screen.getByTestId("search-input")).toBeInTheDocument();
     });

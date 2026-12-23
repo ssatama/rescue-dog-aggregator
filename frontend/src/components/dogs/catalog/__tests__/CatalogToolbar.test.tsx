@@ -67,9 +67,14 @@ describe("CatalogToolbar filters button (#662)", () => {
 });
 
 describe("CatalogToolbar", () => {
-  it("says how many dogs match", () => {
-    renderToolbar();
+  it("says how many dogs match once something is filtered; before that the page's heading does (#836)", () => {
+    renderToolbar({ sizeFilter: "Small" });
     expect(screen.getByTestId("result-count")).toHaveTextContent("214 dogs match");
+  });
+
+  it("does not repeat the heading's count without filters (#836)", () => {
+    renderToolbar();
+    expect(screen.getByTestId("result-count")).toBeEmptyDOMElement();
   });
 
   it("says where they can be adopted when that filter is on", () => {
@@ -78,7 +83,7 @@ describe("CatalogToolbar", () => {
   });
 
   it("shows nothing until the count arrives", () => {
-    renderToolbar({}, null);
+    renderToolbar({ sizeFilter: "Small" }, null);
     expect(screen.getByTestId("result-count")).toBeEmptyDOMElement();
   });
 

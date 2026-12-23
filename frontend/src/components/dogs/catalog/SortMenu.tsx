@@ -32,7 +32,7 @@ export default function SortMenu({
       <SelectTrigger
         data-testid="sort-filter"
         aria-label="Sort dogs"
-        className={`h-9 w-auto gap-2 rounded-lg border-line bg-surface text-sm ${className}`}
+        className={`h-9 w-auto gap-2 rounded-lg border-line bg-surface text-sm shadow-none ${className}`}
       >
         <ArrowUpDown className="h-4 w-4 text-subtle" aria-hidden="true" />
         <SelectValue />

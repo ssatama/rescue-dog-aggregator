@@ -74,7 +74,7 @@ export default function OnlyAdoptableSwitch({
       aria-checked={checked}
       onClick={toggle}
       className={cn(
-        "inline-flex items-center gap-2.5 rounded-full py-1 pr-1 text-sm font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex items-center gap-2.5 rounded-full py-1 pr-1 text-left text-sm font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
     >

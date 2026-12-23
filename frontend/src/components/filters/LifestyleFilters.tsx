@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { ENERGY_BANDS, FIRST_TIME_FRIENDLY, LIVES_WELL_WITH, type LifestyleFilterKey } from "@/constants/filters";
 import type { FilterCountsResponse, LifestyleCount } from "@/schemas/common";
 import type { Filters } from "@/types/dogsPage";
+import { FilterHeading } from "./FilterHeading";
 
 export type LifestyleFilterValues = Pick<Filters, LifestyleFilterKey>;
 type Counts = NonNullable<FilterCountsResponse["lifestyle"]>;
@@ -68,14 +69,6 @@ function Toggle({
   );
 }
 
-function Heading({ id, children }: { id: string; children: React.ReactNode }): React.JSX.Element {
-  return (
-    <h4 id={id} className="text-sm font-semibold uppercase tracking-wider text-ink">
-      {children}
-    </h4>
-  );
-}
-
 /** "Lives well with" and "Suits" (#495). Each filter matches only dogs whose
  * profile records a positive answer, so every option says how many dogs have
  * the information at all. */
@@ -96,7 +89,7 @@ export default function LifestyleFilters({ values, onChange, counts }: Lifestyle
     <div className="space-y-6" data-testid="lifestyle-filters">
       {livesWith.length > 0 && (
         <section className="space-y-2" aria-labelledby={`${id}-lives`}>
-          <Heading id={`${id}-lives`}>Lives well with</Heading>
+          <FilterHeading id={`${id}-lives`}>Lives well with</FilterHeading>
           <p className="text-xs text-subtle">Shows only dogs whose rescue says so.</p>
           {livesWith.map(({ key, count, label }) => (
             <Toggle
@@ -112,7 +105,7 @@ export default function LifestyleFilters({ values, onChange, counts }: Lifestyle
 
       {(firstTime || bands.length > 0) && (
         <section className="space-y-2" aria-labelledby={`${id}-suits`}>
-          <Heading id={`${id}-suits`}>Suits</Heading>
+          <FilterHeading id={`${id}-suits`}>Suits</FilterHeading>
           {firstTime && (
             <Toggle
               label={FIRST_TIME_FRIENDLY.label}

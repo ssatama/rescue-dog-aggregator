@@ -956,18 +956,6 @@
   }
 }
 
-@utility enhanced-hover {
-  /* Enhanced hover feedback for interactive elements */
-  &:hover {
-    @apply bg-orange-50 border-orange-300 dark:bg-gray-700 dark:border-gray-600;
-    transition:
-      background-color 200ms ease-out,
-      border-color 200ms ease-out,
-      transform 200ms ease-out;
-    transform: translateY(-1px);
-  }
-}
-
 @utility input-container {
   /* Enhanced input container styling */
   &:focus-within {
@@ -1023,94 +1011,6 @@
       ring-offset-width: 3px;
     }
   }
-}
-
-@utility filter-section {
-  /* ==================================================
-     FLOATING FILTER PANEL ENHANCED ANIMATIONS
-     ================================================== */
-
-  /* Filter section smooth collapse animations - using grid for GPU-accelerated animation */
-  overflow: hidden;
-  display: grid;
-  grid-template-rows: 1fr;
-  transition:
-    grid-template-rows 200ms ease-out,
-    opacity 200ms ease-out;
-  will-change: grid-template-rows;
-
-  &.collapsed {
-    grid-template-rows: 0fr;
-  }
-
-  & > * {
-    overflow: hidden;
-  }
-
-  &.collapsed .filter-section-content {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-}
-
-@utility collapsed {
-  &.filter-section {
-    grid-template-rows: 0fr;
-  }
-
-  &.filter-section .filter-section-content {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-}
-
-@utility filter-section-content {
-  transition:
-    opacity 200ms ease-out,
-    transform 200ms ease-out;
-  will-change: transform;
-
-  .filter-section.collapsed & {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-}
-
-@utility chevron-icon {
-  /* Enhanced chevron icon rotation */
-  transition: transform 200ms ease-out;
-
-  &.chevron-open {
-    transform: rotate(180deg);
-  }
-}
-
-@utility chevron-open {
-  &.chevron-icon {
-    transform: rotate(180deg);
-  }
-}
-
-@utility filter-section-active {
-  /* Section active state indicators */
-  position: relative;
-
-  &::before {
-    content: '';
-    position: absolute;
-    left: -1rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(to bottom, #f97316, #ea580c);
-    border-radius: 2px;
-    opacity: 0.8;
-  }
-  box-shadow:
-    0 0 0 1px rgba(249, 115, 22, 0.1),
-    0 0 20px rgba(249, 115, 22, 0.05);
-  border-radius: 8px;
 }
 
 @utility backdrop-blur-md {
@@ -1219,39 +1119,6 @@
   -moz-animation: cross-browser-fadeIn 0.3s ease-out;
   -ms-animation: cross-browser-fadeIn 0.3s ease-out;
   animation: cross-browser-fadeIn 0.3s ease-out;
-}
-
-@utility cross-browser-transition {
-  /* Enhanced transition support for all browsers */
-  -webkit-transition:
-    transform 0.2s ease-out,
-    opacity 0.2s ease-out;
-  -moz-transition:
-    transform 0.2s ease-out,
-    opacity 0.2s ease-out;
-  -ms-transition:
-    transform 0.2s ease-out,
-    opacity 0.2s ease-out;
-  -o-transition:
-    transform 0.2s ease-out,
-    opacity 0.2s ease-out;
-  transition:
-    transform 0.2s ease-out,
-    opacity 0.2s ease-out;
-}
-
-@utility cross-browser-will-change {
-  /* Will-change optimization for performance */
-  -webkit-transform: translateZ(0); /* Hardware acceleration */
-  transform: translateZ(0);
-  will-change: transform, opacity;
-}
-
-@utility cross-browser-shadow {
-  /* Box-shadow with vendor prefixes */
-  -webkit-box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  -moz-box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 @utility enhanced-focus-button {

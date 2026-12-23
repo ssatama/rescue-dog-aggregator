@@ -57,6 +57,18 @@ describe("catalog chips (#494)", () => {
     expect(headingsAt("breed=Lurcher")).toEqual(["Rescue dogs"]);
   });
 
+  it("finds a breed typed without its capital (#836)", async () => {
+    usePathname.mockReturnValue("/dogs");
+    useSearchParams.mockReturnValue(new URLSearchParams(""));
+    render(<DogsPageClientSimplified initialDogs={[]} metadata={{ standardizedBreeds: ["Any breed", "Podenco"] }} />);
+
+    fireEvent.change(await screen.findByPlaceholderText("Search breeds..."), { target: { value: "podenco" } });
+
+    await waitFor(() =>
+      expect(api.getAnimals).toHaveBeenCalledWith(expect.objectContaining({ primary_breed: "Podenco" }), expect.anything()),
+    );
+  });
+
   it("Clear all on a landing page stays there and keeps its fixed filter", async () => {
     renderAt("/dogs/puppies", "breed=Labrador", { age_category: "Puppy" });
 
