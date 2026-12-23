@@ -13,7 +13,9 @@ catalog toolbar, not from the header (#499).
   so the card, Back and Next fit at 390x844 and 1440x900 without scrolling
 - **Controls** - Back / Next buttons; swipe left for the next dog and right to
   go back; tap the photo's left or right quarter to step through up to 6
-  gallery photos; tap anywhere else for the details modal
+  gallery photos; tap anywhere else, or Details, for the details modal
+- **Meet {name}** - opens the rescue's page (`adoption_link_clicked`, source
+  `swipe`); a swipe never starts on it
 - **Keyboard** - left/right arrows browse, F saves or unsaves, Enter opens the
   details (not while the details or the filter modal are open)
 - **Card facts** - breed · age · sex, country · rescue, "Adoptable to you",
@@ -79,17 +81,10 @@ frontend/src/app/swipe/
 ├── page.tsx                      # Mobile routing & redirect
 frontend/src/components/swipe/
 ├── SwipeContainer.tsx            # Main orchestration
-├── SwipeStack.tsx                # Card stack management
 ├── SwipeCard.tsx                 # Individual dog card
 ├── SwipeFilters.tsx              # Filter selection UI
 ├── FilterModal.tsx               # Filter modal overlay
-├── ImageCarousel.tsx             # Dog image carousel
-├── EnergyIndicator.tsx           # Energy level indicator
-├── AdoptionCTA.tsx               # Adoption call to action
 ├── SwipeOnboarding.tsx           # First-time experience
-├── SwipeActions.tsx              # Like/pass buttons
-├── SwipeEmpty.tsx                # Empty state
-├── SwipeLoader.tsx               # Loading state
 └── SwipeErrorBoundary.tsx        # Error handling
 ```
 

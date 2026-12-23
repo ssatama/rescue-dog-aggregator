@@ -12,8 +12,22 @@ jest.mock("@sentry/nextjs", () => ({
   addBreadcrumb: jest.fn(),
   captureException: jest.fn(),
 }));
+const mockStartDrag = jest.fn();
+jest.mock("framer-motion", () => ({
+  ...jest.requireActual("framer-motion"),
+  useDragControls: () => {
+    const controls = jest.requireActual("framer-motion").useDragControls();
+    controls.start = mockStartDrag;
+    return controls;
+  },
+}));
 jest.mock("../SwipeCard", () => ({
-  SwipeCard: ({ dog }: { dog: Dog }) => <div data-testid="swipe-card">{dog.name}</div>,
+  SwipeCard: ({ dog }: { dog: Dog }) => (
+    <>
+      <div data-testid="swipe-card">{dog.name}</div>
+      <a href="#rescue">Meet</a>
+    </>
+  ),
 }));
 jest.mock("../SwipeOnboarding", () => function SwipeOnboarding() {
   return null;
@@ -50,6 +64,14 @@ describe("SwipeContainer (#499)", () => {
       needsOnboarding: false,
       completeOnboarding: jest.fn(),
     });
+  });
+
+  it("starts a swipe on the card but never on the adopt link (#841)", () => {
+    renderStack();
+    fireEvent.pointerDown(screen.getByRole("link", { name: "Meet" }));
+    expect(mockStartDrag).not.toHaveBeenCalled();
+    fireEvent.pointerDown(screen.getByTestId("swipe-card"));
+    expect(mockStartDrag).toHaveBeenCalledTimes(1);
   });
 
   it("labels the controls Back and Next and shows no counter", () => {

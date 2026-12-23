@@ -4,18 +4,18 @@ import { useFavorites } from "../../hooks/useFavorites";
 import { cn } from "@/lib/utils";
 import { type Dog } from "../../types/dog";
 import { FallbackImage } from "../ui/FallbackImage";
-import { getPersonalityTraitColor } from "../../utils/personalityColors";
 import { getGallery } from "../../utils/dogImageHelpers";
 import { shareText } from "../../utils/dogFacts";
 import ShareButton from "../ui/ShareButton";
 import AdoptableBadge from "../location/AdoptableBadge";
 import { getDogSummary, getWhere } from "../dogs/DogCard";
+import { AdoptLink, canAdopt } from "../dogs/detail/DogFactsPanel";
 import { IMAGE_SIZES } from "../../constants/imageSizes";
 import * as Sentry from "@sentry/nextjs";
 
 interface SwipeCardProps {
   dog: Dog;
-  /** The "Tap for details" button; the rest of the card opens details too. */
+  /** The Details button; the rest of the card opens details too. */
   onOpenDetails?: () => void;
 }
 
@@ -37,7 +37,7 @@ const SwipeCardComponent = ({ dog, onOpenDetails }: SwipeCardProps) => {
   const summary = getDogSummary(dog);
   const where = getWhere(dog);
   const profile = dog.dog_profiler_data || {};
-  const traits = (profile.personality_traits || []).slice(0, 3);
+  const traits = (profile.personality_traits || []).slice(0, 3).join(", ");
 
   const handleFavorite = useCallback(
     async (e: React.MouseEvent) => {
@@ -169,25 +169,22 @@ const SwipeCardComponent = ({ dog, onOpenDetails }: SwipeCardProps) => {
           <AdoptableBadge dog={dog} className="self-start" />
         )}
         {profile.tagline && <p className="line-clamp-1 font-display text-base text-ink">{profile.tagline}</p>}
-        {traits.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5" aria-label="Personality">
-            {traits.map((trait) => (
-              <li key={trait} className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", getPersonalityTraitColor(trait))}>
-                {trait.charAt(0).toUpperCase() + trait.slice(1)}
-              </li>
-            ))}
-          </ul>
+        {traits && (
+          <p className="truncate text-sm text-ink" data-testid="swipe-traits">
+            {traits.charAt(0).toUpperCase() + traits.slice(1)}
+          </p>
         )}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenDetails?.();
-          }}
-          className="self-start rounded text-xs font-medium text-subtle underline-offset-2 hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Tap for details
-        </button>
+        {/* A mouse that moves while pressing the link would start dragging it instead of clicking */}
+        <div className="flex gap-2" onClick={(e) => e.stopPropagation()} onDragStart={(e) => e.preventDefault()}>
+          <button
+            type="button"
+            onClick={onOpenDetails}
+            className="min-h-11 flex-1 rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Details
+          </button>
+          {canAdopt(dog) && <AdoptLink dog={dog} source="swipe" short className="min-h-11 min-w-0 flex-[2] py-2 text-sm" />}
+        </div>
       </div>
     </article>
   );

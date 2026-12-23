@@ -4,7 +4,13 @@ import "@testing-library/jest-dom";
 import { SwipeCard } from "../SwipeCard";
 import { FavoritesProvider } from "../../../contexts/FavoritesContext";
 import { ToastProvider } from "../../../contexts/ToastContext";
+import { trackAdoptionLinkClicked } from "@/lib/analytics";
 import type { Dog } from "@/types/dog";
+
+jest.mock("@/lib/analytics", () => ({
+  ...jest.requireActual("@/lib/analytics"),
+  trackAdoptionLinkClicked: jest.fn(),
+}));
 
 jest.mock("../../ui/ShareButton", () => {
   return function MockShareButton({ url }: { url?: string }) {
@@ -60,16 +66,14 @@ describe("SwipeCard (#499)", () => {
   it("shows the tagline and at most three traits", () => {
     renderCard(buddy);
     expect(screen.getByText("Your next adventure companion")).toBeInTheDocument();
-    expect(screen.getByText("Playful")).toBeInTheDocument();
-    expect(screen.getByText("Gentle")).toBeInTheDocument();
-    expect(screen.queryByText("Calm")).not.toBeInTheDocument();
+    expect(screen.getByText("Playful, loyal, gentle")).toBeInTheDocument();
   });
 
   it("leaves out facts that are missing instead of showing Unknown", () => {
     renderCard({ id: 2, name: "Nameonly", primary_breed: "Unknown" });
     expect(screen.getByRole("heading", { name: "Nameonly" })).toBeInTheDocument();
     expect(screen.queryByText(/Unknown/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Personality" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("swipe-traits")).not.toBeInTheDocument();
   });
 
   it("has a labelled heart that toggles the favorite", () => {
@@ -95,8 +99,32 @@ describe("SwipeCard (#499)", () => {
   it("offers a details button", () => {
     const onOpenDetails = jest.fn();
     renderCard(buddy, onOpenDetails);
-    fireEvent.click(screen.getByRole("button", { name: "Tap for details" }));
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(onOpenDetails).toHaveBeenCalledTimes(1);
+  });
+
+  it("links to the rescue, counted as a swipe click, without opening the details", () => {
+    const onCardClick = jest.fn();
+    const adoptable = { ...buddy, status: "available", adoption_url: "https://example.com/adopt/buddy" } as Dog;
+    render(
+      <ToastProvider>
+        <FavoritesProvider>
+          <div onClick={onCardClick}>
+            <SwipeCard dog={adoptable} />
+          </div>
+        </FavoritesProvider>
+      </ToastProvider>,
+    );
+    const link = screen.getByRole("link", { name: /^Meet Buddy/ });
+    expect(link).toHaveAttribute("href", "https://example.com/adopt/buddy");
+    fireEvent.click(link);
+    expect(trackAdoptionLinkClicked).toHaveBeenCalledWith(adoptable, "swipe", undefined);
+    expect(onCardClick).not.toHaveBeenCalled();
+  });
+
+  it("has no link for a dog that can't be adopted", () => {
+    renderCard({ ...buddy, status: "reserved", adoption_url: "https://example.com/adopt/buddy" } as Dog);
+    expect(screen.queryByRole("link", { name: /^Meet / })).not.toBeInTheDocument();
   });
 
   describe("gallery", () => {

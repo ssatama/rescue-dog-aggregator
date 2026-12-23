@@ -83,7 +83,6 @@ class SwipeErrorBoundary extends Component<Props, State> {
         <div className="flex flex-col items-center justify-center min-h-[60vh] px-6 py-12">
           <div className="text-center max-w-md">
             <div className="mb-6">
-              <div className="text-6xl mb-4">🐕‍🦺</div>
               <h2 className="text-2xl font-bold text-gray-800 mb-2">
                 Oops! Something went wrong
               </h2>
