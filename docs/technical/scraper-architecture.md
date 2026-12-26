@@ -368,6 +368,8 @@ photos as source URLs, in the rescue's order, hero first. After the hero batch,
 `animals.images`, `[{"url", "original_url", "width", "height"}]`:
 
 - at most 8 photos; a shorter side under 300px is dropped unless it is the only photo
+- only as many photos are fetched as the gallery still needs; dead or small ones
+  are replaced by the next in line, up to the 16th
 - photos already on the row are reused with no network call, so re-scrapes are cheap
 - new photos are uploaded in parallel under the same deterministic R2 key as the
   hero, with their size in the object metadata

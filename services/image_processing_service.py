@@ -58,6 +58,28 @@ PACED_FAILURES_IN_A_ROW = 3
 type Connect = Callable[[], AbstractContextManager[Any]]
 
 
+def _is_gallery_size(photo: dict[str, Any]) -> bool:
+    return min(photo.get("width") or 0, photo.get("height") or 0) >= MIN_GALLERY_SIDE
+
+
+def _photos_to_fetch(sources: list[str], photos: dict[str, dict[str, Any] | None]) -> list[str]:
+    """The next sources to try until the gallery is full; a source already tried is in `photos`.
+
+    Never more than the gallery can still take: anything fetched is stored on
+    R2, and a photo no gallery shows is only wasted space there.
+    """
+    room = MAX_GALLERY_PHOTOS
+    wanted: list[str] = []
+    for source in sources[: MAX_GALLERY_PHOTOS * 2]:
+        if len(wanted) >= room:
+            break
+        if source not in photos:
+            wanted.append(source)
+        elif (photo := photos[source]) and _is_gallery_size(photo):
+            room -= 1
+    return wanted
+
+
 def build_gallery(sources: list[str], photos: dict[str, dict[str, Any] | None]) -> list[dict[str, Any]] | None:
     """The dog's `images` array from its source URLs and the photos known for them.
 
@@ -73,7 +95,7 @@ def build_gallery(sources: list[str], photos: dict[str, dict[str, Any] | None]) 
         photo = photos.get(source)
         if not photo:  # unknown, failed, or unusable (UNUSABLE_PHOTO is empty)
             continue
-        if min(photo.get("width") or 0, photo.get("height") or 0) < MIN_GALLERY_SIDE:
+        if not _is_gallery_size(photo):
             too_small.append(photo)
             continue
         kept.append(photo)
@@ -121,8 +143,8 @@ class ImageProcessingService:
 
         Returns (photos fetched, of them stored, left for a later run), for the
         scraper to log: this module's INFO is muted in scraper runs. Fetched
-        includes photos no gallery keeps (dead links, too small, past the 8th):
-        they are never stored, so every run fetches them again.
+        includes photos no gallery keeps (dead links, too small): they are never
+        on a row, so every run tries them again.
         """
         known: dict[str, dict[str, Any]] = {}
         for images in stored_images.values():
@@ -130,33 +152,21 @@ class ImageProcessingService:
                 if photo.get("original_url"):
                     known[photo["original_url"]] = photo
 
-        pending: dict[str, str] = {}  # source URL -> dog name for the R2 key
-        if pace:
-            # Round-robin over the dogs, at most a gallery's worth each: every
-            # hero first, then every second photo. Photos a gallery never keeps
-            # (past the 8th, too small) are never "known", so in listing order
-            # they would take the whole paced share again on every run.
-            queues = [(animal.get("name") or "unknown", _gallery_sources(animal)[:MAX_GALLERY_PHOTOS]) for animal in animals_data]
-            for position in range(MAX_GALLERY_PHOTOS):
-                for name, sources in queues:
-                    if position < len(sources) and sources[position] not in known:
-                        pending.setdefault(sources[position], name)
-        else:
-            for animal in animals_data:
-                for source in _gallery_sources(animal)[: MAX_GALLERY_PHOTOS * 2]:
-                    if source not in known and source not in pending:
-                        pending[source] = animal.get("name") or "unknown"
-
+        pending = self._paced_queue(animals_data, known) if pace else self._gallery_gaps(animals_data, known)
         uploaded: dict[str, dict[str, Any] | None] = {}
         if pending and not self.r2_service.prepare_for_parallel_uploads():
             self.logger.info("R2 not configured; keeping stored galleries")
             return 0, 0, 0
-        fetched = len(pending)
+        fetched = left = 0
         if pending and pace:
-            paced, fetched = self._fetch_paced(list(pending.items()), pace, organization_name)
-            uploaded.update(paced)
-        elif pending:
-            uploaded = self._fetch_in_parallel(pending, organization_name)
+            uploaded, fetched = self._fetch_paced(list(pending.items()), pace, organization_name)
+            left = len(pending) - fetched
+        else:
+            # Dead links and small photos leave gaps, which the next photos fill
+            while pending:
+                uploaded.update(self._fetch_in_parallel(pending, organization_name))
+                fetched += len(pending)
+                pending = self._gallery_gaps(animals_data, {**known, **uploaded})
         photos = {**known, **uploaded}
         for animal in animals_data:
             sources = _gallery_sources(animal)
@@ -176,7 +186,30 @@ class ImageProcessingService:
             incomplete = any(uploaded.get(source, True) is None for source in sources)
             if images is not None and not (incomplete and len(images) < len(stored)):
                 animal["images"] = images
-        return fetched, sum(1 for photo in uploaded.values() if photo), len(pending) - fetched
+        return fetched, sum(1 for photo in uploaded.values() if photo), left
+
+    @staticmethod
+    def _gallery_gaps(animals_data: list[dict[str, Any]], photos: dict[str, Any]) -> dict[str, str]:
+        """Source URL -> dog name (for the R2 key) of the photos the galleries still need."""
+        gaps: dict[str, str] = {}
+        for animal in animals_data:
+            for source in _photos_to_fetch(_gallery_sources(animal), photos):
+                gaps.setdefault(source, animal.get("name") or "unknown")
+        return gaps
+
+    @staticmethod
+    def _paced_queue(animals_data: list[dict[str, Any]], known: dict[str, Any]) -> dict[str, str]:
+        """Round-robin over the dogs, at most a gallery's worth each: every
+        hero first, then every second photo. Photos a gallery never keeps
+        (past the 8th, too small) are never "known", so in listing order
+        they would take the whole paced share again on every run."""
+        queue: dict[str, str] = {}
+        dogs = [(animal.get("name") or "unknown", _gallery_sources(animal)[:MAX_GALLERY_PHOTOS]) for animal in animals_data]
+        for position in range(MAX_GALLERY_PHOTOS):
+            for name, sources in dogs:
+                if position < len(sources) and sources[position] not in known:
+                    queue.setdefault(sources[position], name)
+        return queue
 
     def _fetch_paced(self, pending: list[tuple[str, str]], pace: Callable[[], None], organization_name: str) -> tuple[dict[str, dict[str, Any] | None], int]:
         """Photos one at a time, each after its request slot, at most PACED_PHOTOS_PER_RUN.

@@ -43,11 +43,13 @@ if sys.path[0] != project_root:
 from config import enable_world_class_scraper_logging, get_database_config  # noqa: E402
 from management.breed_commands import fetch_breed_rows  # noqa: E402
 from management.breed_reconciliation import reconcile  # noqa: E402
+from management.image_cleanup import clean_up_images  # noqa: E402
 from scrapers.sentry_integration import add_scrape_breadcrumb, init_scraper_sentry  # noqa: E402
 from services.playwright_browser_service import PlaywrightBrowserService  # noqa: E402
 from utils.birth_dates import REFRESH_AGES_SQL  # noqa: E402
 from utils.db_connection import (  # noqa: E402
     execute_command,
+    get_db_connection,
     get_db_cursor,
 )
 from utils.secure_config_scraper_runner import (  # noqa: E402
@@ -167,6 +169,23 @@ def refresh_ages() -> dict:
         sentry_sdk.capture_message(f"Age refresh failed: {exc}", level="warning")
         return {"error": str(exc)}
     return {"rows_updated": updated}
+
+
+def clean_up_photos() -> dict:
+    """Delete photos nothing shows from R2, after the batch.
+
+    Only on Railway production: a laptop's .env pairs the production bucket
+    with a local database, to which almost every photo looks unused. A failure
+    never fails a batch that scraped fine, but goes to Sentry.
+    """
+    if os.getenv("RAILWAY_ENVIRONMENT_NAME") != "production":
+        return {"skipped": "not on Railway production"}
+    try:
+        with get_db_connection() as conn:
+            return clean_up_images(conn, delete=True)
+    except Exception as exc:
+        sentry_sdk.capture_message(f"Photo cleanup failed: {exc}", level="warning")
+        return {"error": str(exc)}
 
 
 def _child_command(config_id: str, result_path: str) -> list[str]:
@@ -382,6 +401,7 @@ def main():
     batch_result = run_all_scrapers(runner)
     summary = format_batch_summary(batch_result, start_time)
     summary["age_refresh"] = refresh_ages()
+    summary["photo_cleanup"] = {"skipped": "shutdown requested"} if shutdown_requested else clean_up_photos()
 
     if args.json:
         print(json.dumps(summary, indent=2))
@@ -405,6 +425,12 @@ def main():
             logger.warning(f"Age refresh failed: {ages['error']}")
         else:
             logger.info(f"Ages refreshed from birth dates: {ages['rows_updated']} dogs changed")
+
+        photos = summary["photo_cleanup"]
+        if photos.get("error"):
+            logger.warning(f"Photo cleanup failed: {photos['error']}")
+        else:
+            logger.info(f"Photo cleanup: {photos}")
 
         breeds = summary["breed_reconciliation"]
         if breeds.get("error"):
