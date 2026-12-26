@@ -403,3 +403,45 @@ class TestPacedGalleries:
             service.batch_process_galleries([dog], {})
 
         assert r2.upload_image_with_size.call_count == 4
+
+
+@pytest.mark.unit
+class TestOnlyNeededPhotosAreFetched:
+    """Every fetched photo is stored on R2, so extras no gallery shows filled the bucket (2026-12-26)."""
+
+    SOURCES = [f"https://rescue.example/{i}.jpg" for i in range(20)]
+
+    def fetched_for(self, photos_by_source: dict, stored: list | None = None) -> tuple[list[str], dict]:
+        service, r2 = service_uploading(photos_by_source)
+        dog = {"name": "Rex", "external_id": "rex", "primary_image_url": self.SOURCES[0], "image_urls": self.SOURCES}
+        counts = service.batch_process_galleries([dog], {"rex": stored or []})
+        calls = [call.args[0] for call in r2.upload_image_with_size.call_args_list]
+        assert counts[0] == len(calls)
+        return calls, dog
+
+    def test_a_full_gallery_stops_at_eight(self):
+        fetched, dog = self.fetched_for({s: photo(s) for s in self.SOURCES})
+
+        assert sorted(fetched) == sorted(self.SOURCES[:8])
+        assert len(dog["images"]) == 8
+
+    def test_dead_and_small_photos_are_replaced_by_the_next_ones(self):
+        photos = {s: photo(s) for s in self.SOURCES}
+        photos[self.SOURCES[2]] = UNUSABLE_PHOTO
+        photos[self.SOURCES[8]] = photo(self.SOURCES[8], 200, 150)
+
+        fetched, dog = self.fetched_for(photos)
+
+        assert sorted(fetched) == sorted(self.SOURCES[:10])
+        assert [p["original_url"] for p in dog["images"]] == [s for i, s in enumerate(self.SOURCES[:10]) if i not in (2, 8)]
+
+    def test_a_stored_full_gallery_fetches_nothing(self):
+        fetched, _ = self.fetched_for({}, stored=[photo(s) for s in self.SOURCES[:8]])
+
+        assert fetched == []
+
+    def test_a_site_that_is_down_is_tried_sixteen_times_at_most(self):
+        fetched, dog = self.fetched_for({})
+
+        assert sorted(fetched) == sorted(self.SOURCES[:16])
+        assert "images" not in dog

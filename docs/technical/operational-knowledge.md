@@ -415,6 +415,16 @@ any 404 change with `curl -o /dev/null -w "%{http_code}"` on the deployed URL.
 galleries upload in parallel (5 workers). `get_existing_external_ids` only
 skips dogs that have a gallery, so galleries backfill through the normal cron.
 
+**The R2 bucket has 10 GB free**, shared with Berlin Sun Seeker's bucket. It
+went over on 2026-12-26, mostly with photos nothing showed. After each batch
+the cron now runs `management/image_cleanup.py`: it trims the gallery of dogs
+not seen for 14 days to the main photo (all their page shows), then deletes
+photos over 7 days old that no row, logo or seed dog refers to. It runs only on
+Railway production, because a laptop's `.env` pairs the production bucket with
+a local database, and refuses to delete over 10% of the bucket at once (a
+Sentry warning; check with a dry run, then `--max-share`). Hardcoded photos are
+safe only under `rescue_dogs/organizations/`. Deleted files can't be restored.
+
 **Installable app, no service worker.** The site installs from
 `app/manifest.ts` (Chrome/Edge through their own dialog, iOS and Safari on
 Mac through the steps in `components/pwa/InstallInstructions.tsx`). None of
