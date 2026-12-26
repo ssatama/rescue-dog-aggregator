@@ -151,7 +151,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--database-url", required=True, help="The production database: every photo it doesn't mention counts as unused")
     parser.add_argument("--delete", action="store_true", help="Clear the galleries and delete the files")
-    parser.add_argument("--grace-days", type=int, default=GRACE_DAYS)
+    parser.add_argument("--grace-days", type=int, default=GRACE_DAYS, help="Below 1, only while no scrape runs: it stores photos before the rows that use them")
     parser.add_argument("--max-share", type=float, default=MAX_SHARE, help="Refuse to delete more than this share of the bucket")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
