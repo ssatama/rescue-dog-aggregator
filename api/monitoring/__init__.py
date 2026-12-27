@@ -19,6 +19,9 @@ NOISY_TRANSACTION_PATTERNS = [
     re.compile(r"^(GET |HEAD |POST )?/?sentry-test/"),
 ]
 
+# No 401: a request without the admin key was refused as intended
+REPORTED_STATUS_CODES = {403, 429, *range(500, 600)}
+
 
 def scrub_sensitive_data(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any] | None:
     """Scrub sensitive data from Sentry events and filter low-value errors."""
@@ -84,12 +87,12 @@ def init_sentry(app_environment: str) -> None:
         integrations=[
             StarletteIntegration(
                 transaction_style="endpoint",
-                failed_request_status_codes={401, 403, 429, *range(500, 600)},
+                failed_request_status_codes=REPORTED_STATUS_CODES,
                 middleware_spans=False,
             ),
             FastApiIntegration(
                 transaction_style="endpoint",
-                failed_request_status_codes={401, 403, 429, *range(500, 600)},
+                failed_request_status_codes=REPORTED_STATUS_CODES,
                 middleware_spans=False,
             ),
             LoggingIntegration(level=logging.INFO, event_level=logging.ERROR),

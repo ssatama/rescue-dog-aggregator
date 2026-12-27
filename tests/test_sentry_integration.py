@@ -174,8 +174,8 @@ class TestSentryConfiguration:
                         break
 
                 assert fastapi_integration is not None
-                # Updated to include 401, 403, 429 in addition to 5xx
-                expected_codes = {401, 403, 429, *range(500, 600)}
+                # 403 and 429 in addition to 5xx; a 401 is a refused key, not a fault
+                expected_codes = {403, 429, *range(500, 600)}
                 assert fastapi_integration.failed_request_status_codes == expected_codes
 
     def test_sentry_not_initialized_in_non_production(self) -> None:
