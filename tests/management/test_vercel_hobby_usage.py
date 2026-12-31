@@ -28,9 +28,14 @@ class TestVercelHobbyUsage:
 
     def test_passes_when_recent_usage_is_low(self, monkeypatch):
         """The 30-day total still holds usage from before a fix, so the week decides."""
-        _cli(monkeypatch, {"30d": 3.9, "7d": 0.0})
+        _cli(monkeypatch, {"30d": 3.4, "7d": 0.0})
 
         assert vercel_hobby_usage.main() == 0
+
+    def test_flags_a_limit_that_is_nearly_used_up(self, monkeypatch):
+        _cli(monkeypatch, {"30d": 3.9, "7d": 0.0})
+
+        assert vercel_hobby_usage.main() == 1
 
     def test_an_empty_report_is_an_error(self, monkeypatch):
         monkeypatch.setattr(subprocess, "run", lambda command, **_: subprocess.CompletedProcess(command, 0, stdout='{"allowances": []}'))
