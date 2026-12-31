@@ -126,7 +126,6 @@ async def global_exception_handler(request, exc):
             "request",
             {
                 "method": request.method,
-                "url": str(request.url),
                 "path": request.url.path,
             },
         )
