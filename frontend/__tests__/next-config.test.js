@@ -28,7 +28,6 @@ describe('Next.js Configuration', () => {
 
   test('should optimize common package imports', () => {
     const optimizedPackages = nextConfig.experimental.optimizePackageImports;
-    expect(optimizedPackages).toContain('@heroicons/react');
     expect(optimizedPackages).toContain('framer-motion');
     expect(optimizedPackages).toContain('lucide-react');
   });

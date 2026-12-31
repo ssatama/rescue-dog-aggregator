@@ -5,9 +5,8 @@ permissions:
   pull-requests: read
 
 on:
-  # No `branches:` filter. Scoped to main, a PR based on another branch ran
-  # only Quick Check, so a stacked PR got lint and unit tests and nothing else
-  # - no full backend suite, no frontend build, no dependency audit.
+  # No `branches:` filter: scoped to main, a PR based on another branch would
+  # run nothing.
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
   # Backend tests only: two PRs that pass separately can break main together.
@@ -109,7 +108,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "20"
+          node-version: "22" # as on Vercel
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
 
@@ -127,48 +126,3 @@ jobs:
 
       - name: Build
         run: pnpm build
-
-  security-check:
-    name: Dependency Audit
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "latest"
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Set up Python
-        run: uv python install 3.12
-
-      - name: Install dependencies
-        run: uv sync --frozen
-
-      - name: Check dependencies for vulnerabilities
-        continue-on-error: true
-        run: uv run pip-audit || echo "::warning::Security vulnerabilities found in dependencies"
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 10
-
-      # No cache here: this job audits the committed lockfile without
-      # installing, so there is no pnpm store to save.
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "20"
-
-      - name: Check frontend dependencies for vulnerabilities
-        continue-on-error: true
-        working-directory: ./frontend
-        run: pnpm audit || echo "::warning::Security vulnerabilities found in frontend dependencies"

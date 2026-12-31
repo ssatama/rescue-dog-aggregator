@@ -33,7 +33,7 @@ describe("MDX Guide Compilation", () => {
     // jest cannot load next-mdx-remote's ESM build, which is why the MDX
     // packages are mocked here. A mocked compiler compiles nothing, so the
     // real one runs in a subprocess. Without this the suite passed on MDX with
-    // unbalanced JSX, and ci-push does not run the frontend build.
+    // unbalanced JSX.
     const result = spawnSync("node", ["scripts/check-mdx-compiles.js"], {
       cwd: process.cwd(),
       encoding: "utf-8",

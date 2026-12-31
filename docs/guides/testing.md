@@ -10,14 +10,13 @@ Set up the test database first: `docs/guides/installation.md`.
 ```bash
 uv run pytest -m "unit"                                  # no database
 uv run pytest -m "not browser"                           # what CI runs
-uv run pytest -m "unit" -n 4                             # in parallel, unit tests only
 uv run pytest tests/api/test_swipe_endpoint.py -v        # one file
 uv run pytest --lf                                       # what failed last time
 uv run pytest -m "unit" --durations=10                   # the slowest
 ```
 
 - Tests that use the database share `test_rescue_dogs`, so never run two such
-  runs at the same time, and `-n` only with `-m "unit"`.
+  runs at the same time.
 - **Markers say what a test needs, not how fast it is.** An unknown marker is
   an error, on a test and in `-m`.
 - `tests/conftest.py` protects every test: it always connects to

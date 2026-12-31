@@ -176,7 +176,6 @@ const nextConfig = {
 
   experimental: {
     optimizePackageImports: [
-      '@heroicons/react',
       'framer-motion',
       'lucide-react'
     ]
