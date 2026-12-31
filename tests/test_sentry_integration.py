@@ -34,20 +34,26 @@ class TestSentryConfiguration:
                 # SqlalchemyIntegration removed - codebase uses psycopg2 directly
 
     @pytest.mark.parametrize("hook", ["scrub_sensitive_data", "filter_transactions"])
-    def test_events_carry_no_typed_search_text(self, hook: str) -> None:
+    @pytest.mark.parametrize("typed", ["secret", "secret%20secret", "%22secret%20secret%22", "x%20%26%20secret", "secret+secret"])
+    def test_events_carry_no_typed_search_text(self, hook: str, typed: str) -> None:
+        from sentry_sdk.integrations._asgi_common import _get_query
+
         from api import monitoring
+
+        # What the SDK puts in the event: decoded, unlike the URLs
+        query_string = _get_query({"query_string": f"search={typed}&limit=5".encode()})
 
         event = {
             "transaction": "/api/animals/",
-            "request": {"url": "https://api.rescuedogs.me/api/animals/", "query_string": "search=secret+words&limit=5"},
-            "contexts": {"request": {"url": "https://api.rescuedogs.me/api/search/suggest?q=secret&limit=5"}},
-            "spans": [{"description": "GET /api/animals/?limit=5&search=secret"}],
+            "request": {"url": "https://api.rescuedogs.me/api/animals/", "query_string": query_string},
+            "contexts": {"request": {"url": f"https://api.rescuedogs.me/api/search/suggest?q={typed}&limit=5"}},
+            "spans": [{"description": f"GET /api/animals/?limit=5&search={typed}"}],
         }
 
         sent = getattr(monitoring, hook)(event, {})
 
         assert "secret" not in str(sent)
-        assert sent["request"]["query_string"] == "search=[removed]&limit=5"
+        assert sent["request"]["url"] == "https://api.rescuedogs.me/api/animals/"
 
     def test_sentry_environment_configuration(self) -> None:
         from api.monitoring import init_sentry
