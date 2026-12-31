@@ -17,6 +17,7 @@ from scrapers.validation.constants import (
 )
 from scrapers.validation.location_cleaner import locate
 from scrapers.validation.name_cleaner import clean_name
+from utils.contact_details import without_contact_details
 
 
 class AnimalValidator:
@@ -160,9 +161,10 @@ class AnimalValidator:
         normalized_name = display_name
 
         properties = result_data.get("properties") or {}
-        located = locate(properties, self.service_regions, self.base_country)
-        if located != properties:
-            result_data["properties"] = located
+        # Here, before both the database and the profiling queue get the dog
+        cleaned = without_contact_details(locate(properties, self.service_regions, self.base_country))
+        if cleaned != properties:
+            result_data["properties"] = cleaned
 
         primary_image_url = animal_data.get("primary_image_url")
         if primary_image_url == "":

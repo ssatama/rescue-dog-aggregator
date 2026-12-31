@@ -1,5 +1,7 @@
 """The backfill step registry (#556)."""
 
+import json
+
 import pytest
 
 from management.backfill_steps import STEPS, Change, get_steps, plan_step, update_statements
@@ -39,6 +41,22 @@ class TestRegistry:
         changes = plan_step(STEPS["clear-fabricated-ages"], records, {"org-b"})
 
         assert [change.animal_id for change in changes] == [3]
+
+
+@pytest.mark.unit
+class TestContactDetails:
+    def test_removes_contacts_and_plans_nothing_twice(self):
+        step = STEPS["contact-details"]
+        records = [
+            {"id": 1, "properties": {"description": "Call 0160 1234567", "weight": "20 kg"}, "organization": "org-a"},
+            {"id": 2, "properties": {"description": "Born 01.11.2025"}, "organization": "org-a"},
+        ]
+
+        (change,) = plan_step(step, records)
+
+        assert (change.animal_id, change.column) == (1, "properties")
+        assert json.loads(change.now) == {"description": "Call [contact removed]", "weight": "20 kg"}
+        assert plan_step(step, [{**records[0], "properties": change.now}]) == []
 
 
 @pytest.mark.unit

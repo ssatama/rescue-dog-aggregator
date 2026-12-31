@@ -473,6 +473,14 @@ needs an explicit backfill. Query the full population, not just
   up-to-date `main`, and don't switch branches until it exits.
 - Epic #554 ran every backfill once, in #572 (below).
 
+**No contact details in `properties`.** Rescues put volunteers' emails and phone
+numbers in a dog's story. `utils/contact_details.py` replaces them with
+`[contact removed]` in the validator, before the database and the profiling
+queue get the dog. Rows from before are cleaned by the step `contact-details`,
+which covers retired dogs too. `apply` purges nothing, so purge the changed
+slugs with `invalidate_sync` afterwards. `plan` prints the contacts it removes:
+put only its counts in a PR. The backups keep the old text until they expire.
+
 **The #860 MISIs sizes (2026-12-22, 17:50 UTC).** `apply --steps
 misis-adult-size --reprofile none --confirm` from `main` at `6b4b7390`: 121
 values on 41 dogs (38 sizes, now the adult's; Nova's age; two weights). A steps-only

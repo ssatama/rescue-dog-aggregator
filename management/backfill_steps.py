@@ -20,6 +20,7 @@ from management.age_backfill import plan_clears, rows_from_records
 from scrapers.manytearsrescue.manytearsrescue_scraper import NOT_A_BREED
 from scrapers.misis_rescue.detail_parser import dob_bullet, stated_age, weight_and_size
 from utils.birth_dates import ages_at, as_date, as_int, resolve_age, today_utc
+from utils.contact_details import without_contact_details
 from utils.slug_generator import generate_animal_slug
 from utils.standardization import parse_age_text
 
@@ -159,6 +160,16 @@ def _plan_description_key(records: list[dict[str, Any]]) -> list[Change]:
             fixed["description"] = story
         else:
             fixed.pop("description", None)
+        if fixed != properties:
+            changes.append(Change(record["id"], record["organization"], "properties", json.dumps(properties, sort_keys=True), json.dumps(fixed, sort_keys=True)))
+    return changes
+
+
+def _plan_contact_details(records: list[dict[str, Any]]) -> list[Change]:
+    changes = []
+    for record in records:
+        properties = record["properties"] if isinstance(record["properties"], dict) else json.loads(record["properties"] or "{}")
+        fixed = without_contact_details(properties)
         if fixed != properties:
             changes.append(Change(record["id"], record["organization"], "properties", json.dumps(properties, sort_keys=True), json.dumps(fixed, sort_keys=True)))
     return changes
@@ -329,6 +340,17 @@ STEPS: dict[str, Step] = {
                 WHERE o.config_id = 'misisrescue' AND a.active
             """,
             plan=_plan_misis_sizes,
+        ),
+        Step(
+            name="contact-details",
+            summary="Volunteers' email addresses and phone numbers are removed from properties, retired dogs included",
+            fetch_sql=r"""
+                SELECT a.id, a.properties, o.config_id AS organization
+                FROM animals a
+                JOIN organizations o ON o.id = a.organization_id
+                WHERE a.properties::text ~ '@|[(\[]at[)\]]|[+0][0-9]'
+            """,
+            plan=_plan_contact_details,
         ),
     ]
 }
