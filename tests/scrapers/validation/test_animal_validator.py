@@ -240,3 +240,20 @@ class TestAnimalValidatorExternalId:
     def test_warns_on_unknown_pattern(self, validator):
         result = validator.validate_external_id("unknown-pattern-123")
         assert result
+
+
+@pytest.mark.unit
+def test_contact_details_never_leave_the_validator():
+    """The database and the profiling queue both take what it returns."""
+    animal = {
+        "name": "Bella",
+        "external_id": "arb-1",
+        "adoption_url": "https://example.org/bella",
+        "primary_image_url": "https://example.org/bella.jpg",
+        "properties": {"description": "Write to anna.muster@example.org or call 0160 1234567."},
+    }
+
+    valid, data = AnimalValidator().validate_animal_data(animal)
+
+    assert valid
+    assert data["properties"]["description"] == "Write to [contact removed] or call [contact removed]."
