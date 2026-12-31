@@ -33,6 +33,22 @@ class TestSentryConfiguration:
                 assert FastApiIntegration in integration_types
                 # SqlalchemyIntegration removed - codebase uses psycopg2 directly
 
+    @pytest.mark.parametrize("hook", ["scrub_sensitive_data", "filter_transactions"])
+    def test_events_carry_no_typed_search_text(self, hook: str) -> None:
+        from api import monitoring
+
+        event = {
+            "transaction": "/api/animals/",
+            "request": {"url": "https://api.rescuedogs.me/api/animals/", "query_string": "search=secret+words&limit=5"},
+            "contexts": {"request": {"url": "https://api.rescuedogs.me/api/search/suggest?q=secret&limit=5"}},
+            "spans": [{"description": "GET /api/animals/?limit=5&search=secret"}],
+        }
+
+        sent = getattr(monitoring, hook)(event, {})
+
+        assert "secret" not in str(sent)
+        assert sent["request"]["query_string"] == "search=[removed]&limit=5"
+
     def test_sentry_environment_configuration(self) -> None:
         from api.monitoring import init_sentry
 

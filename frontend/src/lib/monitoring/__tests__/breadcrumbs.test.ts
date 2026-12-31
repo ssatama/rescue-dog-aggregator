@@ -205,48 +205,17 @@ describe("Breadcrumb Tracking Functions", () => {
   });
 
   describe("trackSearch", () => {
-    it("should track search with query and filters", () => {
+    it("should track that a search happened, with its filters", () => {
       const filters = { breed: "labrador", age: "young" };
-      trackSearch("fluffy dogs", filters, 25);
+      trackSearch(filters, 25);
 
       expect(Sentry.addBreadcrumb).toHaveBeenCalledWith({
         category: "ui",
         type: "user",
         level: "info",
-        message: 'Searched for "fluffy dogs" with 2 filters (25 results)',
-        data: {
-          query: "fluffy dogs",
-          filters,
-          resultCount: 25,
-        },
+        message: "Searched with 2 filters (25 results)",
+        data: { filters, resultCount: 25 },
       });
-    });
-
-    it("should track filter-only search without query", () => {
-      const filters = { size: "small" };
-      trackSearch(undefined, filters, 10);
-
-      expect(Sentry.addBreadcrumb).toHaveBeenCalledWith({
-        category: "ui",
-        type: "user",
-        level: "info",
-        message: "Applied 1 filters (10 results)",
-        data: {
-          query: null,
-          filters,
-          resultCount: 10,
-        },
-      });
-    });
-
-    it("should handle empty filters", () => {
-      trackSearch("puppies", {}, 50);
-
-      expect(Sentry.addBreadcrumb).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: 'Searched for "puppies" with 0 filters (50 results)',
-        }),
-      );
     });
   });
 
@@ -407,7 +376,7 @@ describe("Breadcrumb Tracking Functions", () => {
       it("should debounce search tracking with default delay", () => {
         const filters = { breed: "poodle" };
 
-        trackSearchDebounced("test query", filters, 10);
+        trackSearchDebounced(filters, 10);
         expect(Sentry.addBreadcrumb).not.toHaveBeenCalled();
 
         jest.advanceTimersByTime(499);
@@ -416,28 +385,28 @@ describe("Breadcrumb Tracking Functions", () => {
         jest.advanceTimersByTime(1);
         expect(Sentry.addBreadcrumb).toHaveBeenCalledWith(
           expect.objectContaining({
-            message: 'Searched for "test query" with 1 filters (10 results)',
+            message: "Searched with 1 filters (10 results)",
           }),
         );
       });
 
       it("should cancel previous timer on rapid calls", () => {
-        trackSearchDebounced("query1", {}, 5);
+        trackSearchDebounced({}, 5);
         jest.advanceTimersByTime(300);
 
-        trackSearchDebounced("query2", {}, 10);
+        trackSearchDebounced({}, 10);
         jest.advanceTimersByTime(500);
 
         expect(Sentry.addBreadcrumb).toHaveBeenCalledTimes(1);
         expect(Sentry.addBreadcrumb).toHaveBeenCalledWith(
           expect.objectContaining({
-            message: 'Searched for "query2" with 0 filters (10 results)',
+            message: "Searched with 0 filters (10 results)",
           }),
         );
       });
 
       it("should respect custom delay", () => {
-        trackSearchDebounced("custom", {}, 5, 1000);
+        trackSearchDebounced({}, 5, 1000);
 
         jest.advanceTimersByTime(999);
         expect(Sentry.addBreadcrumb).not.toHaveBeenCalled();
@@ -517,7 +486,7 @@ describe("Breadcrumb Tracking Functions", () => {
 
     describe("cancelPendingTracking", () => {
       it("should cancel all pending debounced calls", () => {
-        trackSearchDebounced("search", {}, 10);
+        trackSearchDebounced({}, 10);
         trackFilterChangeDebounced("breed", "beagle", 5);
         trackFilterChangeDebounced("age", "young", 3);
 
@@ -528,16 +497,16 @@ describe("Breadcrumb Tracking Functions", () => {
       });
 
       it("should allow new tracking after cancellation", () => {
-        trackSearchDebounced("first", {}, 5);
+        trackSearchDebounced({}, 5);
         cancelPendingTracking();
 
-        trackSearchDebounced("second", {}, 10);
+        trackSearchDebounced({}, 10);
         jest.advanceTimersByTime(500);
 
         expect(Sentry.addBreadcrumb).toHaveBeenCalledTimes(1);
         expect(Sentry.addBreadcrumb).toHaveBeenCalledWith(
           expect.objectContaining({
-            message: 'Searched for "second" with 0 filters (10 results)',
+            message: "Searched with 0 filters (10 results)",
           }),
         );
       });
@@ -635,7 +604,7 @@ describe("Breadcrumb Tracking Functions", () => {
         () => trackDogImageView("1", 0, 1),
         () => trackFavoriteToggle("add", "1", "Dog", "org"),
         () => trackFavoritesPageView(5),
-        () => trackSearch("query", {}, 10),
+        () => trackSearch({}, 10),
         () => trackFilterChange("breed", "value", 5),
         () => trackSortChange("newest"),
         () => trackOrgPageView("org", 10),

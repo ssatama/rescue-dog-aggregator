@@ -19,7 +19,11 @@ jest.mock("@sentry/nextjs", () =>
     },
   ),
 );
-jest.mock("posthog-js", () => ({ __esModule: true, default: {} }));
+const posthogInit = jest.fn();
+jest.mock("posthog-js", () => ({
+  __esModule: true,
+  default: { init: (...args: unknown[]) => posthogInit(...args), sentryIntegration: jest.fn() },
+}));
 jest.mock("@/lib/analytics", () => ({
   registerDisplayMode: jest.fn(),
   trackAppInstalls: jest.fn(),
@@ -60,6 +64,42 @@ describe("Sentry data collection", () => {
     expect(init.mock.calls[0][0].dataCollection).toEqual(SENTRY_DATA_COLLECTION);
   });
 
+  it.each([
+    ["server", "../../../../sentry.server.config"],
+    ["edge", "../../../../sentry.edge.config"],
+    ["client", "../../../instrumentation-client"],
+  ])("the %s init sends no typed search text", (_runtime, path) => {
+    jest.isolateModules(() => {
+      require(path);
+    });
+    const { beforeSend, beforeSendSpan } = init.mock.calls[0][0];
+
+    const event = {
+      request: { url: "https://www.rescuedogs.me/dogs?search=words", headers: { referer: "https://www.rescuedogs.me/dogs?search=words" } },
+      breadcrumbs: [{ data: { url: "/api/search/suggest?q=words" } }],
+    };
+    expect(JSON.stringify(beforeSend(event, {}))).not.toContain("words");
+    expect(JSON.stringify(beforeSendSpan({ name: "GET /api/animals/?search=words" }))).not.toContain("words");
+  });
+
+  it("PostHog gets no typed search text, in events or replay URLs", () => {
+    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_test";
+    jest.isolateModules(() => {
+      require("../../../instrumentation-client");
+    });
+    delete process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+    const { before_send, session_recording } = posthogInit.mock.calls[0][1];
+
+    const url = "https://www.rescuedogs.me/dogs?search=words";
+    const sent = before_send({ event: "$pageview", properties: { $current_url: url }, $set_once: { $initial_current_url: url } });
+    expect(sent.event).toBe("$pageview");
+    expect(JSON.stringify(sent)).not.toContain("words");
+    expect(session_recording.maskCapturedNetworkRequestFn({ name: url }).name).not.toContain("words");
+
+    const snapshot = { event: "$snapshot", properties: {} };
+    expect(before_send(snapshot)).toBe(snapshot);
+  });
+
   it("keeps v10's sendDefaultPii: false", () => {
     expect(SENTRY_DATA_COLLECTION).toMatchObject({
       userInfo: false,
@@ -90,6 +130,6 @@ describe("Sentry data collection", () => {
   });
 
   it("drops the search query param", () => {
-    expect(SENTRY_DATA_COLLECTION.urlQueryParams).toEqual({ deny: ["search"] });
+    expect(SENTRY_DATA_COLLECTION.urlQueryParams).toEqual({ deny: ["search", "q", "breed"] });
   });
 });

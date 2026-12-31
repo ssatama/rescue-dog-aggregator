@@ -94,6 +94,16 @@ describe("handleBeforeSend callback", () => {
     expect(safeStorage.get).toHaveBeenCalledWith("va-disable");
   });
 
+  it("removes the typed search from the page URL", () => {
+    process.env.NODE_ENV = "production";
+    safeStorage.get.mockReturnValue(null);
+
+    render(<Analytics />);
+
+    const event = { name: "pageview", url: "https://www.rescuedogs.me/dogs?search=words&sex=Male" };
+    expect(capturedBeforeSend(event).url).toBe("https://www.rescuedogs.me/dogs?search=[removed]&sex=Male");
+  });
+
   it("returns null when va-disable is set in localStorage", () => {
     process.env.NODE_ENV = "production";
     safeStorage.get.mockReturnValue("true");

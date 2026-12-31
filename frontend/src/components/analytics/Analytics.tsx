@@ -2,13 +2,14 @@
 
 import type { BeforeSendEvent } from "@vercel/analytics";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
+import { withoutSearchText } from "@/lib/searchText";
 import { safeStorage } from "@/utils/safeStorage";
 
 function handleBeforeSend(event: BeforeSendEvent): BeforeSendEvent | null {
   if (typeof window !== "undefined" && safeStorage.get("va-disable")) {
     return null;
   }
-  return event;
+  return withoutSearchText(event);
 }
 
 export default function Analytics(): React.ReactElement | null {

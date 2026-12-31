@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { dogCountLabel } from "@/utils/formatCount";
+import { SHOWS_TYPED_TEXT } from "@/lib/searchText";
 
 export interface BreedLink {
   name: string;
@@ -90,7 +91,7 @@ export default function BreedSearch({ breeds }: { breeds: BreedLink[] }): React.
           </ul>
         )}
         {trimmed && matches.length === 0 && (
-          <p className="mt-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-subtle">
+          <p className={`${SHOWS_TYPED_TEXT} mt-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-subtle`}>
             No breed called &ldquo;{trimmed}&rdquo; is listed now.{" "}
             <Link href={`/dogs?search=${encodeURIComponent(trimmed)}`} className="font-semibold text-orange-700 underline dark:text-orange-400">
               Search all dogs for it

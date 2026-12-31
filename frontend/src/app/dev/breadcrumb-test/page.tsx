@@ -100,7 +100,7 @@ export default function BreadcrumbTestPage() {
   };
 
   const testSearch = () => {
-    trackSearch("golden retriever", { breed: "retriever", age: "young" }, 23);
+    trackSearch({ breed: "retriever", age: "young" }, 23);
     addLog('Search: "golden retriever"', {
       query: "golden retriever",
       filters: { breed: "retriever", age: "young" },

@@ -5,6 +5,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { SENTRY_DATA_COLLECTION } from "@/lib/monitoring/sentryDataCollection";
+import { withoutSearchText } from "@/lib/searchText";
 
 // Determine environment
 const environment = process.env.VERCEL_ENV || process.env.NODE_ENV || "development";
@@ -66,8 +67,9 @@ if (isProduction) {
         "deployment.type": process.env.VERCEL ? "vercel" : "local",
       };
 
-      return event;
+      return withoutSearchText(event);
     },
+    beforeSendSpan: (span) => withoutSearchText(span),
 
     // Set initial scope
     initialScope: {

@@ -7,6 +7,7 @@ import { PawPrint, Search, SlidersHorizontal, Home, X } from "lucide-react";
 import { getSuggestions, type SuggestResponse } from "@/services/searchService";
 import { trackSearchPerformed, type SearchResultGroup } from "@/lib/analytics";
 import { breedHref, catalogBase, filterHref, isCatalogPath, rescueHref, textSearchHref, type CatalogBase } from "./searchHrefs";
+import { SHOWS_TYPED_TEXT } from "@/lib/searchText";
 
 const DEBOUNCE_MS = 200;
 
@@ -359,7 +360,7 @@ export default function GlobalSearch({ surface, className = "" }: GlobalSearchPr
                   aria-selected={index === activeIndex}
                   onClick={() => choose(option)}
                   onMouseMove={() => index !== activeIndex && setActiveIndex(index)}
-                  className={`flex cursor-pointer items-center gap-2.5 px-3.5 py-1.5 text-sm ${index === activeIndex ? "bg-muted" : ""}`}
+                  className={`flex cursor-pointer items-center gap-2.5 px-3.5 py-1.5 text-sm ${index === activeIndex ? "bg-muted" : ""} ${option.key === "search" ? SHOWS_TYPED_TEXT : ""}`}
                 >
                   <OptionIcon option={option} />
                   <span className="min-w-0 flex-1">
@@ -373,7 +374,7 @@ export default function GlobalSearch({ surface, className = "" }: GlobalSearchPr
           })}
         </ul>
         {(noMatches || failed) && (
-          <p className="border-t border-border px-3.5 py-2.5 text-sm text-muted-foreground">
+          <p className={`border-t border-border px-3.5 py-2.5 text-sm text-muted-foreground ${failed ? "" : SHOWS_TYPED_TEXT}`}>
             {failed ? "Suggestions aren't available right now." : `No breeds, rescues or dogs match “${query}”.`}
           </p>
         )}

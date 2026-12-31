@@ -148,30 +148,23 @@ export function trackFavoritesPageView(count: number): void {
 }
 
 /**
- * Tracks when a user performs a search.
+ * Tracks when a user performs a search, never what they typed.
  * Should be called when search is executed.
- * @param query - Search query text (optional)
  * @param filters - Active filters as key-value pairs
  * @param resultCount - Number of results returned
  */
 export function trackSearch(
-  query: string | undefined,
   filters: Record<string, any>,
   resultCount: number,
 ): void {
   try {
     const filterCount = Object.keys(filters).length;
-    const message = query
-      ? `Searched for "${query}" with ${filterCount} filters`
-      : `Applied ${filterCount} filters`;
-
     Sentry.addBreadcrumb({
       category: "ui",
       type: "user",
       level: "info",
-      message: `${message} (${resultCount} results)`,
+      message: `Searched with ${filterCount} filters (${resultCount} results)`,
       data: {
-        query: query || null,
         filters,
         resultCount,
       },
@@ -357,13 +350,11 @@ export function addTestBreadcrumb(
 /**
  * Debounced version of trackSearch.
  * Waits for user to stop typing before tracking search.
- * @param query - Search query text (optional)
  * @param filters - Active filters as key-value pairs
  * @param resultCount - Number of results returned
  * @param delay - Debounce delay in milliseconds (default: 500ms)
  */
 export function trackSearchDebounced(
-  query: string | undefined,
   filters: Record<string, any>,
   resultCount: number,
   delay: number = 500,
@@ -374,7 +365,7 @@ export function trackSearchDebounced(
   }
 
   const newTimer = setTimeout(() => {
-    trackSearch(query, filters, resultCount);
+    trackSearch(filters, resultCount);
     debounceTimers.delete("search");
   }, delay);
 

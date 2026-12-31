@@ -29,6 +29,10 @@ The privacy page promises no cookies and there is no consent banner, so:
 - Not `cookieless_mode: "always"`: it does not record session replays.
 - The project discards client IPs (project setting).
 - Replays mask form inputs (the SDK default).
+- Typed searches sit in URLs (`?search=`, `?breed=`, `?q=`). `lib/searchText.ts` removes
+  them from everything PostHog, Vercel and Sentry send, replay URLs included.
+  An element that shows typed text gets the `SHOWS_TYPED_TEXT` class, which
+  keeps it out of replays and click events.
 
 If you change what is collected, update `frontend/src/app/privacy/page.tsx` and
 the FAQ privacy answer to match.

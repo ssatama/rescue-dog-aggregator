@@ -1,6 +1,7 @@
 "use client";
 
 import { SpeedInsights as VercelSpeedInsights } from "@vercel/speed-insights/next";
+import { withoutSearchText } from "@/lib/searchText";
 
 export default function SpeedInsights(): React.ReactElement | null {
   const isProduction = process.env.NODE_ENV === "production";
@@ -12,5 +13,5 @@ export default function SpeedInsights(): React.ReactElement | null {
     return null;
   }
 
-  return <VercelSpeedInsights />;
+  return <VercelSpeedInsights beforeSend={withoutSearchText} />;
 }
