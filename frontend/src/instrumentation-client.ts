@@ -74,9 +74,9 @@ if (posthogEnabled) {
       // The recorder bundle is large, so it starts once the page is idle
       // (below), keeping it off the critical path for LCP.
       disable_session_recording: true,
-      // The feature flag request carries the landing URL and skips before_send
-      mask_personal_data_properties: true,
-      custom_personal_data_properties: ["search", "q", "breed", "standardized_breed"],
+      // We use no flags, and their request carries the landing URL and referrer
+      // without passing before_send
+      advanced_disable_feature_flags: true,
       // Page URLs carry the typed search. Replay chunks are compressed by the
       // time they get here, so the recorder masks its URLs itself.
       before_send: (event) => (event?.event === "$snapshot" ? event : withoutSearchText(event)),
