@@ -205,13 +205,6 @@ jest.mock("next/link", () => ({
   ),
 }));
 
-// Mock heroicons
-jest.mock("@heroicons/react/24/outline", () => ({
-  HeartIcon: ({ className, ...props }) => (
-    <svg className={className} {...props} data-testid="building-icon" />
-  ),
-}));
-
 // Mock Vercel Analytics and Speed Insights
 jest.mock("@vercel/analytics/react", () => ({
   Analytics: function MockAnalytics() {
