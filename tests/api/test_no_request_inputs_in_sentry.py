@@ -60,7 +60,7 @@ def get_dogs(app: FastAPI) -> None:
         "raw_path": b"/api/animals/",
         "root_path": "",
         "query_string": QUERY.encode(),
-        "headers": [(b"host", b"api.rescuedogs.me"), (b"x-forwarded-for", IP.encode())],
+        "headers": [(b"host", b"api.rescuedogs.me"), (b"x-forwarded-for", IP.encode()), (b"cf-connecting-ip", IP.encode()), (b"true-client-ip", IP.encode())],
         "client": (IP, 1234),
         "server": ("api.rescuedogs.me", 443),
     }
