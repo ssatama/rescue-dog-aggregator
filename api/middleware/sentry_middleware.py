@@ -46,8 +46,7 @@ class SentryTimeoutMiddleware(BaseHTTPMiddleware):
                     "request",
                     {
                         "method": request.method,
-                        "url": str(request.url),
-                        "headers": dict(request.headers),
+                        "path": request.url.path,
                     },
                 )
                 sentry_sdk.capture_message(error_msg, level="error", scope=scope)

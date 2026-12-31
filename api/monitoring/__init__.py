@@ -1,6 +1,7 @@
 import logging
 import os
 import re
+from collections.abc import Callable
 from contextlib import contextmanager
 from typing import Any
 
@@ -92,6 +93,29 @@ def filter_transactions(event: dict[str, Any], hint: dict[str, Any]) -> dict[str
     return without_typed_text(event)
 
 
+# Cloudflare's. Sentry masks X-Forwarded-For and X-Real-IP itself.
+CLIENT_IP_HEADERS = ("cf-connecting-ip", "true-client-ip")
+
+type EventHook = Callable[[dict[str, Any], dict[str, Any]], dict[str, Any] | None]
+
+
+def without_visitor_data(hook: EventHook) -> EventHook:
+    """The hook, with the query string and the client's IP left out of what it sends.
+
+    The query string holds what someone searched for, children and pets at home included, and
+    the MCP server's privacy policy says such inputs are not stored.
+    """
+
+    def send(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any] | None:
+        request = event.get("request", {})
+        request.pop("query_string", None)
+        for header in CLIENT_IP_HEADERS:
+            request.get("headers", {}).pop(header, None)
+        return hook(event, hint)
+
+    return send
+
+
 def init_sentry(app_environment: str) -> None:
     dsn = os.getenv("SENTRY_DSN_BACKEND")
 
@@ -126,8 +150,8 @@ def init_sentry(app_environment: str) -> None:
         attach_stacktrace=True,
         send_default_pii=False,
         include_local_variables=False,  # local variables can hold connection strings
-        before_send=scrub_sensitive_data,
-        before_send_transaction=filter_transactions,
+        before_send=without_visitor_data(scrub_sensitive_data),
+        before_send_transaction=without_visitor_data(filter_transactions),
         release=os.getenv("SENTRY_RELEASE", "unknown"),
         server_name=os.getenv("SERVER_NAME", "api"),
         max_breadcrumbs=50,
