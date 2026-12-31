@@ -19,10 +19,18 @@ class TestWithoutContactDetails:
             "01711234567",
             "0160/1234567",
             "05121 / 123456",
+            "05121 – 123456",
+            "(0160) 1234567",
+            "061 123 456",
+            "info(at)example.org",
+            "info [at] example.org",
         ],
     )
     def test_removes_contact(self, contact):
         assert without_contact_details(f"Kontakt: {contact}, gerne abends") == f"Kontakt: {REMOVED}, gerne abends"
+
+    def test_keeps_the_word_after_a_number(self):
+        assert without_contact_details("Tel: 016o 1234567 oder Mail") == f"Tel: {REMOVED} oder Mail"
 
     def test_removes_an_email_glued_to_words(self):
         assert "@" not in without_contact_details("Send an emailrescue@example.comTo adopt")
@@ -36,6 +44,7 @@ class TestWithoutContactDetails:
         [
             "geb. 03.2023 (2 Jahre alt)",
             "05/10/2023",
+            "06/10/2023",
             "Ankunft 08.12.2023. 45 cm",
             "01-10-2025",
             "03/09/ 2025",

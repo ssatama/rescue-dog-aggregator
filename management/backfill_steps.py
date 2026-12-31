@@ -344,11 +344,11 @@ STEPS: dict[str, Step] = {
         Step(
             name="contact-details",
             summary="Volunteers' email addresses and phone numbers are removed from properties, retired dogs included",
-            fetch_sql="""
+            fetch_sql=r"""
                 SELECT a.id, a.properties, o.config_id AS organization
                 FROM animals a
                 JOIN organizations o ON o.id = a.organization_id
-                WHERE a.properties::text ~ '@|[+0][0-9]'
+                WHERE a.properties::text ~ '@|[(\[]at[)\]]|[+0][0-9]'
             """,
             plan=_plan_contact_details,
         ),

@@ -13,12 +13,14 @@ REMOVED = "[contact removed]"
 _CONTACT = re.compile(
     r"""
     (?P<url>https?://[^\s"'<>]+)                              # kept: image names hold long numbers
-    | [\w.+-]+@[\w-]+(?:\.[\w-]+)+                            # email
+    | [\w.+-]+(?:@|[ ]?[(\[]at[)\]][ ]?)[\w-]+(?:\.[\w-]+)+    # email, also "info(at)..."
     | (?:(?<!\d)\+|(?<![\w/])00)[1-9]\d{0,2}(?:[\s/().-]{0,3}\d){7,12}  # +43 660 1234567, 0043 ...
     # 0160 1234567; rescues also type the letter o for a zero. Four or more
     # digits must come first, so dates (01-10-2025, 03/09/ 2025) don't match.
     # Glued to a word ("Bohn0160 1234567"), only a number with a space counts.
-    | (?:(?<![\w/])|(?<=[^\W\d_])(?=0\d{3,4}[ ]))0[1-9][\do]{2,4}(?:[ /-]{0,3}[\do]){5,9}(?![\do])
+    | (?:(?<![\w/])|(?<=[^\W\d_])(?=0\d{3,4}[ ]))0[1-9][\do]{2,4}(?:[ /–-]{0,3}[\do]){4,8}[ /–-]{0,3}\d(?!\d)
+    | \(0[1-9]\d{1,4}\)[ /–-]{0,3}\d(?:[ /–-]?\d){5,8}(?!\d)    # (0160) 1234567
+    | (?<![\w/])06\d[ /-]\d{3}[ /-]?\d{3,4}(?!\d)              # Bosnia: 061 123 456
     """,
     re.VERBOSE,
 )
