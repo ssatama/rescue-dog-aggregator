@@ -358,8 +358,8 @@ expired on every scrape and at least daily, and each crawler hit re-rendered
 one: 87% of ISR writes, ~1.4M units a month. Dog page fetches now use
 `DOG_PAGE_EXTRAS_CACHE` (tag `"dog-page-extras"`) and the 30-day
 `DOG_PAGE_REVALIDATE`; changes reach the page through the per-slug purge.
-Check with `scripts/vercel_hobby_usage.py` (per-route `vercel metrics` needs a
-paid plan).
+ISR writes can no longer be read on Hobby; a rise shows as Active CPU in
+`scripts/vercel_hobby_usage.py`.
 
 **Vercel Hobby quota (epic #758).** rescuedogs and Berlin Sun Seeker share one
 Vercel account, on the free Hobby plan since 22 December 2026, where going
@@ -374,8 +374,10 @@ with every route, so its "recently listed" row put the `animals` tag and a
 6-hour window on dog pages, and each scrape expired all of them (found
 December 2026). Its "Waiting longest" row (#842) is fetched by the visitor's
 browser for that reason. To check, build and look for `animals` in the
-`x-next-cache-tags` of `.next/server/app/dogs/*.meta`. The tight Hobby limits are ISR writes (200K units of 8 KB a month), Active CPU (4 h)
-and Fast Origin Transfer (10 GB). A firewall rule on both projects ("Deny AI
+`x-next-cache-tags` of `.next/server/app/dogs/*.meta`. The tight Hobby limits are Active CPU (4 h)
+and Fast Origin Transfer (10 GB). ISR writes had one too (200K units of 8 KB a
+month), but on 2026-12-31 neither the Hobby docs nor `vercel billing usage` listed
+ISR any more. Whether they still count is unknown, so keep them low. A firewall rule on both projects ("Deny AI
 training crawlers", user-agent regex) returns 403 to GPTBot, ClaudeBot, CCBot,
 meta-externalagent, Bytespider, Amazonbot and similar training crawlers. In
 November 2026 `meta-externalagent` alone made twice as many requests as all
