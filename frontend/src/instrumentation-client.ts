@@ -11,6 +11,7 @@ import {
   isChunkLoadError,
   setupChunkErrorHandler,
 } from "@/lib/chunkLoadError";
+import { withoutSearchText, SHOWS_TYPED_TEXT } from "@/lib/searchText";
 import { logger } from "@/utils/logger";
 
 // Extend Window interface for Sentry initialization tracking
@@ -73,6 +74,15 @@ if (posthogEnabled) {
       // The recorder bundle is large, so it starts once the page is idle
       // (below), keeping it off the critical path for LCP.
       disable_session_recording: true,
+      // We use no flags, and their request carries the landing URL and referrer
+      // without passing before_send
+      advanced_disable_feature_flags: true,
+      // Page URLs carry the typed search. Replay chunks are compressed by the
+      // time they get here, so the recorder masks its URLs itself.
+      before_send: (event) => (event?.event === "$snapshot" ? event : withoutSearchText(event)),
+      session_recording: {
+        maskCapturedNetworkRequestFn: (request) => withoutSearchText(request),
+      },
     });
     registerDisplayMode();
     trackAppInstalls();
@@ -147,6 +157,11 @@ if (
             Sentry.replayIntegration({
               maskAllText: false,
               blockAllMedia: false,
+              block: [`.${SHOWS_TYPED_TEXT}`],
+              beforeAddRecordingEvent: (event) => withoutSearchText(event),
+              // The recording's own page URL can't be cleaned, so an error on
+              // a page with typed text in its URL starts no Sentry replay. PostHog still has one.
+              beforeErrorSampling: () => !/[?&](search|breed)=/.test(window.location.search),
               // Mask sensitive selectors
               mask: [
                 "input[type=password]",
@@ -249,8 +264,10 @@ if (
         event.request.url = url.toString();
       }
 
-      return event;
+      return withoutSearchText(event);
     },
+
+    beforeSendSpan: (span) => withoutSearchText(span),
 
     // Breadcrumb filtering
     beforeBreadcrumb(breadcrumb, hint) {
@@ -275,7 +292,7 @@ if (
         };
       }
 
-      return breadcrumb;
+      return withoutSearchText(breadcrumb);
     },
 
     // Set user identification
@@ -285,6 +302,9 @@ if (
       },
     },
   });
+
+  // Also covers what beforeSend doesn't, such as a replay's list of page URLs
+  Sentry.addEventProcessor((event) => withoutSearchText(event));
 
   // Set initial user context if available
   // Track viewport changes

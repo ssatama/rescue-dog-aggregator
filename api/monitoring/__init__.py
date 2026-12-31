@@ -23,6 +23,31 @@ NOISY_TRANSACTION_PATTERNS = [
 REPORTED_STATUS_CODES = {403, 429, *range(500, 600)}
 
 
+# What a visitor typed: `search` and the breed box on the dog list, `q` on the suggestion routes
+TYPED_PARAMS = re.compile(r"((?:^|[?&])(?:search|q|breed|standardized_breed)=)[^&#\s]+", re.IGNORECASE)
+
+
+def without_search_text(value: Any) -> Any:
+    """The value with typed search text removed from every URL and query string in it."""
+    if isinstance(value, str):
+        return TYPED_PARAMS.sub(r"\1[removed]", value)
+    if isinstance(value, dict):
+        return {key: without_search_text(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [without_search_text(item) for item in value]
+    return value
+
+
+def without_typed_text(event: dict[str, Any]) -> dict[str, Any]:
+    """The Sentry event with nothing a visitor typed in it."""
+    request = event.get("request") or {}
+    # The SDK decodes the query string first, so typed spaces, quotes and "&"
+    # look like the end of the value: drop all of it instead.
+    if TYPED_PARAMS.search(str(request.get("query_string") or "")):
+        event = {**event, "request": {**request, "query_string": "[removed]"}}
+    return without_search_text(event)
+
+
 def scrub_sensitive_data(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any] | None:
     """Scrub sensitive data from Sentry events and filter low-value errors."""
     # Filter out HTTP 404 errors only - check exception type to avoid filtering legitimate errors
@@ -52,7 +77,7 @@ def scrub_sensitive_data(event: dict[str, Any], hint: dict[str, Any]) -> dict[st
             if any(sensitive in key.lower() for sensitive in ["password", "token", "secret", "key"]):
                 event["extra"][key] = "[REDACTED]"
 
-    return event
+    return without_typed_text(event)
 
 
 def filter_transactions(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any] | None:
@@ -64,7 +89,7 @@ def filter_transactions(event: dict[str, Any], hint: dict[str, Any]) -> dict[str
         if pattern.match(transaction_name):
             return None
 
-    return event
+    return without_typed_text(event)
 
 
 def init_sentry(app_environment: str) -> None:

@@ -17,6 +17,7 @@ import { useDebouncedCallback } from "use-debounce";
 import { logger, reportError } from "@/utils/logger";
 import { trackSearch } from "@/lib/monitoring/breadcrumbs";
 import { trackSearchPerformed } from "@/lib/analytics";
+import { SHOWS_TYPED_TEXT } from "@/lib/searchText";
 import {
   fuzzySearch,
   generateDidYouMeanSuggestions,
@@ -257,7 +258,7 @@ const SearchTypeahead = forwardRef<SearchTypeaheadRef, SearchTypeaheadProps>(
         saveToHistory(term);
 
         // Track search with basic filters (empty object for now)
-        trackSearch(term, {}, filteredSuggestions.length);
+        trackSearch({}, filteredSuggestions.length);
         if (analytics) {
           trackSearchPerformed(
             analytics.surface,
@@ -520,7 +521,7 @@ const SearchTypeahead = forwardRef<SearchTypeaheadRef, SearchTypeaheadProps>(
 
               {/* Search history */}
               {searchHistory.length > 0 && !isLoading && (
-                <div className="py-1 border-t dark:border-gray-700">
+                <div className={`${SHOWS_TYPED_TEXT} py-1 border-t dark:border-gray-700`}>
                   <div className="px-3 py-1 text-xs text-muted-foreground dark:text-gray-400">
                     Recent searches
                   </div>

@@ -15,9 +15,9 @@ type DataCollection = NonNullable<
  *   leave (the visitor's country is read per request and never stored);
  *   `sec-ch-ua` keeps Chromium's client hints, which Sentry reads for the OS;
  * - no cookies or stack-frame variables;
- * - `search`, what the visitor typed into the catalog search, is dropped from
- *   the query params Sentry parses. It still appears in the page URL, in
- *   breadcrumbs and in the Referer header, which this option does not cover.
+ * - `search`, `q` and `breed`, what the visitor typed, are dropped from the query params
+ *   Sentry parses. This option doesn't cover page URLs, breadcrumbs or the
+ *   Referer header: each init cleans those with `withoutSearchText`.
  */
 export const SENTRY_DATA_COLLECTION: DataCollection = {
   userInfo: false,
@@ -29,7 +29,7 @@ export const SENTRY_DATA_COLLECTION: DataCollection = {
     response: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
   },
   httpBodies: [],
-  urlQueryParams: { deny: ["search"] },
+  urlQueryParams: { deny: ["search", "q", "breed"] },
   graphQL: { document: false, variables: false },
   genAI: { inputs: false, outputs: false },
   databaseQueryData: false,

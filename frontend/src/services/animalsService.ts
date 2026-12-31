@@ -248,7 +248,7 @@ export async function getBreedSuggestions(
     return Array.isArray(suggestions) ? (suggestions as string[]) : [];
   } catch (error) {
     logger.error("Error fetching breed suggestions:", error);
-    reportError(error, { context: "getBreedSuggestions", query });
+    reportError(error, { context: "getBreedSuggestions" });
     return [];
   }
 }

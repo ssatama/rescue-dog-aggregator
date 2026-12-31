@@ -123,7 +123,7 @@ export default function SentryTestPage() {
         return "Load catalog with 250 dogs";
       },
       () => {
-        trackSearch("golden retriever", { breed: "retriever" }, 23);
+        trackSearch({ breed: "retriever" }, 23);
         trackBreadcrumb("Search for golden retriever", {
           query: "golden retriever",
           results: 23,
@@ -401,7 +401,7 @@ export default function SentryTestPage() {
                   Add Favorite
                 </button>
                 <button
-                  onClick={() => trackSearch("test", {}, 10)}
+                  onClick={() => trackSearch({}, 10)}
                   className="px-3 py-2 bg-gray-500 text-white text-sm rounded"
                 >
                   Search

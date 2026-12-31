@@ -7,6 +7,7 @@ import SortMenu from "./SortMenu";
 import { ENERGY_BANDS, FILTER_DEFAULTS, FIRST_TIME_FRIENDLY, LIVES_WELL_WITH } from "@/constants/filters";
 import { countryOptionLabel, getCountryName } from "@/utils/countryNames";
 import type { Filters, OrganizationMetadata } from "@/types/dogsPage";
+import { SHOWS_TYPED_TEXT } from "@/lib/searchText";
 
 type FilterKey = Exclude<keyof Filters, "sortFilter">;
 
@@ -172,7 +173,7 @@ export default function CatalogToolbar({
                 <button
                   type="button"
                   onClick={() => onRemove(chip.key, FILTER_RESET[chip.key])}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-soft py-1 pl-3 pr-2 text-sm font-medium text-ink transition-colors hover:bg-line focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className={`inline-flex items-center gap-1.5 rounded-full bg-soft py-1 pl-3 pr-2 text-sm font-medium text-ink transition-colors hover:bg-line focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${chip.key === "searchQuery" || chip.key === "breedFilter" ? SHOWS_TYPED_TEXT : ""}`}
                 >
                   {chip.label}
                   <X className="h-3.5 w-3.5 text-subtle" aria-hidden="true" />
