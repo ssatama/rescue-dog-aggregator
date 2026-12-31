@@ -51,6 +51,15 @@ describe("Breadcrumbs Component", () => {
     expect(dogsLink).toHaveAttribute("href", "/dogs");
   });
 
+  test("a scraped name cannot close the JSON-LD script tag", () => {
+    const name = "Bella</script><script>alert(1)</script>";
+    const { container } = render(<Breadcrumbs items={[{ name: "Home", url: "/" }, { name }]} />);
+
+    const jsonLd = container.querySelector('script[type="application/ld+json"]').innerHTML;
+    expect(jsonLd).not.toContain("<");
+    expect(JSON.parse(jsonLd).itemListElement[1].name).toBe(name);
+  });
+
   test("should not create link for current page", () => {
     render(<Breadcrumbs items={mockBreadcrumbItems} />);
 

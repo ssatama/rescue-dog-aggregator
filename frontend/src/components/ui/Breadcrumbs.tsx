@@ -20,7 +20,8 @@ export default function Breadcrumbs({ items, schema = true }: BreadcrumbsProps):
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(breadcrumbSchema),
+            // Dog names are scraped: an unescaped "</script>" would run as code
+            __html: JSON.stringify(breadcrumbSchema).replace(/</g, "\\u003c"),
           }}
         />
       )}
